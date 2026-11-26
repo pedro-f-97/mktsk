@@ -2,12 +2,13 @@ import shutil
 from unittest.mock import Mock
 
 from PySide6.QtCore import QEvent, QMargins, QPoint, QPointF, QSettings, Qt
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtGui import QColor, QMouseEvent, QPalette
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 
 from mktsk.gui import MainWindow
 from mktsk.gui import main as gui_main
 from mktsk.gui.tray import TrayController
+from mktsk.gui.window import _RAIL_BACKGROUND_ROLE, _RAIL_PADDING
 from tests.gui_helpers import select_tab, tab_labels, task_listing
 
 
@@ -271,3 +272,75 @@ def test_native_event_falls_back_to_the_base(qtbot, tmp_path, monkeypatch):
     assert window.nativeEvent(b"windows_generic_MSG", 12345) == (False, 0)
     base.assert_called_once_with(b"windows_generic_MSG", 12345)
     window.close()
+
+
+def test_rail_has_a_common_palette_background(window):
+    assert window.rail.autoFillBackground() is True
+    assert window.rail.backgroundRole() == _RAIL_BACKGROUND_ROLE
+
+
+def test_refresh_button_and_pane_toggle_are_children_of_the_rail(window):
+    assert window.refresh_button.parent() is window.rail
+    assert window.toggle_button.parent() is window.rail
+
+
+def test_rail_fill_comes_from_the_palette_without_a_hard_coded_colour(window):
+    previous = window.palette()
+    trial = QPalette()
+    trial.setColor(_RAIL_BACKGROUND_ROLE, QColor("#7c3aed"))
+    try:
+        window.setPalette(trial)
+        assert window.rail.palette().color(_RAIL_BACKGROUND_ROLE) == QColor("#7c3aed")
+    finally:
+        window.setPalette(previous)
+
+
+def test_rail_keeps_its_width_and_is_not_narrower_than_the_toggle(window):
+    expected = window.refresh_button.sizeHint().width() + 2 * _RAIL_PADDING
+    assert window.rail.width() == expected
+    assert window.rail.width() >= window.toggle_button.width()
+
+
+def test_rail_layout_margins_are_symmetric(window):
+    margins = window.rail.layout().contentsMargins()
+    assert margins.left() == margins.right()
+
+
+def test_rail_contents_are_horizontally_centered(window):
+    rail_center = window.rail.width() / 2.0
+    for widget in (window.refresh_button, window.toggle_button):
+        center = widget.x() + widget.width() / 2.0
+        assert abs(center - rail_center) < 3
+
+
+def test_rail_is_as_narrow_as_the_widest_button(window):
+    # the rail was narrowed: padding is 0 or 1, so the rail is just the button
+    assert _RAIL_PADDING in (0, 1)
+    assert window.rail.width() == (
+        window.refresh_button.sizeHint().width() + 2 * _RAIL_PADDING
+    )
+
+
+def test_rail_margins_are_symmetric_and_content_is_centered(window):
+    margins = window.rail.layout().contentsMargins()
+    assert margins.left() == margins.right() == _RAIL_PADDING
+    rail_center = window.rail.width() / 2.0
+    for widget in (window.refresh_button, window.toggle_button):
+        center = widget.x() + widget.width() / 2.0
+        assert abs(center - rail_center) < 3
+
+
+def test_rail_width_is_exactly_the_widest_button(window):
+    assert window.rail.width() == window.refresh_button.sizeHint().width()
+
+
+def test_rail_layout_margins_are_zero(window):
+    margins = window.rail.layout().contentsMargins()
+    assert margins.left() == 0
+    assert margins.top() == 0
+    assert margins.right() == 0
+    assert margins.bottom() == 0
+
+
+def test_splitter_handle_is_minimal(window):
+    assert window.splitter.handleWidth() in (1, 2)

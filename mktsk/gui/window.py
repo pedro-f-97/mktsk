@@ -111,8 +111,15 @@ _REMINDERS_HEADER = "Reminders"
 _MARGIN = 6
 
 # the side rail is as wide as the Refresh button it carries plus this padding,
-# so its width follows the style rather than a pixel figure of its own
-_RAIL_PADDING = 2
+# so its width follows the style rather than a pixel figure of its own; the
+# padding is kept at zero so the rail stays as narrow as the button
+_RAIL_PADDING = 0
+
+# the one background the rail paints, taken from the palette so a light or dark
+# mode follows with no colour written down; it matches the adjacent panels, and
+# the user may change it after reviewing the look, so this is the only place
+# that names it
+_RAIL_BACKGROUND_ROLE = QPalette.ColorRole.Base
 
 # how many files a drop that left some out names in the warning about it; the
 # rest are counted in a line of their own, so a long list never fills it
@@ -273,10 +280,15 @@ class MainWindow(QMainWindow):
         self.refresh_button = _icon_button(
             self.rail, "Refresh", _draw_refresh, "Refresh"
         )
-        # the rail is as wide as the buttons it carries, and the toggle bar
-        # fills the rest of its height below Refresh
-        self.rail_width = self.refresh_button.sizeHint().width() + 2 * _RAIL_PADDING
+        # the rail is exactly as wide as the Refresh button it carries; no
+        # padding is added to the width, so it stays as narrow as the button
+        self.rail_width = self.refresh_button.sizeHint().width()
         self.rail.setFixedWidth(self.rail_width)
+        # one common background for the whole strip, from the palette so it
+        # follows light and dark mode by itself; nothing paints a colour on
+        # top of it, so the button and the toggle read as one unit
+        self.rail.setAutoFillBackground(True)
+        self.rail.setBackgroundRole(_RAIL_BACKGROUND_ROLE)
         self.toggle_button = PaneToggle(self.rail)
         self.toggle_button.setAutoRaise(True)
         self.toggle_button.setFixedWidth(self.rail_width)
@@ -363,6 +375,9 @@ class MainWindow(QMainWindow):
         rail_layout = QVBoxLayout(self.rail)
         rail_layout.setContentsMargins(0, 0, 0, 0)
         rail_layout.setSpacing(0)
+        rail_layout.setAlignment(
+            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
+        )
         rail_layout.addWidget(self.refresh_button, 0, Qt.AlignmentFlag.AlignHCenter)
         rail_layout.addWidget(self.toggle_button, 1)
 
@@ -383,6 +398,15 @@ class MainWindow(QMainWindow):
         self.splitter.addWidget(self.left_container)
         self.splitter.addWidget(self.right_panel)
         self.splitter.setStretchFactor(1, 2)
+        # the handle between the panes is a thin vertical line; keep it narrow
+        # and paint it with the rail's background so it reads as part of the
+        # rail instead of a separate gap (a stylesheet here would interfere
+        # with application-wide palette changes)
+        self.splitter.setHandleWidth(2)
+        handle = self.splitter.handle(0)
+        if handle is not None:
+            handle.setAutoFillBackground(True)
+            handle.setBackgroundRole(_RAIL_BACKGROUND_ROLE)
 
         container = QWidget()
         container_layout = QVBoxLayout(container)

@@ -89,11 +89,15 @@
 - Toggling the toggle clears the results list. Toggling back to OFF re-runs the live title search for the current text. Esc still clears the field.
 - Empty field means no results, in both modes. Choosing a result behaves exactly as today.
 - The right pane is a side rail beside the creation bar and the tabs: the rail is the
-  first column, spans the full height of the pane and is as wide as the `Refresh` button
-  it carries at its top, so the button no longer sits in the tab bar corner, which now
-  carries the state filter. The title field, the hint and `Create` sit above the task table, in the
-  pane and not across the window, to the right of the rail. The field takes the rest of
-  the row and `Create` sits at its right end
+  first column, spans the full height of the pane and is exactly as wide as the `Refresh`
+  button it carries at its top, with no padding beyond it, so the button no longer sits
+  in the tab bar corner, which now carries the state filter. The rail takes one common
+  background from the window palette (`Base`), matching the adjacent panels, so the
+  `Refresh` button and the pane toggle read as a single strip and follow light or dark
+  mode with no colour written down. The splitter handle beside the rail is a thin (2 px)
+  transparent line, so it adds no visible gap next to the rail. The title field, the hint
+  and `Create` sit above the task table, in the pane and not across the window, to the
+  right of the rail. The field takes the rest of the row and `Create` sits at its right end
 - Below `Refresh` the rail carries the pane toggle, a flat `QToolButton` that fills the
   rest of the rail and is not in the tab order. Clicking it while the pane is visible
   remembers the width the pane had and collapses it through the same splitter sizes a
