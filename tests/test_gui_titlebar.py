@@ -5,6 +5,7 @@ from unittest.mock import Mock
 from PySide6.QtCore import QEvent, QMargins, QPointF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
+    QFont,
     QIcon,
     QMouseEvent,
     QPalette,
@@ -19,7 +20,12 @@ from mktsk.gui.icons import (
     _draw_restore,
     _stroked_icon,
 )
-from mktsk.gui.titlebar import TITLEBAR_HEIGHT, TitleBar
+from mktsk.gui.titlebar import (
+    TITLE_FONT_DELTA_PT,
+    TITLE_LEFT_MARGIN,
+    TITLEBAR_HEIGHT,
+    TitleBar,
+)
 
 
 def _mouse_event(event_type, button, buttons):
@@ -478,3 +484,82 @@ def test_double_click_right_button_does_nothing(qapp, qtbot, monkeypatch):
     )
     show_maximized.assert_not_called()
     show_normal.assert_not_called()
+
+
+def test_titlebar_title_left_margin(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    title_label = bar.findChild(QLabel, "titlebar-title")
+    assert title_label is not None
+    assert title_label.contentsMargins() == QMargins(TITLE_LEFT_MARGIN, 0, 0, 0)
+
+
+def test_titlebar_title_font_is_larger(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    title_label = bar.findChild(QLabel, "titlebar-title")
+    assert title_label is not None
+
+    reference = QLabel()
+    title_font = title_label.font()
+    reference_font = reference.font()
+    if title_font.pointSize() > 0:
+        assert title_font.pointSize() == reference_font.pointSize() + int(
+            TITLE_FONT_DELTA_PT
+        )
+    else:
+        assert title_font.pixelSize() == reference_font.pixelSize() + 2
+
+
+def test_titlebar_title_stays_within_bar_height(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    assert bar.height() == TITLEBAR_HEIGHT
+
+    title_label = bar.findChild(QLabel, "titlebar-title")
+    assert title_label is not None
+    assert title_label.sizeHint().height() <= TITLEBAR_HEIGHT
+
+
+def test_titlebar_title_text_is_preserved(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    title_label = bar.findChild(QLabel, "titlebar-title")
+    assert title_label is not None
+    assert title_label.text() == "Example task"
+
+
+def test_titlebar_title_font_grows_by_pixels_when_pixel_sized(qapp, qtbot, monkeypatch):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    monkeypatch.setattr(QFont, "pointSize", lambda self: -1)
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    title_label = bar.findChild(QLabel, "titlebar-title")
+    assert title_label is not None
+    assert title_label.font().pointSize() <= 0
+    assert title_label.font().pixelSize() == 1

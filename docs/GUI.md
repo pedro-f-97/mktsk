@@ -461,7 +461,7 @@
 - The window has no native frame: `MainWindow` sets `FramelessWindowHint` on Windows and Linux alike, with no macOS support and no per-platform branch
 - The central widget is a container whose `QVBoxLayout` holds the title bar above the splitter: `TitleBar` (`mktsk/gui/titlebar.py`) first, then the `QSplitter` of the two panes, with no margins or spacing between them
 - `TitleBar` has a fixed height, the `TITLEBAR_HEIGHT` constant (32 pixels), not the platform title-bar height
-- On the left it shows the window icon, a 16×16 pixmap of the app icon, and a title label that follows the window title through `windowTitleChanged`
+- On the left it shows the window icon, a 16×16 pixmap of the app icon, and a title label that follows the window title through `windowTitleChanged`; it opens 8 pixels from the icon and is drawn in a slightly larger font
 - An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close
 - The buttons reuse the drawn icons of `mktsk/gui/icons.py` (`_draw_minimize`, `_draw_maximize`, `_draw_restore`, `_draw_window_close`) through `_icon_button`, so their colours come from the palette and follow light and dark mode; no colour is written down
 - The close button is not drawn red on hover: it stays palette-coloured in every state

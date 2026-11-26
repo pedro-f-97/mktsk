@@ -25,6 +25,8 @@ from .icons import (
 )
 
 TITLEBAR_HEIGHT = 32
+TITLE_LEFT_MARGIN = 8
+TITLE_FONT_DELTA_PT = 1.0
 
 
 class TitleBar(QWidget):
@@ -55,6 +57,13 @@ class TitleBar(QWidget):
 
         self.title_label = QLabel(window.windowTitle(), self)
         self.title_label.setObjectName("titlebar-title")
+        self.title_label.setContentsMargins(TITLE_LEFT_MARGIN, 0, 0, 0)
+        title_font = self.title_label.font()
+        if title_font.pointSize() > 0:
+            title_font.setPointSizeF(title_font.pointSizeF() + TITLE_FONT_DELTA_PT)
+        else:
+            title_font.setPixelSize(title_font.pixelSize() + 2)
+        self.title_label.setFont(title_font)
         layout.addWidget(self.title_label)
 
         layout.addStretch()
