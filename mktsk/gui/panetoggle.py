@@ -1,26 +1,29 @@
-"""The bar that hides and shows the left pane."""
+"""The button that hides and shows the left pane."""
 
-from PySide6.QtCore import QPointF, QRectF
-from PySide6.QtGui import QPainter, QPaintEvent, QPalette, QPen
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QPainter, QPainterPath, QPaintEvent, QPalette
 from PySide6.QtWidgets import QToolButton, QWidget
 
-from .icons import _CHEVRON_HALF_HEIGHT, _draw_chevron
-
-# the separator line of the toggle bar: how far it stops short of the ends of
-# the bar, and of the chevron it is interrupted by, in logical pixels
-_TOGGLE_LINE_MARGIN = 6.0
-_TOGGLE_LINE_GAP = 4.0
+from .icons import _icon_pen
 
 
 class PaneToggle(QToolButton):
-    """The pane toggle, drawn as a line down its centre broken by a chevron.
+    """The pane toggle, drawn as a continuous vertical line with an integrated chevron.
 
-    The direction of the chevron is handed in by the window, from the same
-    state that words the tooltip, so the bar paints what it is told.
+    A single stroke spans the height of the button, with a small padding at each
+    end, and in its exact vertical centre a chevron points to the side the next
+    click opens the pane. The chevron's tip sits on the stroke, so the two read
+    as one stylized bracket or splitter handle. The direction is handed in by
+    the window, from the same state that words the tooltip, so the bar paints
+    what it is told.
     """
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setAutoRaise(True)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._points_right = False
 
     def set_points_right(self, points_right: bool) -> None:
@@ -33,23 +36,28 @@ class PaneToggle(QToolButton):
         self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        palette = self.palette()
-        chevron_colour = palette.color(QPalette.ColorRole.ButtonText)
-        idle = palette.color(QPalette.ColorRole.Mid)
-        line_colour = chevron_colour if self.underMouse() else idle
-        centre = self.rect().center()
+        colour = self.palette().color(QPalette.ColorRole.ButtonText)
+        painter.setPen(_icon_pen(colour))
+
+        rect = self.rect()
+        centre = rect.center()
         x = centre.x()
-        painter.setPen(QPen(line_colour, 1))
-        painter.drawLine(
-            QPointF(x, _TOGGLE_LINE_MARGIN),
-            QPointF(x, centre.y() - _CHEVRON_HALF_HEIGHT - _TOGGLE_LINE_GAP),
-        )
-        painter.drawLine(
-            QPointF(x, centre.y() + _CHEVRON_HALF_HEIGHT + _TOGGLE_LINE_GAP),
-            QPointF(x, self.height() - _TOGGLE_LINE_MARGIN),
-        )
-        _draw_chevron(painter, QRectF(self.rect()), self._points_right, chevron_colour)
+        y = centre.y()
+
+        # one continuous stroke: down the full height of the button, with the
+        # chevron branched off at the exact vertical centre and the tip
+        # pointing the way the pane opens; open (not closed), drawn once
+        margin = 6.0
+        half_width = 4.0
+        half_height = 6.0
+        back_x = x + half_width if self._points_right else x - half_width
+        path = QPainterPath()
+        path.moveTo(QPointF(x, margin))
+        path.lineTo(QPointF(x, y - half_height))
+        path.lineTo(QPointF(back_x, y))
+        path.lineTo(QPointF(x, y + half_height))
+        path.lineTo(QPointF(x, rect.height() - margin))
+        painter.drawPath(path)
         painter.end()
