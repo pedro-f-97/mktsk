@@ -226,6 +226,18 @@ def _draw_refresh(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(4, 9), QPointF(1.9, 11.1))
 
 
+def _draw_create(painter: QPainter, box: QRectF) -> None:
+    """Draws an enter arrow, for creating a new task.
+
+    A short vertical stroke down from the upper right, turning left in a
+    horizontal stroke, ending with an open arrowhead pointing left.
+    """
+    painter.drawLine(QPointF(14, 4), QPointF(14, 9))
+    painter.drawLine(QPointF(14, 9), QPointF(5, 9))
+    painter.drawLine(QPointF(5, 9), QPointF(7, 7))
+    painter.drawLine(QPointF(5, 9), QPointF(7, 11))
+
+
 def _draw_content(painter: QPainter, box: QRectF) -> None:
     """Draws a document with two text lines, for searching inside tasks."""
     painter.drawLine(QPointF(2, 2), QPointF(14, 2))

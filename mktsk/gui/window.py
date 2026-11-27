@@ -40,7 +40,6 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMenu,
     QMessageBox,
-    QPushButton,
     QSizePolicy,
     QSplitter,
     QStackedLayout,
@@ -58,6 +57,7 @@ from .app_icon import app_icon, set_app_identity
 from .icons import (
     _SMALL_ICON_SIZE,
     _draw_choose,
+    _draw_create,
     _draw_cross,
     _draw_filter,
     _draw_refresh,
@@ -124,6 +124,22 @@ _RAIL_GAP = 6
 # the user may change it after reviewing the look, so this is the only place
 # that names it
 _RAIL_BACKGROUND_ROLE = QPalette.ColorRole.Base
+
+# the one background the creation bar paints, taken from the same palette role
+# as the rail so the bar and the rail read as one strip; it is the only place
+# that names it for this bar
+_CREATE_BAR_BACKGROUND_ROLE = _RAIL_BACKGROUND_ROLE
+
+# the inner padding of the creation bar, on all four sides
+_CREATE_BAR_PADDING = 6
+
+# the fixed width of the Create button inside the title field, so it is an
+# easy click target at the right end of the field
+_CREATE_BUTTON_WIDTH = 36
+
+# the gap between the creation bar and the panel below it, kept outside the
+# bar so the common background does not paint it
+_CREATE_BAR_GAP = 6
 
 # how many files a drop that left some out names in the warning about it; the
 # rest are counted in a line of their own, so a long list never fills it
@@ -311,7 +327,27 @@ class MainWindow(QMainWindow):
         # no colour is written down: the hint reads the palette, so it follows a
         # light or dark mode like the rest of the interface
         self.target_label.hide()
-        self.create_button = QPushButton("Create")
+        # the Create button lives inside the title field, flush to its right
+        # edge; it shares the icon machinery with the other icon buttons and
+        # is redrawn with the palette
+        self.create_button = _icon_button(
+            self.title_input, "Create (Enter)", _draw_create, "Create"
+        )
+        self.create_button.setAccessibleName("Create")
+        # a fixed width makes it an easy click target at the right end of the
+        # field, and expanding vertically makes it fill the field's inner
+        # height so the clickable area is the whole right end of the field
+        self.create_button.setFixedWidth(_CREATE_BUTTON_WIDTH)
+        self.create_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+        )
+        # a stretch pushes the button to the right inner edge of the field and
+        # the text margin keeps the title from running under it
+        title_layout = QHBoxLayout(self.title_input)
+        title_layout.setContentsMargins(0, 0, 0, 0)
+        title_layout.addStretch(1)
+        title_layout.addWidget(self.create_button)
+        self.title_input.setTextMargins(0, 0, _CREATE_BUTTON_WIDTH, 0)
 
         self.directory_tree.set_navigation_buttons(self.choose_button, self.up_button)
 
@@ -357,6 +393,11 @@ class MainWindow(QMainWindow):
         left_container_layout.addWidget(self.left_splitter)
 
         self.bottom_bar = QWidget()
+        # one common background for the whole bar, from the palette so it
+        # follows light and dark mode like the rail; nothing paints a colour
+        # on top of it
+        self.bottom_bar.setAutoFillBackground(True)
+        self.bottom_bar.setBackgroundRole(_CREATE_BAR_BACKGROUND_ROLE)
         self.clear_target_button = _icon_button(
             self.bottom_bar, "Clear destination", _draw_cross, "ClearTarget"
         )
@@ -365,13 +406,17 @@ class MainWindow(QMainWindow):
         self.clear_target_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clear_target_button.hide()
         bottom_layout = QHBoxLayout(self.bottom_bar)
-        bottom_layout.setContentsMargins(0, 0, 0, 0)
+        bottom_layout.setContentsMargins(
+            _CREATE_BAR_PADDING,
+            _CREATE_BAR_PADDING,
+            _CREATE_BAR_PADDING,
+            _CREATE_BAR_PADDING,
+        )
         bottom_layout.addWidget(self.title_input, 1)
         bottom_layout.addWidget(self.target_label)
         # the clear button rides with the label at the top of the row, so it
         # takes no height from the bar
         bottom_layout.addWidget(self.clear_target_button, 0, Qt.AlignmentFlag.AlignTop)
-        bottom_layout.addWidget(self.create_button)
 
         # the rail carries Refresh at its top and, below it, the pane toggle;
         # it spans the full height of the right pane, to the left of everything
@@ -398,6 +443,10 @@ class MainWindow(QMainWindow):
         # the gap between the rail and the panel to its right, outside the rail
         # so the common background does not paint it; never on the rail's left
         right_layout.setHorizontalSpacing(_RAIL_GAP)
+        # the gap between the bar and the table below it, outside the bar so
+        # the common background does not paint it; never above, beside or
+        # inside the bar
+        right_layout.setVerticalSpacing(_CREATE_BAR_GAP)
         right_layout.setColumnStretch(1, 1)
         right_layout.setRowStretch(1, 1)
 

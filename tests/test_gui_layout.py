@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionHeader
 
 from mktsk.gui.tree import _HEADER_BUTTON_MARGIN
-from mktsk.gui.window import _MARGIN
+from mktsk.gui.window import _CREATE_BAR_PADDING, _MARGIN
 from tests.gui_helpers import (
     directory_header,
     tab_labels,
@@ -157,10 +157,16 @@ def test_the_title_field_fills_the_bottom_bar(window):
     title = window.title_input
     create = window.create_button
 
-    assert _left(title, window.bottom_bar) == 0
+    assert _left(title, window.bottom_bar) == _CREATE_BAR_PADDING
     assert title.width() > create.width()
-    assert _right(title, window.bottom_bar) <= _left(create, window.bottom_bar)
-    assert _right(create, window.bottom_bar) == window.bottom_bar.width()
+    assert (
+        _right(title, window.bottom_bar)
+        == window.bottom_bar.width() - _CREATE_BAR_PADDING
+    )
+    assert (
+        _right(create, window.bottom_bar)
+        == window.bottom_bar.width() - _CREATE_BAR_PADDING
+    )
 
 
 def test_the_header_buttons_have_the_size_and_centre_of_the_category_button(window):

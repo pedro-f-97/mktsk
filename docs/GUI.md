@@ -95,9 +95,13 @@
   background from the window palette (`Base`), matching the adjacent panels, so the
   `Refresh` button and the pane toggle read as a single strip, with centred controls and a gap between the rail and the panel to its right, and follow light or dark
   mode with no colour written down. The splitter handle beside the rail is a thin (2 px)
-  transparent line, so it adds no visible gap next to the rail. The title field, the hint
-  and `Create` sit above the task table, in the pane and not across the window, to the
-  right of the rail. The field takes the rest of the row and `Create` sits at its right end
+  transparent line, so it adds no visible gap next to the rail. The creation bar carries
+  the same common palette background with inner padding, so the title field sits inside
+  it with margin around. The title field, the hint and `Create` sit above the task table,
+  in the pane and not across the window, to the right of the rail. The field takes the
+  rest of the row and `Create` is a wide icon button inside the field, flush to its right
+  edge, making the whole right end of the field an easy click target; `Enter` in the field
+  also creates. A small gap sits between the bar and the panel below it.
 - Below `Refresh` the rail carries the pane toggle, a flat `QToolButton` that fills the
   rest of the rail and is not in the tab order. Clicking it while the pane is visible
   remembers the width the pane had and collapses it through the same splitter sizes a
@@ -138,9 +142,9 @@
 - Lookup for a title runs in the target directory, not in the current one, so the same
   title in another directory is still a different task
 - A hint beside the title field reads `New tasks in <category>`, shown only when the
-  target is not the current directory; it sits between the title field and the `Create`
-  button, in the same font and only the colour tells it apart, so it adds no height, and
-  the full path is its tooltip
+  target is not the current directory; it sits beside the title field, in the same font
+  and only the colour tells it apart, so it adds no height, and the full path is its
+  tooltip
 - The label carries a small flat `x` button at its right, shown exactly while
   the label is and hidden with it: clicking it clears the tree selection through
   the same path a selection change takes, so the line and the `x` go with it and
