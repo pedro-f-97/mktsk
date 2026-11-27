@@ -115,6 +115,10 @@ _MARGIN = 6
 # padding is kept at zero so the rail stays as narrow as the button
 _RAIL_PADDING = 0
 
+# the gap between the rail's right edge and the right-hand panel, kept outside
+# the rail so the common background does not paint it
+_RAIL_GAP = 6
+
 # the one background the rail paints, taken from the palette so a light or dark
 # mode follows with no colour written down; it matches the adjacent panels, and
 # the user may change it after reviewing the look, so this is the only place
@@ -391,6 +395,9 @@ class MainWindow(QMainWindow):
         right_layout.addWidget(self.rail, 0, 0, 2, 1)
         right_layout.addWidget(self.bottom_bar, 0, 1)
         right_layout.addWidget(self.table_splitter, 1, 1)
+        # the gap between the rail and the panel to its right, outside the rail
+        # so the common background does not paint it; never on the rail's left
+        right_layout.setHorizontalSpacing(_RAIL_GAP)
         right_layout.setColumnStretch(1, 1)
         right_layout.setRowStretch(1, 1)
 

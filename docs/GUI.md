@@ -93,7 +93,7 @@
   button it carries at its top, with no padding beyond it, so the button no longer sits
   in the tab bar corner, which now carries the state filter. The rail takes one common
   background from the window palette (`Base`), matching the adjacent panels, so the
-  `Refresh` button and the pane toggle read as a single strip and follow light or dark
+  `Refresh` button and the pane toggle read as a single strip, with centred controls and a gap between the rail and the panel to its right, and follow light or dark
   mode with no colour written down. The splitter handle beside the rail is a thin (2 px)
   transparent line, so it adds no visible gap next to the rail. The title field, the hint
   and `Create` sit above the task table, in the pane and not across the window, to the

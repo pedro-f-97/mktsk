@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 from mktsk.gui import MainWindow
 from mktsk.gui import main as gui_main
 from mktsk.gui.tray import TrayController
-from mktsk.gui.window import _RAIL_BACKGROUND_ROLE, _RAIL_PADDING
+from mktsk.gui.window import _RAIL_BACKGROUND_ROLE, _RAIL_GAP, _RAIL_PADDING
 from tests.gui_helpers import select_tab, tab_labels, task_listing
 
 
@@ -344,3 +344,34 @@ def test_rail_layout_margins_are_zero(window):
 
 def test_splitter_handle_is_minimal(window):
     assert window.splitter.handleWidth() in (1, 2)
+
+
+def test_rail_children_have_equal_horizontal_margins(window):
+    QApplication.processEvents()
+    rail = window.rail
+    rail_right = rail.width()
+    for child in (window.refresh_button, window.toggle_button):
+        left_gap = child.x()
+        right_gap = rail_right - (child.x() + child.width())
+        assert abs(left_gap - right_gap) <= 1
+
+
+def test_rail_children_share_centre_x(window):
+    QApplication.processEvents()
+    refresh_centre = window.refresh_button.x() + window.refresh_button.width() / 2.0
+    toggle_centre = window.toggle_button.x() + window.toggle_button.width() / 2.0
+    assert abs(refresh_centre - toggle_centre) <= 1
+
+
+def test_gap_between_rail_and_panel_equals_rail_gap(window):
+    QApplication.processEvents()
+    rail = window.rail
+    gap = window.bottom_bar.x() - (rail.x() + rail.width())
+    assert gap == _RAIL_GAP
+
+
+def test_rail_width_still_button_width_plus_padding(window):
+    QApplication.processEvents()
+    assert window.rail.width() == (
+        window.refresh_button.sizeHint().width() + 2 * _RAIL_PADDING
+    )
