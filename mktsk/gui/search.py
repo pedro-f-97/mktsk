@@ -6,7 +6,6 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QBrush,
-    QKeySequence,
     QPainter,
     QPaintEvent,
     QPalette,
@@ -25,7 +24,6 @@ from PySide6.QtWidgets import (
 from mktsk import helpers, listing
 
 from .icons import _draw_content, _icon_button
-from .shortcuts import ShortcutRegistry
 from .taskrow import _date_cell
 from .tree import _HEADER_BUTTON_MARGIN, _HEADER_ICON_SIZE, _PATH_ROLE
 
@@ -88,7 +86,6 @@ class SearchPanel(QWidget):
         self,
         margin: int,
         parent: QWidget | None = None,
-        shortcuts: ShortcutRegistry | None = None,
     ) -> None:
         super().__init__(parent)
         # the tasks of the last reload, each with the title of its category
@@ -162,15 +159,6 @@ class SearchPanel(QWidget):
         self.escape_action.triggered.connect(
             lambda _checked=False: self.search_input.clear()
         )
-        if shortcuts is not None:
-            shortcuts.register(
-                "search.escape",
-                self.escape_action,
-                self.search_input,
-                [QKeySequence(Qt.Key.Key_Escape)],
-                Qt.ShortcutContext.WidgetWithChildrenShortcut,
-            )
-            self.search_input.addAction(self.escape_action)
 
     def set_entries(
         self,

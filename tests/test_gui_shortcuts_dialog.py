@@ -308,3 +308,31 @@ def test_cancel_leaves_registry_and_actions_unchanged(qtbot, tmp_path):
 
     assert _texts(close.shortcuts()) == before_shortcuts
     assert _texts(registry.sequences_for("task.close")) == before_sequences
+
+
+def test_dialog_opens_with_ok_enabled_when_nothing_customized(qtbot, tmp_path):
+    registry = _registry(tmp_path)
+    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.resume",
+        QAction("Resume"),
+        _widget(),
+        [QKeySequence(Qt.Key.Key_Return), QKeySequence(Qt.Key.Key_Enter)],
+    )
+    registry.register(
+        "task.escape", QAction("Escape"), _widget(), [QKeySequence(Qt.Key.Key_Escape)]
+    )
+    registry.register(
+        "window.new_task",
+        QAction("New task"),
+        _widget(),
+        [QKeySequence(QKeySequence.StandardKey.New)],
+    )
+    registry.register(
+        "window.find", QAction("Find"), _widget(), [QKeySequence(QKeySequence.StandardKey.Find)]
+    )
+
+    dialog = _open_dialog(qtbot, registry)
+
+    assert dialog._ok_button.isEnabled()
+    assert dialog._error.isHidden()

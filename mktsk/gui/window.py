@@ -404,7 +404,7 @@ class MainWindow(QMainWindow):
         path_layout.setContentsMargins(0, 0, 0, 0)
         path_layout.addWidget(self.path_label, 1)
 
-        self.search_panel = SearchPanel(_MARGIN, shortcuts=self.shortcuts)
+        self.search_panel = SearchPanel(_MARGIN)
 
         self.left_panel = QWidget()
         left_layout = QVBoxLayout(self.left_panel)
@@ -557,6 +557,41 @@ class MainWindow(QMainWindow):
             [QKeySequence(QKeySequence.StandardKey.Find)],
         )
         self.addAction(self.find_action)
+        # the shared task-list shortcuts, registered once on the window and
+        # routed to the active listing (or the search panel for Escape)
+        self.task_escape_action = QAction("Deselect the current task", self)
+        self.task_escape_action.triggered.connect(self._on_task_escape)
+        self.shortcuts.register(
+            "task.escape",
+            self.task_escape_action,
+            self,
+            [QKeySequence(Qt.Key.Key_Escape)],
+            Qt.ShortcutContext.WidgetWithChildrenShortcut,
+        )
+        self.addAction(self.task_escape_action)
+        self.task_resume_action = QAction("Resume the selected task", self)
+        self.task_resume_action.triggered.connect(self._on_task_resume)
+        self.shortcuts.register(
+            "task.resume",
+            self.task_resume_action,
+            self,
+            [
+                QKeySequence(Qt.Key.Key_Return),
+                QKeySequence(Qt.Key.Key_Enter),
+            ],
+            Qt.ShortcutContext.WidgetWithChildrenShortcut,
+        )
+        self.addAction(self.task_resume_action)
+        self.task_close_action = QAction("Close the selected task", self)
+        self.task_close_action.triggered.connect(self._on_task_close)
+        self.shortcuts.register(
+            "task.close",
+            self.task_close_action,
+            self,
+            [QKeySequence("Ctrl+W")],
+            Qt.ShortcutContext.WidgetWithChildrenShortcut,
+        )
+        self.addAction(self.task_close_action)
         self.splitter.splitterMoved.connect(self._update_path_label)
         self.splitter.splitterMoved.connect(self._update_toggle_tooltip)
         # the preview follows the selection of the current tab, so a new tab
@@ -1173,6 +1208,83 @@ class MainWindow(QMainWindow):
 
         panel.listing.select_task(path)
 
+    def _active_listing(self) -> TaskListing | None:
+        """Returns the task listing of the current tab, or None."""
+        panel = self.tabs.currentWidget()
+        if panel is None:
+            return None
+        return cast(TaskPanel, panel).listing
+
+    def _focus_is_in_active_listing(self, focus) -> bool:
+        """Says whether the focus widget sits inside the active task listing."""
+        if focus is None:
+            return False
+        listing = self._active_listing()
+        return listing is not None and (
+            focus is listing or listing.isAncestorOf(focus)
+        )
+
+    def _focus_is_in_search_panel(self, focus) -> bool:
+        """Says whether the focus widget sits inside the search panel."""
+        if focus is None:
+            return False
+        return focus is self.search_panel or self.search_panel.isAncestorOf(focus)
+
+    def _focus_is_in_search_results(self, focus) -> bool:
+        """Says whether the focus widget sits inside the search results."""
+        if focus is None:
+            return False
+        return (
+            focus is self.search_panel.search_results
+            or self.search_panel.search_results.isAncestorOf(focus)
+        )
+
+    def _on_task_escape(self) -> None:
+        """Routes Escape: the search panel clears its field when focused there,
+        otherwise the active listing is deselected and the destination cleared."""
+        focus = QApplication.focusWidget()
+        if self._focus_is_in_search_panel(focus):
+            self.search_panel.search_input.clear()
+            return
+        if self._focus_is_in_active_listing(focus):
+            listing = self._active_listing()
+            if listing is not None:
+                listing._deselect()
+            self.directory_tree.clear_subdirectory()
+
+    def _on_task_resume(self) -> None:
+        """Resumes the selected task in the active listing.
+
+        Return and Enter keep their normal meaning in text fields and in the
+        search results: the window shortcut consumes the event, so it is
+        replayed on the widget that owns it.
+        """
+        focus = QApplication.focusWidget()
+        if isinstance(focus, QLineEdit):
+            focus.returnPressed.emit()
+            return
+        if self._focus_is_in_search_results(focus):
+            item = self.search_panel.search_results.currentItem()
+            if item is not None:
+                self.search_panel.activate_result(item, 0)
+            return
+        listing = self._active_listing()
+        if listing is not None:
+            listing._request(listing.resume_requested)
+
+    def _on_task_close(self) -> None:
+        """Closes the selected task in the active listing.
+
+        Ctrl+W has no normal meaning in a text field or the search results, so
+        it only ever acts on the active listing.
+        """
+        focus = QApplication.focusWidget()
+        if isinstance(focus, QLineEdit) or self._focus_is_in_search_results(focus):
+            return
+        listing = self._active_listing()
+        if listing is not None:
+            listing._request_close()
+
     def _sections(self) -> list[tuple[str, listing.TaskGroup]]:
         """Pairs every task group with its tab title.
 
@@ -1195,7 +1307,7 @@ class MainWindow(QMainWindow):
         return self.current_directory.name or str(self.current_directory)
 
     def _new_listing(self, title: str, category: Path | None = None) -> TaskListing:
-        tab = TaskListing(shortcuts=self.shortcuts)
+        tab = TaskListing()
         tab.set_category(category)
         tab.open_requested.connect(self.open_task)
         tab.resume_requested.connect(self.resume_task)
@@ -1213,9 +1325,6 @@ class MainWindow(QMainWindow):
         # bar takes, so nothing of it needs a special case for `Esc` or a click
         # on a category heading
         tab.itemSelectionChanged.connect(self._sync_preview)
-        # escape in the table drops the task and, with it, the destination: it
-        # clears the tree through the same handler the label's 'x' calls
-        tab.escape_action.triggered.connect(self.directory_tree.clear_subdirectory)
         return tab
 
     def _remember_sort(self, title: str, column: int, descending: bool) -> None:

@@ -663,27 +663,49 @@ def test_all_configurable_actions_are_registered_before_loading(window):
     identifiers = {
         binding.identifier for binding in window.shortcuts.shortcuts()
     }
-    assert any(i.startswith("tasklist.") and i.endswith(".escape") for i in identifiers)
-    assert any(i.startswith("tasklist.") and i.endswith(".resume") for i in identifiers)
-    assert any(i.startswith("tasklist.") and i.endswith(".close") for i in identifiers)
+    assert "task.escape" in identifiers
+    assert "task.close" in identifiers
+    assert "task.resume" in identifiers
     assert "window.new_task" in identifiers
     assert "window.find" in identifiers
-    assert "search.escape" in identifiers
+
+
+def test_number_of_registered_shortcuts_is_independent_of_listing_count(
+    qtbot, tmp_path, make_task
+):
+    # the same shortcuts are registered whether there is one listing or several
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+
+    def count(window):
+        return len(window.shortcuts.shortcuts())
+
+    make_task(tmp_path, "260918", "Foo")
+    win = MainWindow(settings=settings, base_folder=tmp_path)
+    win.show()
+    qtbot.addWidget(win)
+    win.navigate_to(tmp_path)
+    single = count(win)
+
+    category = tmp_path / "Veritas"
+    make_task(category, "260925", "Bar")
+    win.navigate_to(tmp_path)
+    multiple = count(win)
+
+    assert single == multiple == 5
 
 
 def test_default_shortcuts_used_when_no_custom_settings(window):
-    listing = task_listing(window)
     assert [
         sequence.toString(QKeySequence.SequenceFormat.PortableText)
-        for sequence in listing.close_action.shortcuts()
+        for sequence in window.shortcuts.sequences_for("task.close")
     ] == ["Ctrl+W"]
     assert [
         sequence.toString(QKeySequence.SequenceFormat.PortableText)
-        for sequence in listing.resume_action.shortcuts()
+        for sequence in window.shortcuts.sequences_for("task.resume")
     ] == ["Return", "Enter"]
     assert [
         sequence.toString(QKeySequence.SequenceFormat.PortableText)
-        for sequence in listing.escape_action.shortcuts()
+        for sequence in window.shortcuts.sequences_for("task.escape")
     ] == ["Esc"]
     assert [
         sequence.toString(QKeySequence.SequenceFormat.PortableText)
@@ -718,14 +740,9 @@ def test_escape_has_separate_behaviour_in_task_list_and_search(
 def test_custom_shortcut_settings_are_loaded_and_applied(
     qtbot, tmp_path, make_task, fake_open
 ):
-    # the All-tab listing is created first during navigation, so it owns index 0
-    import mktsk.gui.tasklist as tasklist_module
-
-    tasklist_module._listing_index = 0
-
     settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
     settings.beginGroup("shortcuts")
-    settings.setValue("tasklist.0.close", ["Ctrl+Q"])
+    settings.setValue("task.close", ["Ctrl+Q"])
     settings.endGroup()
     settings.sync()
 
@@ -739,13 +756,35 @@ def test_custom_shortcut_settings_are_loaded_and_applied(
     listing = select_task(win, file)
     listing.setFocus()
 
-    # the stored customization replaced the default on the existing action
+    # the stored customization replaced the default on the shared action
     assert [
         sequence.toString(QKeySequence.SequenceFormat.PortableText)
-        for sequence in listing.close_action.shortcuts()
+        for sequence in win.shortcuts.sequences_for("task.close")
     ] == ["Ctrl+Q"]
 
-    # the existing action responds to the stored custom sequence
-    listing.close_action.triggered.emit()
+    # the shared action responds to the stored custom sequence
+    win.task_close_action.triggered.emit()
     assert (tmp_path / "260918 - Foo.zip").is_file()
     assert not file.parent.exists()
+
+
+@freeze_time("2026-09-30")
+def test_return_in_the_title_field_creates_a_task(
+    qtbot, window, tmp_path, make_task, fake_open
+):
+    # Return in the title field creates a task and must not resume a selected
+    # task in the active listing: normal text-field Return behaviour is kept.
+    existing = make_task(tmp_path, "260918", "Existing")
+    window.navigate_to(tmp_path)
+    listing = select_task(window, existing)
+    listing.setFocus()
+
+    window.title_input.setFocus()
+    window.title_input.setText("New Task")
+    qtbot.keyClick(window.title_input, Qt.Key.Key_Return)
+
+    created = tmp_path / "260930 - NewTask" / "NewTask.md"
+    assert created.is_file()
+    assert fake_open == [created]
+    # the selected task was not resumed
+    assert listing.currentItem() is not None
