@@ -191,14 +191,14 @@ def _draw_window_close(painter: QPainter, box: QRectF) -> None:
 def _draw_gear(painter: QPainter, box: QRectF) -> None:
     """Draws a cog/gear, for the settings button.
 
-    An outer ring with evenly spaced teeth and a smaller inner circle, all
-    stroked with the shared icon pen so it reads as part of the icon set.
+    An outer ring with a few evenly spaced teeth around it, all stroked with
+    the shared icon pen so it reads as part of the icon set. The centre of the
+    ring is the gear's opening, so nothing is filled in.
     """
     centre = QPointF(9, 9)
     outer_radius = 4.5
-    inner_radius = 2.5
     tooth_height = 1.5
-    tooth_count = 8
+    tooth_count = 6
     for i in range(tooth_count):
         angle = 2 * math.pi * i / tooth_count
         inner = QPointF(
@@ -216,14 +216,6 @@ def _draw_gear(painter: QPainter, box: QRectF) -> None:
             centre.y() - outer_radius,
             outer_radius * 2,
             outer_radius * 2,
-        )
-    )
-    painter.drawEllipse(
-        QRectF(
-            centre.x() - inner_radius,
-            centre.y() - inner_radius,
-            inner_radius * 2,
-            inner_radius * 2,
         )
     )
 

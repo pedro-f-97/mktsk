@@ -27,6 +27,7 @@ from mktsk.gui.icons import (
     _draw_choose,
     _draw_close,
     _draw_folder,
+    _draw_gear,
     _draw_maximize,
     _draw_minimize,
     _draw_plus,
@@ -674,6 +675,26 @@ def test_the_drawn_icon_follows_the_palette(window, qapp):
     dark = QColor("#ffffff")
     assert after != before
     assert after == dark
+
+
+def test_the_gear_icon_draws_an_outline_with_an_opening(qapp):
+    ink = _ink(_draw_gear)
+
+    # the icon draws something
+    assert any(any(row) for row in ink)
+
+    # the centre is the gear's opening: nothing is filled in there
+    assert ink[9][9] is False
+    assert ink[7][9] is False
+    assert ink[11][9] is False
+
+    # the ring is drawn around the opening
+    assert ink[9][3] is True
+    assert ink[3][9] is True
+
+
+def test_the_gear_icon_builds_a_non_null_icon(qapp):
+    assert not _stroked_icon(QColor("#000000"), _draw_gear).isNull()
 
 
 _WINDOW_CONTROL_ICONS = (
