@@ -84,6 +84,11 @@ def test_window_calls_apply_native_frame_once(monkeypatch, qtbot, tmp_path):
     win = MainWindow(settings=settings)
     fake = MagicMock(return_value=True)
     monkeypatch.setattr("mktsk.gui.window.apply_native_frame", fake)
+    # showEvent also calls enable_snap_styles, which reaches ctypes.windll on
+    # Windows. That path is unrelated to the native-frame call under test and
+    # cannot run on non-Windows platforms, so it is mocked out to keep the test
+    # safe on Ubuntu while sys.platform is patched to "win32".
+    monkeypatch.setattr("mktsk.gui.window.enable_snap_styles", MagicMock())
     win.show()
     qtbot.addWidget(win)
     win.hide()
