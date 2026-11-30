@@ -79,6 +79,7 @@ def test_win32_shadow_attribute_error_returns_false(monkeypatch):
 
 
 def test_window_calls_apply_native_frame_once(monkeypatch, qtbot, tmp_path):
+    _use_win32(monkeypatch)
     settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
     win = MainWindow(settings=settings)
     fake = MagicMock(return_value=True)
