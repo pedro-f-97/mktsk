@@ -120,6 +120,60 @@ class ShortcutRegistry:
         """Returns the active sequences of a registered shortcut."""
         return list(self._bindings[identifier].sequences)
 
+    def shortcuts(self) -> list[ShortcutBinding]:
+        """The registered shortcuts, in registration order."""
+        return list(self._bindings.values())
+
+    def set_many(
+        self, changes: dict[str, list[QKeySequence]]
+    ) -> None:
+        """Replace the active sequences of several shortcuts at once.
+
+        The whole set is validated together (no duplicate within an action and
+        no sequence assigned to two actions) before anything is applied, so
+        actions can swap sequences without a transient conflict.
+
+        Args:
+            changes: the new active sequences per identifier.
+
+        Raises:
+            KeyError: when an identifier is not registered.
+            ValueError: when the sequences contain a duplicate or conflict.
+        """
+        proposed: dict[str, list[QKeySequence]] = {}
+        for identifier, sequences in changes.items():
+            binding = self._bindings[identifier]
+            sequences = list(sequences)
+            if _has_duplicates(sequences):
+                raise ValueError(
+                    f"sequences for {identifier!r} contain a duplicate"
+                )
+            proposed[identifier] = sequences
+
+        for identifier, sequences in proposed.items():
+            for other, other_sequences in proposed.items():
+                if other == identifier:
+                    continue
+                for sequence in sequences:
+                    if _contains(sequence, other_sequences):
+                        raise ShortcutConflictError(
+                            f"sequences for {identifier!r} conflict with {other!r}"
+                        )
+            for other, binding in self._bindings.items():
+                if other in proposed:
+                    continue
+                for sequence in sequences:
+                    if _contains(sequence, binding.sequences):
+                        raise ShortcutConflictError(
+                            f"sequences for {identifier!r} conflict with {other!r}"
+                        )
+
+        for identifier, sequences in proposed.items():
+            binding = self._bindings[identifier]
+            binding.sequences = sequences
+            binding.action.setShortcuts(sequences)
+            self._persist(identifier, sequences)
+
     def set_sequences(
         self, identifier: str, sequences: list[QKeySequence]
     ) -> None:
