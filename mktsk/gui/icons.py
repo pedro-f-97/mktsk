@@ -10,10 +10,12 @@ from collections.abc import Callable
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
+    QEnterEvent,
     QIcon,
     QImage,
     QPainter,
     QPainterPath,
+    QPaintEvent,
     QPalette,
     QPen,
     QPixmap,
@@ -33,6 +35,11 @@ _CLIP_BOTTOM = 14.5
 _CLIP_WIDTH = 6.0
 _CLIP_INNER_INSET = 3.0
 _CLIP_TAIL = 4.5
+
+# palette roles used to fill a window button on hover and while pressed; no
+# colour is written down, so light and dark mode are followed automatically
+_BUTTON_HOVER_ROLE = QPalette.ColorRole.Midlight
+_BUTTON_PRESSED_ROLE = QPalette.ColorRole.Mid
 
 
 def _device_scale() -> int:
@@ -316,6 +323,7 @@ class _IconButton(QToolButton):
         super().__init__(parent)
         self.setObjectName(f"{name}Button")
         self._draw = draw
+        self._hovered = False
         self.setToolTip(tooltip)
         self.setAccessibleName(tooltip)
         self.setAutoRaise(True)
@@ -338,6 +346,51 @@ class _IconButton(QToolButton):
         if event.type() == QEvent.Type.PaletteChange:
             self._apply_icon()
         super().changeEvent(event)
+
+    def enterEvent(self, event: QEnterEvent) -> None:
+        """Marks the button as hovered and repaints it full-bleed."""
+        self._hovered = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event: QEvent) -> None:
+        """Marks the button as not hovered and repaints it idle."""
+        self._hovered = False
+        self.update()
+        super().leaveEvent(event)
+
+    def set_forced_hover(self, value: bool) -> None:
+        """Forces the hover flag on or off and repaints the button.
+
+        Qt's own :meth:`enterEvent`/:meth:`leaveEvent` keep working exactly
+        as today; this only mirrors them from outside. The window uses it for
+        the close button's last pixel column, which Qt reports to the window
+        instead of the button, so the button's hover state is cleared there
+        just like everywhere else.
+        """
+        self._hovered = value
+        self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """Paints a flat window button.
+
+        The whole rectangle is filled with a palette colour on hover and a
+        different one while pressed, then the icon is centred. Idle draws no
+        fill, so nothing is written down and there is no rounding or inset.
+        """
+        painter = QPainter(self)
+        palette = self.palette()
+        if self._hovered:
+            painter.fillRect(self.rect(), palette.color(_BUTTON_HOVER_ROLE))
+        elif self.isDown():
+            painter.fillRect(self.rect(), palette.color(_BUTTON_PRESSED_ROLE))
+        icon = self.icon()
+        if not icon.isNull():
+            size = self.iconSize()
+            rect = self.rect()
+            x = rect.left() + (rect.width() - size.width()) // 2
+            y = rect.top() + (rect.height() - size.height()) // 2
+            painter.drawPixmap(x, y, icon.pixmap(size))
 
 
 def _icon_button(

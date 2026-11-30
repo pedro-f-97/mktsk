@@ -468,15 +468,17 @@
 - The central widget is a container whose `QVBoxLayout` holds the title bar above the splitter: `TitleBar` (`mktsk/gui/titlebar.py`) first, then the `QSplitter` of the two panes, with no margins or spacing between them
 - `TitleBar` has a fixed height, the `TITLEBAR_HEIGHT` constant (32 pixels), not the platform title-bar height
 - On the left it shows the window icon, a 16×16 pixmap of the app icon, and a title label that follows the window title through `windowTitleChanged`; it opens 8 pixels from the icon and is drawn in a slightly larger font
-- An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close
+- An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close. The buttons span the full bar height and are flush with the window's top and right edges, so the extreme top-right corner of the monitor (window maximized) is still over a button.
+- The buttons are flat: on hover and while pressed the fill covers the whole button, with no rounding, no inset and no gap between neighbours.
 - The buttons reuse the drawn icons of `mktsk/gui/icons.py` (`_draw_minimize`, `_draw_maximize`, `_draw_restore`, `_draw_window_close`) through `_icon_button`, so their colours come from the palette and follow light and dark mode; no colour is written down
 - The close button is not drawn red on hover: it stays palette-coloured in every state
 - Minimize calls `showMinimized`; maximize toggles between `showMaximized` and `showNormal`, and the button's icon and tooltip switch to match (`Restore` when maximized), re-synced on every window state change
 - Close calls `window.close()`, so close-to-tray still applies: with a tray the window hides to the tray and only a real quit exits
+- A click on the last pixel column of the title bar band, and the close button's hover highlight on it, are forwarded to the close button, since Qt otherwise delivers both to the window itself
 - Dragging the bar with the left button held calls `startSystemMove` on the window handle once, on the first move after the press — not on the press itself, so a double click still works; releasing the button cancels a pending drag
 - A double click on the bar with the left button toggles maximized and normal
 - The eight edge and corner grips live in `mktsk/gui/resize_grips.py`: `GRIP_THICKNESS` is 5 and `GRIP_CORNER` is 10, each grip is an invisible widget showing the resize cursor of its edge, and a left-button press starts a system resize at once with `startSystemResize`
-- `ResizeGrips` places one grip on each of the four edges and four corners of the container, repositions them on resize and hides them all while the window is maximized
+- `ResizeGrips` places one grip on each of the four edges and four corners of the container, repositions them on resize and hides them all while the window is maximized; the right edge starts below the title bar and the top-right corner gives way to the window buttons, so the close button keeps the right edge
 - Move and resize are delegated to the operating system, so behaviour is the same on Windows and Linux; there is no macOS support
 - On Windows the main window gets the native thick-frame, caption, minimize and maximize styles once, after its first show, through `mktsk/gui/windows_snap.py`, which is what enables Aero Snap on the frameless window; `nativeEvent` answers `WM_NCCALCSIZE` there, including the size correction while maximized, so the native frame stays invisible
 - Once, after the first show and only on Windows, the window also asks the Desktop Window Manager for rounded corners (`DwmSetWindowAttribute`) and the native drop shadow (`DwmExtendFrameIntoClientArea`); other platforms are unchanged

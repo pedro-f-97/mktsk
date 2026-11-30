@@ -7,9 +7,11 @@ from typing import cast
 
 from PySide6.QtCore import (
     QByteArray,
+    QEvent,
     QLockFile,
     QMimeData,
     QPoint,
+    QPointF,
     QSettings,
     QSize,
     Qt,
@@ -22,6 +24,7 @@ from PySide6.QtGui import (
     QDropEvent,
     QGuiApplication,
     QKeySequence,
+    QMouseEvent,
     QPalette,
     QResizeEvent,
     QShortcut,
@@ -64,6 +67,7 @@ from .icons import (
     _draw_refresh,
     _draw_up,
     _icon_button,
+    _IconButton,
 )
 from .panetoggle import PaneToggle
 from .preview import PreviewPanel
@@ -82,7 +86,7 @@ from .taskrow import (
     _relative_age,
     _state_column_min_width,
 )
-from .titlebar import TitleBar
+from .titlebar import TITLEBAR_HEIGHT, TitleBar
 from .tray import TrayController
 from .tree import (
     _HEADER_ICON_SIZE,
@@ -152,6 +156,36 @@ _MAX_SKIPPED_NAMED = 10
 _GEOMETRY_KEY = "window/geometry"
 
 
+def _forward_to_close_button(
+    position: QPointF,
+    close_button_last_column_x: int,
+    window_width: int,
+    titlebar_height: int,
+) -> bool:
+    """Decides whether a window-level mouse event over the title bar should be
+    forwarded to the close button's last pixel column.
+
+    The decision is pure in the position, so it can be tested without building
+    or sending any event.
+
+    Args:
+        position: the mouse position in window coordinates.
+        close_button_last_column_x: the x, in window coordinates, of the close
+            button's last pixel column.
+        window_width: the window width in pixels.
+        titlebar_height: the title bar height in pixels.
+
+    Returns:
+        True when the event lies in the title bar band at or to the right of
+        the close button's last column.
+    """
+    x = position.x()
+    y = position.y()
+    return (
+        0 <= y < titlebar_height and close_button_last_column_x <= x < window_width + 1
+    )
+
+
 def _skipped_message(skipped: list[tuple[Path, str]]) -> str:
     """Builds the warning about the files a drop did not move.
 
@@ -204,6 +238,11 @@ class MainWindow(QMainWindow):
         # whether the DWM rounded corners and native shadow have been applied
         # once, after the first show; Windows only
         self._native_frame_applied = False
+        # whether the close button's hover is currently forced by the window's
+        # last-column workaround; while it is True the window keeps re-hovering
+        # the button on its last pixel column, and it never forces the hover
+        # off while it is False, so a hover Qt sets itself is never cancelled
+        self._close_hover_forced = False
         # the reminder scheduler, created with the tray; set from the entry
         # point once the window exists
         self.reminder_scheduler: ReminderScheduler | None = None
@@ -477,7 +516,7 @@ class MainWindow(QMainWindow):
         container_layout.addWidget(self.title_bar)
         container_layout.addWidget(self.splitter, 1)
         self.setCentralWidget(container)
-        self.resize_grips = ResizeGrips(self, container)
+        self.resize_grips = ResizeGrips(self, container, top_inset=TITLEBAR_HEIGHT)
 
         self.choose_button.clicked.connect(self.choose_directory)
         self.up_button.clicked.connect(self.go_up)
@@ -843,6 +882,69 @@ class MainWindow(QMainWindow):
         if panel is not None:
             self._connect_state_filter_header(cast(TaskPanel, panel).listing.header)
         self._place_state_filter_button()
+
+    def event(self, event: QEvent) -> bool:
+        # When the window itself receives a mouse press, double click or release
+        # in the title bar band over the close button's last pixel column,
+        # forward it to the close button. Qt otherwise drops that column on
+        # maximized Windows, so the close button never sees it.
+        if event.type() in (
+            QEvent.Type.MouseButtonPress,
+            QEvent.Type.MouseButtonDblClick,
+            QEvent.Type.MouseButtonRelease,
+        ):
+            mouse = cast(QMouseEvent, event)
+            close = self.title_bar.close_button
+            last_column_x = close.mapTo(self, QPoint(close.width() - 1, 0)).x()
+            if _forward_to_close_button(
+                mouse.position(), last_column_x, self.width(), TITLEBAR_HEIGHT
+            ):
+                y = min(max(mouse.position().y(), 0), close.height() - 1)
+                forwarded = QMouseEvent(
+                    mouse.type(),
+                    QPointF(close.width() - 1, y),
+                    mouse.scenePosition(),
+                    mouse.globalPosition(),
+                    mouse.button(),
+                    mouse.buttons(),
+                    mouse.modifiers(),
+                )
+                QApplication.sendEvent(close, forwarded)
+                event.accept()
+                return True
+
+        # The same last-column quirk clears the close button's hover state:
+        # Qt sends Leave to the button and reports the move to the window
+        # itself. With a frameless QMainWindow the window also carries
+        # WA_Hover, so a no-button move arrives as HoverMove rather than
+        # MouseMove; handle both. Re-hover the button while the pointer is on
+        # its last column, and stop forcing when it leaves that column. Never
+        # force off while nothing was forced, so a hover Qt sets through a
+        # normal Enter/Leave is never cancelled.
+        if event.type() in (
+            QEvent.Type.MouseMove,
+            QEvent.Type.HoverMove,
+        ):
+            close = cast(_IconButton, self.title_bar.close_button)
+            last_column_x = close.mapTo(self, QPoint(close.width() - 1, 0)).x()
+            mouse = cast(QMouseEvent, event)
+            if _forward_to_close_button(
+                mouse.position(), last_column_x, self.width(), TITLEBAR_HEIGHT
+            ):
+                close.set_forced_hover(True)
+                self._close_hover_forced = True
+            elif self._close_hover_forced:
+                close.set_forced_hover(False)
+                self._close_hover_forced = False
+        elif self._close_hover_forced and event.type() in (
+            QEvent.Type.Leave,
+            QEvent.Type.HoverLeave,
+        ):
+            close = cast(_IconButton, self.title_bar.close_button)
+            close.set_forced_hover(False)
+            self._close_hover_forced = False
+
+        return super().event(event)
 
     def nativeEvent(
         self,

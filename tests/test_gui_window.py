@@ -7,8 +7,14 @@ from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 
 from mktsk.gui import MainWindow
 from mktsk.gui import main as gui_main
+from mktsk.gui.titlebar import TITLEBAR_HEIGHT
 from mktsk.gui.tray import TrayController
-from mktsk.gui.window import _RAIL_BACKGROUND_ROLE, _RAIL_GAP, _RAIL_PADDING
+from mktsk.gui.window import (
+    _RAIL_BACKGROUND_ROLE,
+    _RAIL_GAP,
+    _RAIL_PADDING,
+    _forward_to_close_button,
+)
 from tests.gui_helpers import select_tab, tab_labels, task_listing
 
 
@@ -375,3 +381,122 @@ def test_rail_width_still_button_width_plus_padding(window):
     assert window.rail.width() == (
         window.refresh_button.sizeHint().width() + 2 * _RAIL_PADDING
     )
+
+
+def test_forward_to_close_button_decision(window):
+    close = window.title_bar.close_button
+    last_column_x = close.mapTo(window, QPoint(close.width() - 1, 0)).x()
+    window_width = window.width()
+
+    assert _forward_to_close_button(
+        QPointF(last_column_x, 0), last_column_x, window_width, TITLEBAR_HEIGHT
+    )
+    assert _forward_to_close_button(
+        QPointF(last_column_x, TITLEBAR_HEIGHT - 1),
+        last_column_x,
+        window_width,
+        TITLEBAR_HEIGHT,
+    )
+    # the real case: the last physical column, logical x = width - 0.8
+    assert _forward_to_close_button(
+        QPointF(window_width - 0.8, 16), last_column_x, window_width, TITLEBAR_HEIGHT
+    )
+
+    assert not _forward_to_close_button(
+        QPointF(last_column_x, TITLEBAR_HEIGHT),
+        last_column_x,
+        window_width,
+        TITLEBAR_HEIGHT,
+    )
+    assert not _forward_to_close_button(
+        QPointF(last_column_x - 50, 16), last_column_x, window_width, TITLEBAR_HEIGHT
+    )
+    assert not _forward_to_close_button(
+        QPointF(last_column_x - 1, 16), last_column_x, window_width, TITLEBAR_HEIGHT
+    )
+
+
+def _send(window, event_type, point, button=Qt.MouseButton.LeftButton):
+    QApplication.sendEvent(
+        window,
+        QMouseEvent(
+            event_type,
+            point,
+            QPointF(),
+            QPointF(),
+            button,
+            button,
+            Qt.KeyboardModifier.NoModifier,
+        ),
+    )
+
+
+def _release(window, point):
+    QApplication.sendEvent(
+        window,
+        QMouseEvent(
+            QEvent.Type.MouseButtonRelease,
+            point,
+            QPointF(),
+            QPointF(),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        ),
+    )
+
+
+def test_window_forwards_last_column_click_to_close_button(qtbot, window, monkeypatch):
+    close = window.title_bar.close_button
+    # never let the window really close
+    monkeypatch.setattr(window, "close", Mock())
+    pressed: list[bool] = []
+    clicked: list[bool] = []
+    close.pressed.connect(lambda: pressed.append(True))
+    close.clicked.connect(lambda: clicked.append(True))
+
+    width = window.width()
+    point = QPointF(width - 0.8, 16)
+
+    _send(window, QEvent.Type.MouseButtonPress, point)
+    _release(window, point)
+
+    assert pressed == [True]
+    assert clicked == [True]
+
+    pressed.clear()
+    clicked.clear()
+    # below the band does not fire
+    _send(window, QEvent.Type.MouseButtonPress, QPointF(width - 0.8, TITLEBAR_HEIGHT))
+    _release(window, QPointF(width - 0.8, TITLEBAR_HEIGHT))
+    assert pressed == []
+    assert clicked == []
+
+    pressed.clear()
+    clicked.clear()
+    # over the title area, well left of the close button, does not fire
+    _send(window, QEvent.Type.MouseButtonPress, QPointF(width - 0.8 - 100, 16))
+    _release(window, QPointF(width - 0.8 - 100, 16))
+    assert pressed == []
+    assert clicked == []
+
+
+def test_mouse_move_at_last_column_is_not_forwarded(window):
+    close = window.title_bar.close_button
+    pressed: list[bool] = []
+    close.pressed.connect(lambda: pressed.append(True))
+
+    width = window.width()
+    QApplication.sendEvent(
+        window,
+        QMouseEvent(
+            QEvent.Type.MouseMove,
+            QPointF(width - 0.8, 16),
+            QPointF(),
+            QPointF(),
+            Qt.MouseButton.NoButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        ),
+    )
+    assert pressed == []

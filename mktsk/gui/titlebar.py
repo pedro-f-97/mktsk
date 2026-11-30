@@ -12,6 +12,7 @@ from PySide6.QtGui import QMouseEvent, QPainter
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
+    QSizePolicy,
     QWidget,
 )
 
@@ -78,6 +79,9 @@ class TitleBar(QWidget):
         )
         self.minimize_button.setObjectName("titlebar-minimize")
         self.minimize_button.clicked.connect(window.showMinimized)
+        self.minimize_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+        )
         layout.addWidget(self.minimize_button)
 
         self.maximize_button = cast(
@@ -86,6 +90,9 @@ class TitleBar(QWidget):
         )
         self.maximize_button.setObjectName("titlebar-maximize")
         self.maximize_button.clicked.connect(self._on_maximize_clicked)
+        self.maximize_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+        )
         layout.addWidget(self.maximize_button)
 
         self.close_button = _icon_button(
@@ -93,6 +100,9 @@ class TitleBar(QWidget):
         )
         self.close_button.setObjectName("titlebar-close")
         self.close_button.clicked.connect(window.close)
+        self.close_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+        )
         layout.addWidget(self.close_button)
 
         self._sync_maximize_button()
