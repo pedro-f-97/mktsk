@@ -1,6 +1,7 @@
 """The main window, over the task logic the CLI uses."""
 
 import datetime
+import sys
 from pathlib import Path
 from typing import cast
 
@@ -88,6 +89,7 @@ from .tree import (
     _PATH_ROLE,
     _CategoryTree,
 )
+from .windows_frame import apply_native_frame
 from .windows_snap import enable_snap_styles, handle_native_event
 
 _ALL_TAB = "All"
@@ -199,6 +201,9 @@ class MainWindow(QMainWindow):
         # whether the Aero Snap window styles have been applied to the native
         # window; only done once, after the first show
         self._snap_styles_applied = False
+        # whether the DWM rounded corners and native shadow have been applied
+        # once, after the first show; Windows only
+        self._native_frame_applied = False
         # the reminder scheduler, created with the tray; set from the entry
         # point once the window exists
         self.reminder_scheduler: ReminderScheduler | None = None
@@ -822,6 +827,9 @@ class MainWindow(QMainWindow):
         if not self._snap_styles_applied:
             enable_snap_styles(int(self.winId()))
             self._snap_styles_applied = True
+        if not self._native_frame_applied and sys.platform == "win32":
+            apply_native_frame(int(self.winId()))
+            self._native_frame_applied = True
         if self._initial_left_width is None:
             self._initial_left_width = self.splitter.sizes()[0]
         self._align_header()

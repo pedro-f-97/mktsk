@@ -479,11 +479,11 @@
 - `ResizeGrips` places one grip on each of the four edges and four corners of the container, repositions them on resize and hides them all while the window is maximized
 - Move and resize are delegated to the operating system, so behaviour is the same on Windows and Linux; there is no macOS support
 - On Windows the main window gets the native thick-frame, caption, minimize and maximize styles once, after its first show, through `mktsk/gui/windows_snap.py`, which is what enables Aero Snap on the frameless window; `nativeEvent` answers `WM_NCCALCSIZE` there, including the size correction while maximized, so the native frame stays invisible
+- Once, after the first show and only on Windows, the window also asks the Desktop Window Manager for rounded corners (`DwmSetWindowAttribute`) and the native drop shadow (`DwmExtendFrameIntoClientArea`); other platforms are unchanged
 - The helpers in `mktsk/gui/windows_snap.py` are inert on Linux, so behaviour there is unchanged
 
 ### Known limitations
 
-- No native shadow and no Windows 11 rounded corners
 - No Windows 11 snap layouts when hovering the maximize button
 - No system menu: not from a right click on the bar, not from a click on the icon, not from Alt+Space
 - No minimize or restore animation
