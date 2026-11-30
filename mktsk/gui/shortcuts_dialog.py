@@ -188,6 +188,9 @@ class ShortcutsDialog(QDialog):
         line.addWidget(remove)
 
         row_layout.insertWidget(row_layout.count() - 1, container)
+        # the widget is now visible in the dialog: give it focus so the next
+        # key combination is captured immediately
+        edit.setFocus()
         self._on_change()
 
     def _remove_sequence(self, identifier: str, edit: QKeySequenceEdit) -> None:

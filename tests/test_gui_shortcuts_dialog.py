@@ -2,7 +2,7 @@
 
 from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
 from mktsk.gui.shortcuts import ShortcutRegistry
 from mktsk.gui.shortcuts_dialog import ShortcutsDialog
@@ -102,10 +102,15 @@ def test_adding_a_sequence(qtbot, tmp_path):
     registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
 
     dialog = _open_dialog(qtbot, registry)
+    dialog.show()
+    QApplication.setActiveWindow(dialog)
     row = dialog._row_widgets["task.close"]
     _add_button(row).click()
 
+    new_edit = dialog._edits["task.close"][1]
     assert len(dialog._edits["task.close"]) == 2
+    # the newly created editor receives focus and is ready to capture a shortcut
+    assert QApplication.focusWidget() is new_edit
     # the new sequence is empty, so the dialog is invalid until it is filled
     assert not dialog._ok_button.isEnabled()
     assert not dialog._error.isHidden()
