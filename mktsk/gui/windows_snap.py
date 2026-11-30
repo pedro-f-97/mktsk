@@ -53,6 +53,10 @@ def _user32():
     user32.GetDpiForWindow.restype = wintypes.UINT
     user32.GetSystemMetricsForDpi.argtypes = [ctypes.c_int, wintypes.UINT]
     user32.GetSystemMetricsForDpi.restype = ctypes.c_int
+    user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetClientRect.restype = wintypes.BOOL
+    user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+    user32.ClientToScreen.restype = wintypes.BOOL
     return user32
 
 

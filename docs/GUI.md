@@ -89,11 +89,19 @@
 - Toggling the toggle clears the results list. Toggling back to OFF re-runs the live title search for the current text. Esc still clears the field.
 - Empty field means no results, in both modes. Choosing a result behaves exactly as today.
 - The right pane is a side rail beside the creation bar and the tabs: the rail is the
-  first column, spans the full height of the pane and is as wide as the `Refresh` button
-  it carries at its top, so the button no longer sits in the tab bar corner, which now
-  carries the state filter. The title field, the hint and `Create` sit above the task table, in the
-  pane and not across the window, to the right of the rail. The field takes the rest of
-  the row and `Create` sits at its right end
+  first column, spans the full height of the pane and is exactly as wide as the `Refresh`
+  button it carries at its top, with no padding beyond it, so the button no longer sits
+  in the tab bar corner, which now carries the state filter. The rail takes one common
+  background from the window palette (`Base`), matching the adjacent panels, so the
+  `Refresh` button and the pane toggle read as a single strip, with centred controls and a gap between the rail and the panel to its right, and follow light or dark
+  mode with no colour written down. The splitter handle beside the rail is a thin (2 px)
+  transparent line, so it adds no visible gap next to the rail. The creation bar carries
+  the same common palette background with inner padding, so the title field sits inside
+  it with margin around. The title field, the hint and `Create` sit above the task table,
+  in the pane and not across the window, to the right of the rail. The field takes the
+  rest of the row and `Create` is a wide icon button inside the field, flush to its right
+  edge, making the whole right end of the field an easy click target; `Enter` in the field
+  also creates. A small gap sits between the bar and the panel below it.
 - Below `Refresh` the rail carries the pane toggle, a flat `QToolButton` that fills the
   rest of the rail and is not in the tab order. Clicking it while the pane is visible
   remembers the width the pane had and collapses it through the same splitter sizes a
@@ -102,11 +110,9 @@
   the collapse came from a drag. Its tooltip is `Hide panel` while the pane is visible
   and `Show panel` while it is collapsed, and follows a drag through the splitter's
   `splitterMoved`
-- The bar draws a thin vertical line down its centre, broken by a chevron in its middle:
-  `<` while the pane is visible and `>` while it is collapsed, turned by the same state
-  that words the tooltip. The line is the palette's `Mid` while idle and takes the
-  chevron's `ButtonText` colour when the mouse is over the bar, and the chevron is always
-  drawn in that colour, the one the Directory header icon buttons carry
+- The bar paints a single continuous vertical stroke spanning its height, with an
+  integrated chevron in its exact centre pointing to the side the next click opens
+  the pane, like a stylized bracket or splitter handle.
 - The Directory header shares its top edge with the creation bar; the tab bar and the task
   table sit below the bar. Each pane keeps the window margin (`_MARGIN`) on its outer edge,
   so the two are separated by the splitter handle alone rather than by stacked margins
@@ -136,9 +142,9 @@
 - Lookup for a title runs in the target directory, not in the current one, so the same
   title in another directory is still a different task
 - A hint beside the title field reads `New tasks in <category>`, shown only when the
-  target is not the current directory; it sits between the title field and the `Create`
-  button, in the same font and only the colour tells it apart, so it adds no height, and
-  the full path is its tooltip
+  target is not the current directory; it sits beside the title field, in the same font
+  and only the colour tells it apart, so it adds no height, and the full path is its
+  tooltip
 - The label carries a small flat `x` button at its right, shown exactly while
   the label is and hidden with it: clicking it clears the tree selection through
   the same path a selection change takes, so the line and the `x` go with it and
@@ -461,23 +467,25 @@
 - The window has no native frame: `MainWindow` sets `FramelessWindowHint` on Windows and Linux alike, with no macOS support and no per-platform branch
 - The central widget is a container whose `QVBoxLayout` holds the title bar above the splitter: `TitleBar` (`mktsk/gui/titlebar.py`) first, then the `QSplitter` of the two panes, with no margins or spacing between them
 - `TitleBar` has a fixed height, the `TITLEBAR_HEIGHT` constant (32 pixels), not the platform title-bar height
-- On the left it shows the window icon, a 16×16 pixmap of the app icon, and a title label that follows the window title through `windowTitleChanged`
-- An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close
-- The buttons reuse the drawn icons of `mktsk/gui/icons.py` (`_draw_minimize`, `_draw_maximize`, `_draw_restore`, `_draw_window_close`) through `_icon_button`, so their colours come from the palette and follow light and dark mode; no colour is written down
+- On the left it shows the window icon, a 16×16 pixmap of the app icon, and a title label that follows the window title through `windowTitleChanged`; it opens 8 pixels from the icon and is drawn in a slightly larger font
+- An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close. The buttons span the full bar height and are flush with the window's top and right edges, so the extreme top-right corner of the monitor (window maximized) is still over a button.
+- The buttons are flat: on hover and while pressed the fill covers the whole button, with no rounding, no inset and no gap between neighbours.
+- The buttons reuse the drawn icons of `mktsk/gui/icons.py` (`_draw_minimize`, `_draw_maximize`, `_draw_restore`, `_draw_window_close`) and are painted by `_FlatIconButton`, so their colours come from the palette and follow light and dark mode; no colour is written down
 - The close button is not drawn red on hover: it stays palette-coloured in every state
 - Minimize calls `showMinimized`; maximize toggles between `showMaximized` and `showNormal`, and the button's icon and tooltip switch to match (`Restore` when maximized), re-synced on every window state change
 - Close calls `window.close()`, so close-to-tray still applies: with a tray the window hides to the tray and only a real quit exits
+- A click on the last pixel column of the title bar band, and the close button's hover highlight on it, are forwarded to the close button, since Qt otherwise delivers both to the window itself
 - Dragging the bar with the left button held calls `startSystemMove` on the window handle once, on the first move after the press — not on the press itself, so a double click still works; releasing the button cancels a pending drag
 - A double click on the bar with the left button toggles maximized and normal
 - The eight edge and corner grips live in `mktsk/gui/resize_grips.py`: `GRIP_THICKNESS` is 5 and `GRIP_CORNER` is 10, each grip is an invisible widget showing the resize cursor of its edge, and a left-button press starts a system resize at once with `startSystemResize`
-- `ResizeGrips` places one grip on each of the four edges and four corners of the container, repositions them on resize and hides them all while the window is maximized
+- `ResizeGrips` places one grip on each of the four edges and four corners of the container, repositions them on resize and hides them all while the window is maximized; the right edge starts below the title bar and the top-right corner gives way to the window buttons, so the close button keeps the right edge
 - Move and resize are delegated to the operating system, so behaviour is the same on Windows and Linux; there is no macOS support
 - On Windows the main window gets the native thick-frame, caption, minimize and maximize styles once, after its first show, through `mktsk/gui/windows_snap.py`, which is what enables Aero Snap on the frameless window; `nativeEvent` answers `WM_NCCALCSIZE` there, including the size correction while maximized, so the native frame stays invisible
+- Once, after the first show and only on Windows, the window also asks the Desktop Window Manager for rounded corners (`DwmSetWindowAttribute`) and the native drop shadow (`DwmExtendFrameIntoClientArea`); other platforms are unchanged
 - The helpers in `mktsk/gui/windows_snap.py` are inert on Linux, so behaviour there is unchanged
 
 ### Known limitations
 
-- No native shadow and no Windows 11 rounded corners
 - No Windows 11 snap layouts when hovering the maximize button
 - No system menu: not from a right click on the bar, not from a click on the icon, not from Alt+Space
 - No minimize or restore animation

@@ -12,6 +12,34 @@ GRIP_THICKNESS = 5
 GRIP_CORNER = 10
 
 
+def right_edge_rects(width: int, height: int, top: int) -> dict[Qt.Edge, QRect]:
+    """Returns the right-edge and top-right-corner rects, clear of a top band.
+
+    A positive ``top`` keeps the right side of that band free for the title
+    bar buttons: the right edge starts below it and the corner yields its
+    place, because a corner there would sit over the close button.
+
+    Args:
+        width: the width of the parent the grips stand on.
+        height: the height of the parent the grips stand on.
+        top: the height of the band the right side must leave alone.
+
+    Returns:
+        The rectangles of the right edge and the top-right corner, keyed by
+        their edge combination.
+    """
+    thickness = GRIP_THICKNESS
+    corner = GRIP_CORNER
+    start = max(corner, top)
+    right = QRect(width - thickness, start, thickness, max(0, height - start - corner))
+    if top > 0:
+        return {Qt.Edge.TopEdge | Qt.Edge.RightEdge: QRect(), Qt.Edge.RightEdge: right}
+    return {
+        Qt.Edge.TopEdge | Qt.Edge.RightEdge: QRect(width - corner, 0, corner, corner),
+        Qt.Edge.RightEdge: right,
+    }
+
+
 def cursor_for_edges(edges: Qt.Edge) -> Qt.CursorShape:
     """Returns the resize cursor for a set of window edges.
 
@@ -91,12 +119,15 @@ class ResizeGrips(QObject):
     Args:
         window: the top-level window the grips resize.
         parent: the widget the grips are placed in.
+        top_inset: the height of the band at the top of the parent that the
+                   right edge and the top-right corner must leave alone.
     """
 
-    def __init__(self, window: QWidget, parent: QWidget) -> None:
+    def __init__(self, window: QWidget, parent: QWidget, top_inset: int = 0) -> None:
         super().__init__(parent)
         self._window = window
         self._parent = parent
+        self._top_inset = top_inset
         edges = (
             Qt.Edge.TopEdge,
             Qt.Edge.BottomEdge,
@@ -136,14 +167,13 @@ class ResizeGrips(QObject):
         height = max(0, h - 2 * c)
         rectangles = {
             Qt.Edge.TopEdge | Qt.Edge.LeftEdge: QRect(0, 0, c, c),
-            Qt.Edge.TopEdge | Qt.Edge.RightEdge: QRect(w - c, 0, c, c),
             Qt.Edge.BottomEdge | Qt.Edge.LeftEdge: QRect(0, h - c, c, c),
             Qt.Edge.BottomEdge | Qt.Edge.RightEdge: QRect(w - c, h - c, c, c),
             Qt.Edge.TopEdge: QRect(c, 0, width, t),
             Qt.Edge.BottomEdge: QRect(c, h - t, width, t),
             Qt.Edge.LeftEdge: QRect(0, c, t, height),
-            Qt.Edge.RightEdge: QRect(w - t, c, t, height),
         }
+        rectangles.update(right_edge_rects(w, h, self._top_inset))
         for grip in self._grips:
             grip.setGeometry(rectangles[grip.edges])
             grip.raise_()

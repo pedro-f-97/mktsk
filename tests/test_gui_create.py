@@ -419,16 +419,16 @@ def test_target_line_shares_the_row_of_the_title_field(window, tmp_path):
     )
 
 
-def test_target_line_sits_between_the_title_field_and_create(window, tmp_path):
+def test_target_line_sits_after_the_title_field(window, tmp_path):
     (tmp_path / "Veritas").mkdir()
     window.navigate_to(tmp_path)
 
     select_directory(window, (tmp_path / "Veritas").resolve())
 
-    assert window.target_label.x() >= window.title_input.x() + window.title_input.width()
+    # the Create button now lives inside the title field, so the target
+    # label sits after the title field
     assert (
-        window.target_label.x() + window.target_label.width()
-        <= window.create_button.x()
+        window.title_input.x() + window.title_input.width() <= window.target_label.x()
     )
 
 

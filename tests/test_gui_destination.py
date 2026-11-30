@@ -8,6 +8,7 @@ from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QStyle
 
 from mktsk.gui.taskrow import _ENTRY_ROLE
+from mktsk.gui.window import _CREATE_BAR_PADDING
 from tests.gui_helpers import (
     fill_task,
     find_directory,
@@ -131,12 +132,12 @@ def test_the_clear_button_keeps_the_shape_of_the_creation_bar(window, tmp_path):
     button = window.clear_target_button
     header = window.directory_tree.header_view
 
-    # small and flat at the top of the row, so the bar is still as tall as
-    # the title field and the Create button make it
-    assert button.y() == 0
-    assert bar.sizeHint().height() == max(
-        window.title_input.sizeHint().height(),
-        window.create_button.sizeHint().height(),
+    # small and flat at the top inner edge of the row (one bar padding down),
+    # so the bar is still as tall as the title field (which now holds the
+    # Create button inside it) plus the bar padding above and below
+    assert button.y() == _CREATE_BAR_PADDING
+    assert bar.sizeHint().height() == (
+        window.title_input.sizeHint().height() + 2 * _CREATE_BAR_PADDING
     )
     # and the bar still starts on the line the Directory header starts on
     assert bar.mapTo(window, QPoint(0, 0)).y() == header.mapTo(window, QPoint(0, 0)).y()

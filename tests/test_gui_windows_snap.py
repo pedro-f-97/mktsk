@@ -165,3 +165,13 @@ def test_user32_cached_and_declared(monkeypatch):
     assert fake.GetDpiForWindow.restype == wintypes.UINT
     assert fake.GetSystemMetricsForDpi.argtypes == [ctypes.c_int, wintypes.UINT]
     assert fake.GetSystemMetricsForDpi.restype == ctypes.c_int
+    assert fake.GetClientRect.argtypes == [
+        wintypes.HWND,
+        ctypes.POINTER(wintypes.RECT),
+    ]
+    assert fake.GetClientRect.restype == wintypes.BOOL
+    assert fake.ClientToScreen.argtypes == [
+        wintypes.HWND,
+        ctypes.POINTER(wintypes.POINT),
+    ]
+    assert fake.ClientToScreen.restype == wintypes.BOOL

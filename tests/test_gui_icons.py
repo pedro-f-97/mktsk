@@ -5,10 +5,10 @@ import sys
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QPalette
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -37,6 +37,7 @@ from mktsk.gui.icons import (
     _draw_up,
     _draw_window_close,
     _icon_button,
+    _IconButton,
     _stroked_icon,
 )
 
@@ -181,6 +182,46 @@ def test_the_disabled_icon_differs_from_the_enabled_one(qapp):
     disabled = button.icon().pixmap(size, QIcon.Mode.Disabled).toImage()
 
     assert enabled != disabled
+
+
+def _same_colour(a, b):
+    """True when two colours are equal within rendering quantisation."""
+    return (
+        abs(a.red() - b.red()) <= 2
+        and abs(a.green() - b.green()) <= 2
+        and abs(a.blue() - b.blue()) <= 2
+    )
+
+
+def test_a_plain_icon_button_is_not_flat_filled_on_hover(qapp, qtbot):
+    """A button outside the title bar keeps native painting on hover.
+
+    Only the window title bar buttons use the custom full-button fill. A plain
+    _IconButton keeps the native QToolButton painting, so a hover does not
+    colour the whole button with the hover colour.
+    """
+    parent = QWidget()
+    qtbot.addWidget(parent)
+
+    button = _icon_button(parent, "Up", _draw_up, "Up")
+    button.resize(button.sizeHint())
+
+    cast(_IconButton, button)._hovered = True
+    button.update()
+
+    image = QImage(button.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    button.render(image)
+
+    hover = button.palette().color(QPalette.ColorRole.Midlight)
+    corners = (
+        image.pixelColor(0, 0),
+        image.pixelColor(button.width() - 1, 0),
+        image.pixelColor(0, button.height() - 1),
+        image.pixelColor(button.width() - 1, button.height() - 1),
+    )
+    for colour in corners:
+        assert not _same_colour(colour, hover), colour.name()
 
 
 def test_the_navigation_buttons_are_icons_with_a_name(window):
