@@ -27,7 +27,6 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPalette,
     QResizeEvent,
-    QShortcut,
     QShowEvent,
 )
 from PySide6.QtWidgets import (
@@ -76,6 +75,7 @@ from .reminders_ui import RemindersList
 from .resize_grips import ResizeGrips
 from .search import SearchPanel
 from .selection import _DirectorySelectionStyle, _UnifiedSelectionDelegate
+from .shortcuts import ShortcutRegistry
 from .tasklist import TaskListing, TaskPanel
 from .taskrow import (
     _AGE_ROLE,
@@ -223,6 +223,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__()
         self.settings = settings or QSettings("mktsk", "mktsk")
+        self.shortcuts = ShortcutRegistry(self.settings)
         self._sorts: dict[str, tuple[int, bool]] = {}
         # the width the left pane had before the toggle bar collapsed it, and
         # the split the splitter opened with, to fall back on when a collapse
@@ -266,6 +267,9 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._restore_state()
         self.navigate_to(self.current_directory)
+        # every widget has registered its shortcuts by now; load any saved
+        # customizations once, keeping defaults where nothing is stored
+        self.shortcuts.load()
 
     def _build_ui(self) -> None:
         # the widgets are built in the order the old bar used, so the default
@@ -400,7 +404,7 @@ class MainWindow(QMainWindow):
         path_layout.setContentsMargins(0, 0, 0, 0)
         path_layout.addWidget(self.path_label, 1)
 
-        self.search_panel = SearchPanel(_MARGIN)
+        self.search_panel = SearchPanel(_MARGIN, shortcuts=self.shortcuts)
 
         self.left_panel = QWidget()
         left_layout = QVBoxLayout(self.left_panel)
@@ -533,10 +537,26 @@ class MainWindow(QMainWindow):
         self.search_panel.task_activated.connect(self._select_task)
         self.toggle_button.clicked.connect(self.toggle_left_pane)
         # Ctrl+N starts a new task and Ctrl+F searches, wherever the focus is
-        self.new_task_shortcut = QShortcut(QKeySequence.StandardKey.New, self)
-        self.new_task_shortcut.activated.connect(self.title_input.setFocus)
-        self.find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
-        self.find_shortcut.activated.connect(self._focus_search)
+        self.new_task_action = QAction("Start a new task", self)
+        self.new_task_action.triggered.connect(
+            lambda _checked=False: self.title_input.setFocus()
+        )
+        self.shortcuts.register(
+            "window.new_task",
+            self.new_task_action,
+            self,
+            [QKeySequence(QKeySequence.StandardKey.New)],
+        )
+        self.addAction(self.new_task_action)
+        self.find_action = QAction("Search tasks", self)
+        self.find_action.triggered.connect(lambda _checked=False: self._focus_search())
+        self.shortcuts.register(
+            "window.find",
+            self.find_action,
+            self,
+            [QKeySequence(QKeySequence.StandardKey.Find)],
+        )
+        self.addAction(self.find_action)
         self.splitter.splitterMoved.connect(self._update_path_label)
         self.splitter.splitterMoved.connect(self._update_toggle_tooltip)
         # the preview follows the selection of the current tab, so a new tab
@@ -1175,7 +1195,7 @@ class MainWindow(QMainWindow):
         return self.current_directory.name or str(self.current_directory)
 
     def _new_listing(self, title: str, category: Path | None = None) -> TaskListing:
-        tab = TaskListing()
+        tab = TaskListing(shortcuts=self.shortcuts)
         tab.set_category(category)
         tab.open_requested.connect(self.open_task)
         tab.resume_requested.connect(self.resume_task)
@@ -1195,7 +1215,7 @@ class MainWindow(QMainWindow):
         tab.itemSelectionChanged.connect(self._sync_preview)
         # escape in the table drops the task and, with it, the destination: it
         # clears the tree through the same handler the label's 'x' calls
-        tab.escape_shortcut.activated.connect(self.directory_tree.clear_subdirectory)
+        tab.escape_action.triggered.connect(self.directory_tree.clear_subdirectory)
         return tab
 
     def _remember_sort(self, title: str, column: int, descending: bool) -> None:

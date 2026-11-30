@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     SignalInstance,
 )
 from PySide6.QtGui import (
+    QAction,
     QDrag,
     QDragEnterEvent,
     QDragLeaveEvent,
@@ -20,7 +21,6 @@ from PySide6.QtGui import (
     QFontMetrics,
     QKeySequence,
     QMouseEvent,
-    QShortcut,
 )
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -42,6 +42,7 @@ from .reminders_ui import AddReminderDialog, RemindersDialog
 from .selection import (
     _SELECTION_INDICATOR_GAP,
 )
+from .shortcuts import ShortcutRegistry
 from .taskrow import (
     _CATEGORY_ROLE,
     _COLUMN_PADDING,
@@ -59,6 +60,10 @@ _MIME_TYPE = "application/x-mktsk-task"
 
 # maximum width of the task column in logical pixels
 _TASK_MAX_WIDTH = 480
+
+# counter used to give every listing instance its own shortcut identifiers,
+# since several tabs each hold a listing and the registry keys on identifiers
+_listing_index = 0
 
 
 class TaskListing(QListWidget):
@@ -78,7 +83,12 @@ class TaskListing(QListWidget):
     destination_requested = Signal(str)
     move_requested = Signal(object, object)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, parent: QWidget | None = None, shortcuts: ShortcutRegistry | None = None
+    ) -> None:
+        global _listing_index
+        self._index = _listing_index
+        _listing_index += 1
         super().__init__(parent)
         self.action_bar = _ActionBar(self.viewport())
         self.inset = self.action_bar.minimumSizeHint().width() + 2 * _ACTION_BAR_PADDING
@@ -139,22 +149,46 @@ class TaskListing(QListWidget):
         self.action_bar.hide()
         # escape drops the selection only while the table, or a button on its
         # row, holds the focus, so the field and the selector above keep theirs
-        self.escape_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
-        self.escape_shortcut.setContext(
-            Qt.ShortcutContext.WidgetWithChildrenShortcut
-        )
-        self.escape_shortcut.activated.connect(self._deselect)
+        self.escape_action = QAction("Deselect the current task", self)
+        self.escape_action.triggered.connect(lambda _checked=False: self._deselect())
+        if shortcuts is not None:
+            shortcuts.register(
+                f"tasklist.{self._index}.escape",
+                self.escape_action,
+                self,
+                [QKeySequence(Qt.Key.Key_Escape)],
+                Qt.ShortcutContext.WidgetWithChildrenShortcut,
+            )
+            self.addAction(self.escape_action)
         # Return and the keypad Enter resume the selected task, like its `+` button
-        self.resume_shortcuts: list[QShortcut] = []
-        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            shortcut = QShortcut(QKeySequence(key), self)
-            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-            shortcut.activated.connect(lambda: self._request(self.resume_requested))
-            self.resume_shortcuts.append(shortcut)
+        self.resume_action = QAction("Resume the selected task", self)
+        self.resume_action.triggered.connect(
+            lambda _checked=False: self._request(self.resume_requested)
+        )
+        if shortcuts is not None:
+            shortcuts.register(
+                f"tasklist.{self._index}.resume",
+                self.resume_action,
+                self,
+                [
+                    QKeySequence(Qt.Key.Key_Return),
+                    QKeySequence(Qt.Key.Key_Enter),
+                ],
+                Qt.ShortcutContext.WidgetWithChildrenShortcut,
+            )
+            self.addAction(self.resume_action)
         # Ctrl+W closes the selected task into its archive, like its archive button
-        self.close_shortcut = QShortcut(QKeySequence("Ctrl+W"), self)
-        self.close_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        self.close_shortcut.activated.connect(self._request_close)
+        self.close_action = QAction("Close the selected task", self)
+        self.close_action.triggered.connect(lambda _checked=False: self._request_close())
+        if shortcuts is not None:
+            shortcuts.register(
+                f"tasklist.{self._index}.close",
+                self.close_action,
+                self,
+                [QKeySequence("Ctrl+W")],
+                Qt.ShortcutContext.WidgetWithChildrenShortcut,
+            )
+            self.addAction(self.close_action)
 
     def selected_entry(self) -> listing.TaskEntry | None:
         """Returns the task of the selected row, or None when none is."""

@@ -2,12 +2,15 @@ import datetime
 from pathlib import Path
 
 from freezegun import freeze_time
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QRect, QSettings, Qt
+from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QListWidgetItem
 
 from mktsk import listing
+from mktsk.gui import MainWindow
 from mktsk.gui.reminders_scheduler import ReminderScheduler
 from mktsk.gui.selection import _SELECTION_INDICATOR_GAP
+from mktsk.gui.shortcuts import ShortcutRegistry
 from mktsk.gui.tasklist import TaskListing
 from mktsk.gui.taskrow import _COUNT_ROLE, _ENTRY_ROLE
 from mktsk.tasks import close_task
@@ -586,7 +589,7 @@ def test_ctrl_n_moves_the_focus_to_the_title_field(qtbot, window):
     window.activateWindow()
     window.search_panel.search_input.setFocus()
 
-    window.new_task_shortcut.activated.emit()
+    window.new_task_action.triggered.emit()
 
     assert QApplication.focusWidget() is window.title_input
 
@@ -596,15 +599,21 @@ def test_ctrl_f_moves_the_focus_to_the_search_field_with_its_text_selected(qtbot
     window.search_panel.search_input.setText("foo")
     window.title_input.setFocus()
 
-    window.find_shortcut.activated.emit()
+    window.find_action.triggered.emit()
 
     assert QApplication.focusWidget() is window.search_panel.search_input
     assert window.search_panel.search_input.selectedText() == "foo"
 
 
 def test_the_window_shortcuts_are_ctrl_n_and_ctrl_f(window):
-    assert window.new_task_shortcut.key().toString() == "Ctrl+N"
-    assert window.find_shortcut.key().toString() == "Ctrl+F"
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.new_task_action.shortcuts()
+    ] == ["Ctrl+N"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.find_action.shortcuts()
+    ] == ["Ctrl+F"]
 
 
 def test_ctrl_w_in_the_table_closes_the_selected_task(qtbot, window, tmp_path, make_task):
@@ -629,3 +638,114 @@ def test_ctrl_w_on_a_closed_task_closes_nothing(qtbot, window, tmp_path, make_ta
 
     with qtbot.assertNotEmitted(listing.close_requested):
         qtbot.keyClick(listing, Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier)
+
+
+def test_enter_resumes_the_selected_task(
+    qtbot, window, tmp_path, make_task, fake_open
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    window.navigate_to(tmp_path)
+    listing = select_task(window, file)
+    listing.setFocus()
+
+    with qtbot.waitSignal(listing.resume_requested) as signal:
+        qtbot.keyClick(listing, Qt.Key.Key_Enter)
+
+    assert signal.args[0].file == file
+    assert fake_open == [file]
+
+
+def test_window_owns_a_single_shortcut_registry(window):
+    assert isinstance(window.shortcuts, ShortcutRegistry)
+
+
+def test_all_configurable_actions_are_registered_before_loading(window):
+    identifiers = {
+        binding.identifier for binding in window.shortcuts.shortcuts()
+    }
+    assert any(i.startswith("tasklist.") and i.endswith(".escape") for i in identifiers)
+    assert any(i.startswith("tasklist.") and i.endswith(".resume") for i in identifiers)
+    assert any(i.startswith("tasklist.") and i.endswith(".close") for i in identifiers)
+    assert "window.new_task" in identifiers
+    assert "window.find" in identifiers
+    assert "search.escape" in identifiers
+
+
+def test_default_shortcuts_used_when_no_custom_settings(window):
+    listing = task_listing(window)
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in listing.close_action.shortcuts()
+    ] == ["Ctrl+W"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in listing.resume_action.shortcuts()
+    ] == ["Return", "Enter"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in listing.escape_action.shortcuts()
+    ] == ["Esc"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.new_task_action.shortcuts()
+    ] == ["Ctrl+N"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.find_action.shortcuts()
+    ] == ["Ctrl+F"]
+
+
+def test_escape_has_separate_behaviour_in_task_list_and_search(
+    qtbot, window, tmp_path, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    window.navigate_to(tmp_path)
+
+    # Escape in the task list deselects the task.
+    listing = select_task(window, file)
+    listing.setFocus()
+    qtbot.keyClick(listing, Qt.Key.Key_Escape)
+    assert listing.currentItem() is None
+    assert listing.action_bar.isVisible() is False
+
+    # Escape in the search field clears it and the results.
+    window.search_panel.search_input.setText("foo")
+    window.search_panel.search_input.setFocus()
+    qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Escape)
+    assert window.search_panel.search_input.text() == ""
+
+
+def test_custom_shortcut_settings_are_loaded_and_applied(
+    qtbot, tmp_path, make_task, fake_open
+):
+    # the All-tab listing is created first during navigation, so it owns index 0
+    import mktsk.gui.tasklist as tasklist_module
+
+    tasklist_module._listing_index = 0
+
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+    settings.beginGroup("shortcuts")
+    settings.setValue("tasklist.0.close", ["Ctrl+Q"])
+    settings.endGroup()
+    settings.sync()
+
+    file = make_task(tmp_path, "260918", "Foo")
+
+    win = MainWindow(settings=settings, base_folder=tmp_path)
+    win.show()
+    qtbot.addWidget(win)
+    win.activateWindow()
+
+    listing = select_task(win, file)
+    listing.setFocus()
+
+    # the stored customization replaced the default on the existing action
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in listing.close_action.shortcuts()
+    ] == ["Ctrl+Q"]
+
+    # the existing action responds to the stored custom sequence
+    listing.close_action.triggered.emit()
+    assert (tmp_path / "260918 - Foo.zip").is_file()
+    assert not file.parent.exists()
