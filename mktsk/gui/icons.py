@@ -311,6 +311,11 @@ class _IconButton(QToolButton):
     dark mode is followed without writing any colour down. The disabled copy is
     regenerated too, so a disabled button keeps fading with the interface.
 
+    The button uses the native `QToolButton` painting, so it keeps the
+    platform hover outline. Only the window title bar buttons are painted
+    differently: `_FlatIconButton` fills the whole button on hover and while
+    pressed.
+
     Args:
         parent: the widget the button belongs to.
         tooltip: text shown on hover, and the accessible name.
@@ -404,6 +409,18 @@ class _IconButton(QToolButton):
         self._hovered = value
         self._set_icon_for_hover()
         self.update()
+
+
+class _FlatIconButton(_IconButton):
+    """A window title bar button that paints itself flat.
+
+    On hover and while pressed the fill covers the whole button, with no
+    rounding, no inset and no gap between neighbours, so the three window
+    controls reach the window edges. The native hover outline is not drawn.
+
+    The hover state and the forced-hover mirroring are inherited from
+    `_IconButton`; only the painting differs.
+    """
 
     def paintEvent(self, event: QPaintEvent) -> None:
         """Paints a flat window button.

@@ -5,7 +5,6 @@ placeholders: they carry no icons and are not connected to anything yet.
 """
 
 from collections.abc import Callable
-from typing import cast
 
 from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt
 from PySide6.QtGui import QMouseEvent, QPainter
@@ -22,8 +21,7 @@ from .icons import (
     _draw_minimize,
     _draw_restore,
     _draw_window_close,
-    _icon_button,
-    _IconButton,
+    _FlatIconButton,
 )
 
 TITLEBAR_HEIGHT = 32
@@ -75,7 +73,7 @@ class TitleBar(QWidget):
         window.windowTitleChanged.connect(self._on_window_title_changed)
         window.installEventFilter(self)
 
-        self.minimize_button = _icon_button(
+        self.minimize_button = _FlatIconButton(
             self, "Minimize", _draw_minimize, "titlebar-minimize"
         )
         self.minimize_button.setObjectName("titlebar-minimize")
@@ -85,9 +83,8 @@ class TitleBar(QWidget):
         )
         layout.addWidget(self.minimize_button)
 
-        self.maximize_button = cast(
-            _IconButton,
-            _icon_button(self, "Maximize", _draw_maximize, "titlebar-maximize"),
+        self.maximize_button = _FlatIconButton(
+            self, "Maximize", _draw_maximize, "titlebar-maximize"
         )
         self.maximize_button.setObjectName("titlebar-maximize")
         self.maximize_button.clicked.connect(self._on_maximize_clicked)
@@ -96,7 +93,7 @@ class TitleBar(QWidget):
         )
         layout.addWidget(self.maximize_button)
 
-        self.close_button = _icon_button(
+        self.close_button = _FlatIconButton(
             self,
             "Close",
             _draw_window_close,

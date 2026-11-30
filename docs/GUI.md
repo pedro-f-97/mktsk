@@ -470,7 +470,7 @@
 - On the left it shows the window icon, a 16×16 pixmap of the app icon, and a title label that follows the window title through `windowTitleChanged`; it opens 8 pixels from the icon and is drawn in a slightly larger font
 - An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close. The buttons span the full bar height and are flush with the window's top and right edges, so the extreme top-right corner of the monitor (window maximized) is still over a button.
 - The buttons are flat: on hover and while pressed the fill covers the whole button, with no rounding, no inset and no gap between neighbours.
-- The buttons reuse the drawn icons of `mktsk/gui/icons.py` (`_draw_minimize`, `_draw_maximize`, `_draw_restore`, `_draw_window_close`) through `_icon_button`, so their colours come from the palette and follow light and dark mode; no colour is written down
+- The buttons reuse the drawn icons of `mktsk/gui/icons.py` (`_draw_minimize`, `_draw_maximize`, `_draw_restore`, `_draw_window_close`) and are painted by `_FlatIconButton`, so their colours come from the palette and follow light and dark mode; no colour is written down
 - The close button is not drawn red on hover: it stays palette-coloured in every state
 - Minimize calls `showMinimized`; maximize toggles between `showMaximized` and `showNormal`, and the button's icon and tooltip switch to match (`Restore` when maximized), re-synced on every window state change
 - Close calls `window.close()`, so close-to-tray still applies: with a tray the window hides to the tray and only a real quit exits
