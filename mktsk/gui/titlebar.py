@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from .icons import (
+    _CLOSE_HOVER_ICON_COLOR,
     _draw_maximize,
     _draw_minimize,
     _draw_restore,
@@ -96,7 +97,11 @@ class TitleBar(QWidget):
         layout.addWidget(self.maximize_button)
 
         self.close_button = _icon_button(
-            self, "Close", _draw_window_close, "titlebar-close"
+            self,
+            "Close",
+            _draw_window_close,
+            "titlebar-close",
+            hover_color=_CLOSE_HOVER_ICON_COLOR,
         )
         self.close_button.setObjectName("titlebar-close")
         self.close_button.clicked.connect(window.close)
@@ -140,14 +145,14 @@ class TitleBar(QWidget):
     ) -> None:
         """Swaps the maximize button's drawer and redraws it for the palette.
 
-        Updating the drawer and re-running :meth:`_IconButton._apply_icon`
+        Updating the drawer and re-running :meth:`_IconButton._apply_icons`
         keeps palette-change redraw working:
         :meth:`_IconButton.changeEvent` re-uses the drawer whenever the theme
         switches.
         """
         button = self.maximize_button
         button._draw = draw
-        button._apply_icon()
+        button._apply_icons()
         button.setToolTip(tooltip)
         button.setAccessibleName(tooltip)
 
