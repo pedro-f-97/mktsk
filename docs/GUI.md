@@ -469,6 +469,7 @@
 - `TitleBar` has a fixed height, the `TITLEBAR_HEIGHT` constant (32 pixels), not the platform title-bar height
 - On the left it shows the window icon, a 16×16 pixmap of the app icon, and a title label that follows the window title through `windowTitleChanged`; it opens 8 pixels from the icon and is drawn in a slightly larger font
 - An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close. The buttons span the full bar height and are flush with the window's top and right edges, so the extreme top-right corner of the monitor (window maximized) is still over a button.
+- A gear-shaped settings button sits on the left side of the bar, between the title and the stretch. It is styled like the window buttons (flat `_FlatIconButton`, full bar height, palette-coloured hover fill) and opens a dropdown menu. The menu initially holds exactly `Keyboard shortcuts...`, which opens the existing `ShortcutsDialog` with the window's `ShortcutRegistry`; changes are applied only on confirmation.
 - The buttons are flat: on hover and while pressed the fill covers the whole button, with no rounding, no inset and no gap between neighbours.
 - The buttons reuse the drawn icons of `mktsk/gui/icons.py` (`_draw_minimize`, `_draw_maximize`, `_draw_restore`, `_draw_window_close`) and are painted by `_FlatIconButton`, so their colours come from the palette and follow light and dark mode; no colour is written down
 - The close button is not drawn red on hover: it stays palette-coloured in every state

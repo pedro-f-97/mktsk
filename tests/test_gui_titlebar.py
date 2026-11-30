@@ -125,6 +125,52 @@ def test_titlebar_three_buttons(qapp, qtbot):
         assert button.toolTip() == tooltip
 
 
+def test_titlebar_settings_button_exists(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    button = bar.findChild(QToolButton, "titlebar-settings")
+    assert button is not None
+    assert button.toolTip() == "Settings"
+    assert button.accessibleName() == "Settings"
+
+
+def test_titlebar_settings_menu_opens_on_click(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    qtbot.mouseClick(bar.settings_button, Qt.MouseButton.LeftButton)
+    assert bar.settings_menu.isVisible()
+
+    texts = [action.text() for action in bar.settings_menu.actions()]
+    assert texts == ["Keyboard shortcuts..."]
+
+
+def test_titlebar_settings_menu_can_hold_future_entries(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    bar.settings_menu.addAction("Appearance...")
+
+    qtbot.mouseClick(bar.settings_button, Qt.MouseButton.LeftButton)
+    assert bar.settings_menu.isVisible()
+
+    texts = [action.text() for action in bar.settings_menu.actions()]
+    assert texts == ["Keyboard shortcuts...", "Appearance..."]
+
+
 def test_titlebar_fixed_height(qapp, qtbot):
     window = QWidget()
     window.setWindowTitle("Example task")

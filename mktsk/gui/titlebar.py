@@ -11,12 +11,14 @@ from PySide6.QtGui import QMouseEvent, QPainter
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
+    QMenu,
     QSizePolicy,
     QWidget,
 )
 
 from .icons import (
     _CLOSE_HOVER_ICON_COLOR,
+    _draw_gear,
     _draw_maximize,
     _draw_minimize,
     _draw_restore,
@@ -65,6 +67,19 @@ class TitleBar(QWidget):
             title_font.setPixelSize(title_font.pixelSize() + 2)
         self.title_label.setFont(title_font)
         layout.addWidget(self.title_label)
+
+        self.settings_button = _FlatIconButton(
+            self, "Settings", _draw_gear, "titlebar-settings"
+        )
+        self.settings_button.setObjectName("titlebar-settings")
+        self.settings_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+        )
+        layout.addWidget(self.settings_button)
+
+        self.settings_menu = QMenu(self.settings_button)
+        self.shortcuts_action = self.settings_menu.addAction("Keyboard shortcuts...")
+        self.settings_button.clicked.connect(self._open_settings_menu)
 
         layout.addStretch()
 
@@ -129,6 +144,12 @@ class TitleBar(QWidget):
     def _on_window_title_changed(self, title: str) -> None:
         """Keeps the title label in step with the window title."""
         self.title_label.setText(title)
+
+    def _open_settings_menu(self) -> None:
+        """Opens the settings dropdown menu under the gear button."""
+        self.settings_menu.popup(
+            self.settings_button.mapToGlobal(self.settings_button.rect().bottomLeft())
+        )
 
     def _sync_maximize_button(self) -> None:
         """Sets the maximize button's icon and tooltip to match the window."""

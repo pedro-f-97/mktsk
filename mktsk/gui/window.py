@@ -76,6 +76,7 @@ from .resize_grips import ResizeGrips
 from .search import SearchPanel
 from .selection import _DirectorySelectionStyle, _UnifiedSelectionDelegate
 from .shortcuts import ShortcutRegistry
+from .shortcuts_dialog import ShortcutsDialog
 from .tasklist import TaskListing, TaskPanel
 from .taskrow import (
     _AGE_ROLE,
@@ -517,6 +518,9 @@ class MainWindow(QMainWindow):
         container_layout.setContentsMargins(0, 0, 0, 0)
         container_layout.setSpacing(0)
         self.title_bar = TitleBar(self)
+        self.title_bar.shortcuts_action.triggered.connect(
+            self._open_shortcuts_dialog
+        )
         container_layout.addWidget(self.title_bar)
         container_layout.addWidget(self.splitter, 1)
         self.setCentralWidget(container)
@@ -638,6 +642,16 @@ class MainWindow(QMainWindow):
         self.state_filter_button.setChecked(self._state_filter is not None)
         button = self.state_filter_button
         self.state_filter_menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+
+    def _open_shortcuts_dialog(self) -> None:
+        """Opens the keyboard shortcuts configuration dialog.
+
+        The dialog is modal, parented to the window, and receives the existing
+        shortcut registry. Changes are applied (and persisted) only when the
+        user confirms; cancelling or closing the dialog applies nothing.
+        """
+        dialog = ShortcutsDialog(self.shortcuts, self)
+        dialog.exec()
 
     def _place_state_filter_button(self, _index: int | None = None) -> None:
         """Places the state filter button over the State column of the active tab.

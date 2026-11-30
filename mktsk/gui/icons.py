@@ -188,6 +188,46 @@ def _draw_window_close(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(14, 4), QPointF(4, 14))
 
 
+def _draw_gear(painter: QPainter, box: QRectF) -> None:
+    """Draws a cog/gear, for the settings button.
+
+    An outer ring with evenly spaced teeth and a smaller inner circle, all
+    stroked with the shared icon pen so it reads as part of the icon set.
+    """
+    centre = QPointF(9, 9)
+    outer_radius = 4.5
+    inner_radius = 2.5
+    tooth_height = 1.5
+    tooth_count = 8
+    for i in range(tooth_count):
+        angle = 2 * math.pi * i / tooth_count
+        inner = QPointF(
+            centre.x() + outer_radius * math.cos(angle),
+            centre.y() + outer_radius * math.sin(angle),
+        )
+        outer = QPointF(
+            centre.x() + (outer_radius + tooth_height) * math.cos(angle),
+            centre.y() + (outer_radius + tooth_height) * math.sin(angle),
+        )
+        painter.drawLine(inner, outer)
+    painter.drawEllipse(
+        QRectF(
+            centre.x() - outer_radius,
+            centre.y() - outer_radius,
+            outer_radius * 2,
+            outer_radius * 2,
+        )
+    )
+    painter.drawEllipse(
+        QRectF(
+            centre.x() - inner_radius,
+            centre.y() - inner_radius,
+            inner_radius * 2,
+            inner_radius * 2,
+        )
+    )
+
+
 def _draw_reopen(painter: QPainter, box: QRectF) -> None:
     """Draws a circular arrow turning counter-clockwise, for restoring."""
     painter.drawArc(QRectF(4, 4, 10, 10), 1440, 4320)
