@@ -1,9 +1,6 @@
 """The bar of actions under the selected task row."""
 
 
-from PySide6.QtGui import (
-    QPalette,
-)
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLayout,
@@ -23,7 +20,6 @@ from .icons import (
     _draw_reopen,
     _draw_state,
     _icon_button,
-    _stroked_icon,
 )
 
 _ACTION_BAR_PADDING = 4
@@ -76,9 +72,6 @@ class _ActionBar(QWidget):
         self.reminders_button.clicked.connect(self._open_reminders_menu)
         self._reminders_available = False
         self._reopening = False
-        # the resume button is the one set_reopening turns into the reopen
-        # action, so what it starts with is what puts back
-        self._resume_icon = self.resume_button.icon()
         self._resume_tooltip = self.resume_button.toolTip()
         self.state_menu = QMenu(self.state_button)
         for offered in _OFFERED_STATES:
@@ -158,15 +151,8 @@ class _ActionBar(QWidget):
         self._update_reminder_buttons()
 
         if reopening:
-            self.resume_button.setIcon(
-                _stroked_icon(
-                    self.resume_button.palette().color(
-                        QPalette.ColorRole.ButtonText
-                    ),
-                    _draw_reopen,
-                )
-            )
+            self.resume_button.set_draw(_draw_reopen)
             self.resume_button.setToolTip("Reopen this task")
         else:
-            self.resume_button.setIcon(self._resume_icon)
+            self.resume_button.set_draw(_draw_plus)
             self.resume_button.setToolTip(self._resume_tooltip)

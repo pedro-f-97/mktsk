@@ -322,6 +322,10 @@ class _IconButton(QToolButton):
     dark mode is followed without writing any colour down. The disabled copy is
     regenerated too, so a disabled button keeps fading with the interface.
 
+    Invariant: the displayed icon == render(self._draw, live palette).
+    To switch the glyph, use :meth:`set_draw`. Never call :meth:`setIcon` or
+    assign ``_draw`` from outside this class.
+
     The button uses the native `QToolButton` painting, so it keeps the
     platform hover outline. Only the window title bar buttons are painted
     differently: `_FlatIconButton` fills the whole button on hover and while
@@ -352,10 +356,16 @@ class _IconButton(QToolButton):
         self.setToolTip(tooltip)
         self.setAccessibleName(tooltip)
         self.setAutoRaise(True)
+        self.setIconSize(QSize(_ICON_SIZE, _ICON_SIZE))
         self._apply_icons()
 
     def _apply_icons(self) -> None:
-        """Renders the normal and hover icons from the current palette and installs the right one.
+        """Internal primitive: re-renders normal / hover / disabled icons from
+        self._draw and the live palette, then installs the right one.
+
+        Called only by :meth:`set_draw` (glyph switch) and
+        :meth:`changeEvent` (palette re-render). Never called from outside
+        this class.
 
         The normal icon is drawn from the enabled `ButtonText` palette colour,
         so light and dark mode are followed without writing any colour down.
@@ -379,7 +389,6 @@ class _IconButton(QToolButton):
                 faded.pixmap(QSize(_ICON_SIZE, _ICON_SIZE)), QIcon.Mode.Disabled
             )
         self._set_icon_for_hover()
-        self.setIconSize(QSize(_ICON_SIZE, _ICON_SIZE))
 
     def _set_icon_for_hover(self) -> None:
         """Installs the hover or normal icon depending on the current hover state."""
@@ -387,6 +396,18 @@ class _IconButton(QToolButton):
             self.setIcon(self._hover_icon)
         elif self._normal_icon is not None:
             self.setIcon(self._normal_icon)
+
+    def set_draw(self, draw: Callable[[QPainter, QRectF], None]) -> None:
+        """Redraws the icons from another glyph, keeping the palette.
+
+        The normal, hover and disabled copies are rendered again, so a button
+        that changes glyph follows the palette like any other.
+
+        Args:
+            draw: the new painting function of the icon.
+        """
+        self._draw = draw
+        self._apply_icons()
 
     def changeEvent(self, event: QEvent) -> None:
         """Redraws the icons when the palette changes (a theme switch)."""
@@ -461,7 +482,7 @@ def _icon_button(
     draw: Callable[[QPainter, QRectF], None],
     name: str,
     hover_color: QColor | None = None,
-) -> QToolButton:
+) -> _IconButton:
     """Builds a button that carries an icon and a tooltip rather than a label.
 
     The icon is drawn from the enabled palette, so a disabled button fades with
