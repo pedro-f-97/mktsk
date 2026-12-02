@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     QMimeData,
     QPoint,
     QPointF,
+    QRectF,
     QSettings,
     QSize,
     Qt,
@@ -987,9 +988,11 @@ class MainWindow(QMainWindow):
         # itself. With a frameless QMainWindow the window also carries
         # WA_Hover, so a no-button move arrives as HoverMove rather than
         # MouseMove; handle both. Re-hover the button while the pointer is on
-        # its last column, and stop forcing when it leaves that column. Never
-        # force off while nothing was forced, so a hover Qt sets through a
-        # normal Enter/Leave is never cancelled.
+        # its last column, and keep forcing it while the pointer has moved
+        # left but is still inside the button. Stop forcing only once the
+        # pointer leaves the button, so a move across its width never drops
+        # the highlight. Never force off while nothing was forced, so a hover
+        # Qt sets through a normal Enter/Leave is never cancelled.
         if event.type() in (
             QEvent.Type.MouseMove,
             QEvent.Type.HoverMove,
@@ -1003,8 +1006,11 @@ class MainWindow(QMainWindow):
                 close.set_forced_hover(True)
                 self._close_hover_forced = True
             elif self._close_hover_forced:
-                close.set_forced_hover(False)
-                self._close_hover_forced = False
+                origin = close.mapTo(self, QPoint(0, 0))
+                area = QRectF(origin.x(), origin.y(), close.width(), close.height())
+                if not area.contains(mouse.position()):
+                    close.set_forced_hover(False)
+                    self._close_hover_forced = False
         elif self._close_hover_forced and event.type() in (
             QEvent.Type.Leave,
             QEvent.Type.HoverLeave,
