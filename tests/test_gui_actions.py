@@ -1,5 +1,6 @@
 import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from freezegun import freeze_time
 from PySide6.QtCore import QRect, QSettings, Qt
@@ -668,6 +669,7 @@ def test_all_configurable_actions_are_registered_before_loading(window):
     assert "task.resume" in identifiers
     assert "window.new_task" in identifiers
     assert "window.find" in identifiers
+    assert "window.refresh" in identifiers
 
 
 def test_number_of_registered_shortcuts_is_independent_of_listing_count(
@@ -691,7 +693,7 @@ def test_number_of_registered_shortcuts_is_independent_of_listing_count(
     win.navigate_to(tmp_path)
     multiple = count(win)
 
-    assert single == multiple == 5
+    assert single == multiple == 6
 
 
 def test_default_shortcuts_used_when_no_custom_settings(window):
@@ -715,6 +717,104 @@ def test_default_shortcuts_used_when_no_custom_settings(window):
         sequence.toString(QKeySequence.SequenceFormat.PortableText)
         for sequence in window.find_action.shortcuts()
     ] == ["Ctrl+F"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.refresh_action.shortcuts()
+    ] == ["F5"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.shortcuts.sequences_for("window.refresh")
+    ] == ["F5"]
+
+
+def test_f5_performs_the_same_operation_as_the_refresh_button(
+    qtbot, window, tmp_path, make_task
+):
+    window.navigate_to(tmp_path)
+    make_task(tmp_path, "260918", "Foo")
+
+    window.title_input.setFocus()
+    qtbot.keyClick(window.title_input, Qt.Key.Key_F5)
+
+    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Foo"]
+
+
+def test_f5_triggers_refresh_exactly_once(qtbot, window, tmp_path, make_task):
+    window.navigate_to(tmp_path)
+    make_task(tmp_path, "260918", "Foo")
+
+    window.title_input.setFocus()
+    with patch.object(window, "refresh") as refresh:
+        qtbot.keyClick(window.title_input, Qt.Key.Key_F5)
+
+    refresh.assert_called_once()
+
+
+def test_refresh_shortcut_can_be_changed(qtbot, window, tmp_path, make_task):
+    window.navigate_to(tmp_path)
+    make_task(tmp_path, "260918", "Foo")
+
+    window.shortcuts.set_sequences(
+        "window.refresh", [QKeySequence(Qt.Key.Key_F6)]
+    )
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.shortcuts.sequences_for("window.refresh")
+    ] == ["F6"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.refresh_action.shortcuts()
+    ] == ["F6"]
+
+    window.title_input.setFocus()
+    with patch.object(window, "refresh") as refresh:
+        qtbot.keyClick(window.title_input, Qt.Key.Key_F6)
+    refresh.assert_called_once()
+
+    # the old default no longer triggers refresh
+    with patch.object(window, "refresh") as refresh:
+        qtbot.keyClick(window.title_input, Qt.Key.Key_F5)
+    refresh.assert_not_called()
+
+
+def test_refresh_shortcut_is_persisted_and_restored(
+    qtbot, tmp_path, make_task
+):
+    settings = QSettings(
+        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
+    )
+    settings.beginGroup("shortcuts")
+    settings.setValue("window.refresh", ["F6"])
+    settings.endGroup()
+    settings.sync()
+
+    win = MainWindow(settings=settings, base_folder=tmp_path)
+    win.show()
+    qtbot.addWidget(win)
+    win.navigate_to(tmp_path)
+
+    # the stored sequence is the active shortcut on the shared action
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in win.shortcuts.sequences_for("window.refresh")
+    ] == ["F6"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in win.refresh_action.shortcuts()
+    ] == ["F6"]
+
+    # the stored shortcut still routes to the existing refresh operation
+    with patch.object(win, "refresh") as refresh:
+        win.refresh_action.triggered.emit()
+    refresh.assert_called_once()
+
+
+def test_no_other_shortcut_uses_f5(window):
+    f5 = QKeySequence(Qt.Key.Key_F5)
+    for binding in window.shortcuts.shortcuts():
+        if binding.identifier == "window.refresh":
+            continue
+        assert f5 not in binding.action.shortcuts()
 
 
 def test_escape_has_separate_behaviour_in_task_list_and_search(

@@ -562,6 +562,15 @@ class MainWindow(QMainWindow):
             [QKeySequence(QKeySequence.StandardKey.Find)],
         )
         self.addAction(self.find_action)
+        self.refresh_action = QAction("Refresh", self)
+        self.refresh_action.triggered.connect(lambda _checked=False: self.refresh())
+        self.shortcuts.register(
+            "window.refresh",
+            self.refresh_action,
+            self,
+            [QKeySequence(Qt.Key.Key_F5)],
+        )
+        self.addAction(self.refresh_action)
         # the shared task-list shortcuts, registered once on the window and
         # routed to the active listing (or the search panel for Escape)
         self.task_escape_action = QAction("Deselect the current task", self)
