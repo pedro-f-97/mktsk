@@ -136,10 +136,8 @@ def test_title_bar_sits_right_above_splitter(window):
     assert window.title_bar.geometry().bottom() + 1 == window.splitter.geometry().top()
 
 
-def test_title_bar_title_shows_window_title(window):
-    label = window.title_bar.findChild(QLabel, "titlebar-title")
-    assert label is not None
-    assert label.text() == window.windowTitle()
+def test_title_bar_has_no_title_label(window):
+    assert window.title_bar.findChild(QLabel, "titlebar-title") is None
 
 
 def test_settings_menu_shortcuts_entry_opens_dialog(window, qtbot, monkeypatch):

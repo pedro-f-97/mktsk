@@ -1,13 +1,14 @@
-"""The window title bar: window icon, title and the three window buttons.
+"""The window title bar: the settings button, the window icon and the three
+window buttons.
 
-This is the skeleton of the custom title bar. The three buttons are plain
-placeholders: they carry no icons and are not connected to anything yet.
+The settings button sits at the far left, the three window buttons at the far
+right, and the window icon is centered over the whole bar.
 """
 
 from collections.abc import Callable
 
 from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt
-from PySide6.QtGui import QMouseEvent, QPainter
+from PySide6.QtGui import QMouseEvent, QPainter, QResizeEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -27,19 +28,18 @@ from .icons import (
 )
 
 TITLEBAR_HEIGHT = 32
-TITLE_LEFT_MARGIN = 8
-TITLE_FONT_DELTA_PT = 1.0
 
 
 class TitleBar(QWidget):
-    """Horizontal bar showing the window icon and title, plus three buttons.
+    """Horizontal bar showing the settings button, the window icon and the
+    three window buttons.
 
-    The bar has a fixed height. The icon and title sit at the left, an
-    expandable stretch pushes the minimize, maximize and close buttons to the
-    right, and that stretch is the only extension point for now.
+    The bar has a fixed height. The settings button sits at the far left, the
+    minimize, maximize and close buttons at the far right, and the window icon
+    is centered over the full width of the bar.
 
     Args:
-        window: the top-level window whose icon and title the bar shows.
+        window: the top-level window whose icon the bar shows.
         parent: the parent widget of the bar, or None.
     """
 
@@ -51,22 +51,6 @@ class TitleBar(QWidget):
         # small left margin, none on the right, no space between the buttons
         layout.setContentsMargins(4, 0, 0, 0)
         layout.setSpacing(0)
-
-        self.icon_label = QLabel(self)
-        self.icon_label.setObjectName("titlebar-icon")
-        self.icon_label.setPixmap(window.windowIcon().pixmap(QSize(16, 16)))
-        layout.addWidget(self.icon_label)
-
-        self.title_label = QLabel(window.windowTitle(), self)
-        self.title_label.setObjectName("titlebar-title")
-        self.title_label.setContentsMargins(TITLE_LEFT_MARGIN, 0, 0, 0)
-        title_font = self.title_label.font()
-        if title_font.pointSize() > 0:
-            title_font.setPointSizeF(title_font.pointSizeF() + TITLE_FONT_DELTA_PT)
-        else:
-            title_font.setPixelSize(title_font.pixelSize() + 2)
-        self.title_label.setFont(title_font)
-        layout.addWidget(self.title_label)
 
         self.settings_button = _FlatIconButton(
             self, "Settings", _draw_gear, "titlebar-settings"
@@ -81,11 +65,17 @@ class TitleBar(QWidget):
         self.shortcuts_action = self.settings_menu.addAction("Keyboard shortcuts...")
         self.settings_button.clicked.connect(self._open_settings_menu)
 
+        # the stretch pushes the window buttons to the right edge; the icon is
+        # placed over the whole width in resizeEvent rather than between the
+        # settings button and the buttons, so it keeps the window's centre
         layout.addStretch()
+
+        self.icon_label = QLabel(self)
+        self.icon_label.setObjectName("titlebar-icon")
+        self.icon_label.setPixmap(window.windowIcon().pixmap(QSize(16, 16)))
 
         self._window = window
         self._drag_pending = False
-        window.windowTitleChanged.connect(self._on_window_title_changed)
         window.installEventFilter(self)
 
         self.minimize_button = _FlatIconButton(
@@ -123,6 +113,7 @@ class TitleBar(QWidget):
         layout.addWidget(self.close_button)
 
         self._sync_maximize_button()
+        self._center_icon()
 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:
         """React to window state changes without swallowing any event."""
@@ -141,9 +132,24 @@ class TitleBar(QWidget):
         else:
             self._window.showMaximized()
 
-    def _on_window_title_changed(self, title: str) -> None:
-        """Keeps the title label in step with the window title."""
-        self.title_label.setText(title)
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Centers the icon over the full width of the bar."""
+        super().resizeEvent(event)
+        self._center_icon()
+
+    def _center_icon(self) -> None:
+        """Places the icon at the horizontal center of the whole bar.
+
+        The icon is not part of the layout flow: equal stretches on either side
+        would center it in the room left between the settings button and the
+        window buttons, which is not the middle of the window when the two ends
+        differ in width. Placing it over the full width keeps it at the true
+        center at any size.
+        """
+        icon_size = self.icon_label.sizeHint()
+        x = (self.width() - icon_size.width()) // 2
+        y = (self.height() - icon_size.height()) // 2
+        self.icon_label.setGeometry(x, y, icon_size.width(), icon_size.height())
 
     def _open_settings_menu(self) -> None:
         """Opens the settings dropdown menu under the gear button."""
