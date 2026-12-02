@@ -117,6 +117,7 @@ def test_enter_in_the_field_still_creates_the_task(window, qtbot, tmp_path, fake
     window.navigate_to(tmp_path)
     qtbot.keyClicks(window.title_input, "Enter Task")
 
+    window.title_input.setFocus()
     qtbot.keyClick(window.title_input, Qt.Key.Key_Return)
 
     file = tmp_path / "260930 - EnterTask" / "EnterTask.md"

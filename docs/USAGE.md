@@ -362,8 +362,8 @@ Opens a window where you can:
   left where it is and named in a warning, with the reason why.
 
 Keyboard shortcuts: `Ctrl+N` jumps to the title of a new task, `Ctrl+F` to the search
-field, and in the task list `Enter` resumes the selected task, `Ctrl+W` closes it into its
-archive and `Esc` drops the selection.
+field, `F5` refreshes the task list, and in the task list `Enter` resumes the selected
+task, `Ctrl+W` closes it into its archive and `Esc` drops the selection.
 
 The funnel at the right end of the tabs filters the tasks by state, in every tab but
 `Closed`.

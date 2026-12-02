@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     QMimeData,
     QPoint,
     QPointF,
+    QRectF,
     QSettings,
     QSize,
     Qt,
@@ -23,11 +24,11 @@ from PySide6.QtGui import (
     QDragEnterEvent,
     QDropEvent,
     QGuiApplication,
+    QKeyEvent,
     QKeySequence,
     QMouseEvent,
     QPalette,
     QResizeEvent,
-    QShortcut,
     QShowEvent,
 )
 from PySide6.QtWidgets import (
@@ -76,6 +77,8 @@ from .reminders_ui import RemindersList
 from .resize_grips import ResizeGrips
 from .search import SearchPanel
 from .selection import _DirectorySelectionStyle, _UnifiedSelectionDelegate
+from .shortcuts import ShortcutRegistry
+from .shortcuts_dialog import ShortcutsDialog
 from .tasklist import TaskListing, TaskPanel
 from .taskrow import (
     _AGE_ROLE,
@@ -223,6 +226,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__()
         self.settings = settings or QSettings("mktsk", "mktsk")
+        self.shortcuts = ShortcutRegistry(self.settings)
         self._sorts: dict[str, tuple[int, bool]] = {}
         # the width the left pane had before the toggle bar collapsed it, and
         # the split the splitter opened with, to fall back on when a collapse
@@ -266,6 +270,9 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._restore_state()
         self.navigate_to(self.current_directory)
+        # every widget has registered its shortcuts by now; load any saved
+        # customizations once, keeping defaults where nothing is stored
+        self.shortcuts.load()
 
     def _build_ui(self) -> None:
         # the widgets are built in the order the old bar used, so the default
@@ -513,6 +520,9 @@ class MainWindow(QMainWindow):
         container_layout.setContentsMargins(0, 0, 0, 0)
         container_layout.setSpacing(0)
         self.title_bar = TitleBar(self)
+        self.title_bar.shortcuts_action.triggered.connect(
+            self._open_shortcuts_dialog
+        )
         container_layout.addWidget(self.title_bar)
         container_layout.addWidget(self.splitter, 1)
         self.setCentralWidget(container)
@@ -533,10 +543,70 @@ class MainWindow(QMainWindow):
         self.search_panel.task_activated.connect(self._select_task)
         self.toggle_button.clicked.connect(self.toggle_left_pane)
         # Ctrl+N starts a new task and Ctrl+F searches, wherever the focus is
-        self.new_task_shortcut = QShortcut(QKeySequence.StandardKey.New, self)
-        self.new_task_shortcut.activated.connect(self.title_input.setFocus)
-        self.find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
-        self.find_shortcut.activated.connect(self._focus_search)
+        self.new_task_action = QAction("Start a new task", self)
+        self.new_task_action.triggered.connect(
+            lambda _checked=False: self.title_input.setFocus()
+        )
+        self.shortcuts.register(
+            "window.new_task",
+            self.new_task_action,
+            self,
+            [QKeySequence(QKeySequence.StandardKey.New)],
+        )
+        self.addAction(self.new_task_action)
+        self.find_action = QAction("Search tasks", self)
+        self.find_action.triggered.connect(lambda _checked=False: self._focus_search())
+        self.shortcuts.register(
+            "window.find",
+            self.find_action,
+            self,
+            [QKeySequence(QKeySequence.StandardKey.Find)],
+        )
+        self.addAction(self.find_action)
+        self.refresh_action = QAction("Refresh", self)
+        self.refresh_action.triggered.connect(lambda _checked=False: self.refresh())
+        self.shortcuts.register(
+            "window.refresh",
+            self.refresh_action,
+            self,
+            [QKeySequence(Qt.Key.Key_F5)],
+        )
+        self.addAction(self.refresh_action)
+        # the shared task-list shortcuts, registered once on the window and
+        # routed to the active listing (or the search panel for Escape)
+        self.task_escape_action = QAction("Deselect the current task", self)
+        self.task_escape_action.triggered.connect(self._on_task_escape)
+        self.shortcuts.register(
+            "task.escape",
+            self.task_escape_action,
+            self,
+            [QKeySequence(Qt.Key.Key_Escape)],
+            Qt.ShortcutContext.WidgetWithChildrenShortcut,
+        )
+        self.addAction(self.task_escape_action)
+        self.task_resume_action = QAction("Resume the selected task", self)
+        self.task_resume_action.triggered.connect(self._on_task_resume)
+        self.shortcuts.register(
+            "task.resume",
+            self.task_resume_action,
+            self,
+            [
+                QKeySequence(Qt.Key.Key_Return),
+                QKeySequence(Qt.Key.Key_Enter),
+            ],
+            Qt.ShortcutContext.WidgetWithChildrenShortcut,
+        )
+        self.addAction(self.task_resume_action)
+        self.task_close_action = QAction("Close the selected task", self)
+        self.task_close_action.triggered.connect(self._on_task_close)
+        self.shortcuts.register(
+            "task.close",
+            self.task_close_action,
+            self,
+            [QKeySequence("Ctrl+W")],
+            Qt.ShortcutContext.WidgetWithChildrenShortcut,
+        )
+        self.addAction(self.task_close_action)
         self.splitter.splitterMoved.connect(self._update_path_label)
         self.splitter.splitterMoved.connect(self._update_toggle_tooltip)
         # the preview follows the selection of the current tab, so a new tab
@@ -583,6 +653,16 @@ class MainWindow(QMainWindow):
         self.state_filter_button.setChecked(self._state_filter is not None)
         button = self.state_filter_button
         self.state_filter_menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+
+    def _open_shortcuts_dialog(self) -> None:
+        """Opens the keyboard shortcuts configuration dialog.
+
+        The dialog is modal, parented to the window, and receives the existing
+        shortcut registry. Changes are applied (and persisted) only when the
+        user confirms; cancelling or closing the dialog applies nothing.
+        """
+        dialog = ShortcutsDialog(self.shortcuts, self)
+        dialog.exec()
 
     def _place_state_filter_button(self, _index: int | None = None) -> None:
         """Places the state filter button over the State column of the active tab.
@@ -918,9 +998,11 @@ class MainWindow(QMainWindow):
         # itself. With a frameless QMainWindow the window also carries
         # WA_Hover, so a no-button move arrives as HoverMove rather than
         # MouseMove; handle both. Re-hover the button while the pointer is on
-        # its last column, and stop forcing when it leaves that column. Never
-        # force off while nothing was forced, so a hover Qt sets through a
-        # normal Enter/Leave is never cancelled.
+        # its last column, and keep forcing it while the pointer has moved
+        # left but is still inside the button. Stop forcing only once the
+        # pointer leaves the button, so a move across its width never drops
+        # the highlight. Never force off while nothing was forced, so a hover
+        # Qt sets through a normal Enter/Leave is never cancelled.
         if event.type() in (
             QEvent.Type.MouseMove,
             QEvent.Type.HoverMove,
@@ -934,8 +1016,11 @@ class MainWindow(QMainWindow):
                 close.set_forced_hover(True)
                 self._close_hover_forced = True
             elif self._close_hover_forced:
-                close.set_forced_hover(False)
-                self._close_hover_forced = False
+                origin = close.mapTo(self, QPoint(0, 0))
+                area = QRectF(origin.x(), origin.y(), close.width(), close.height())
+                if not area.contains(mouse.position()):
+                    close.set_forced_hover(False)
+                    self._close_hover_forced = False
         elif self._close_hover_forced and event.type() in (
             QEvent.Type.Leave,
             QEvent.Type.HoverLeave,
@@ -943,6 +1028,20 @@ class MainWindow(QMainWindow):
             close = cast(_IconButton, self.title_bar.close_button)
             close.set_forced_hover(False)
             self._close_hover_forced = False
+
+        # Return and Enter resume the selected task only when the active task
+        # listing is the shortcut context. In every other widget - a title
+        # field, the search field, search results or an unrelated control -
+        # the key keeps its normal Qt behaviour, so the window-level
+        # task.resume shortcut must not swallow it. Overriding the shortcut
+        # here lets the focused widget receive the key event instead.
+        if event.type() == QEvent.Type.ShortcutOverride:
+            key_event = cast(QKeyEvent, event)
+            if key_event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                focus = QApplication.focusWidget()
+                if not self._focus_is_in_active_listing(focus):
+                    event.accept()
+                    return True
 
         return super().event(event)
 
@@ -1153,6 +1252,79 @@ class MainWindow(QMainWindow):
 
         panel.listing.select_task(path)
 
+    def _active_listing(self) -> TaskListing | None:
+        """Returns the task listing of the current tab, or None."""
+        panel = self.tabs.currentWidget()
+        if panel is None:
+            return None
+        return cast(TaskPanel, panel).listing
+
+    def _focus_is_in_active_listing(self, focus) -> bool:
+        """Says whether the focus widget sits inside the active task listing."""
+        if focus is None:
+            return False
+        listing = self._active_listing()
+        return listing is not None and (
+            focus is listing or listing.isAncestorOf(focus)
+        )
+
+    def _focus_is_in_search_panel(self, focus) -> bool:
+        """Says whether the focus widget sits inside the search panel."""
+        if focus is None:
+            return False
+        return focus is self.search_panel or self.search_panel.isAncestorOf(focus)
+
+    def _focus_is_in_search_results(self, focus) -> bool:
+        """Says whether the focus widget sits inside the search results."""
+        if focus is None:
+            return False
+        return (
+            focus is self.search_panel.search_results
+            or self.search_panel.search_results.isAncestorOf(focus)
+        )
+
+    def _on_task_escape(self) -> None:
+        """Routes Escape: the search panel clears its field when focused there,
+        otherwise the active listing is deselected and the destination cleared."""
+        focus = QApplication.focusWidget()
+        if self._focus_is_in_search_panel(focus):
+            self.search_panel.search_input.clear()
+            return
+        if self._focus_is_in_active_listing(focus):
+            listing = self._active_listing()
+            if listing is not None:
+                listing._deselect()
+            self.directory_tree.clear_subdirectory()
+
+    def _on_task_resume(self) -> None:
+        """Resumes the selected task in the active listing.
+
+        Return and Enter only reach this handler when the focus is inside the
+        active task listing: the window-level shortcut is overridden
+        everywhere else so those keys keep their normal Qt behaviour (text
+        fields emit returnPressed, search results activate, unrelated
+        widgets do nothing).
+        """
+        focus = QApplication.focusWidget()
+        if isinstance(focus, QLineEdit) or self._focus_is_in_search_results(focus):
+            return
+        listing = self._active_listing()
+        if listing is not None and self._focus_is_in_active_listing(focus):
+            listing._request(listing.resume_requested)
+
+    def _on_task_close(self) -> None:
+        """Closes the selected task in the active listing.
+
+        Ctrl+W has no normal meaning in a text field or the search results, so
+        it only ever acts on the active listing.
+        """
+        focus = QApplication.focusWidget()
+        if isinstance(focus, QLineEdit) or self._focus_is_in_search_results(focus):
+            return
+        listing = self._active_listing()
+        if listing is not None:
+            listing._request_close()
+
     def _sections(self) -> list[tuple[str, listing.TaskGroup]]:
         """Pairs every task group with its tab title.
 
@@ -1193,9 +1365,6 @@ class MainWindow(QMainWindow):
         # bar takes, so nothing of it needs a special case for `Esc` or a click
         # on a category heading
         tab.itemSelectionChanged.connect(self._sync_preview)
-        # escape in the table drops the task and, with it, the destination: it
-        # clears the tree through the same handler the label's 'x' calls
-        tab.escape_shortcut.activated.connect(self.directory_tree.clear_subdirectory)
         return tab
 
     def _remember_sort(self, title: str, column: int, descending: bool) -> None:

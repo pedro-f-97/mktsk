@@ -4,12 +4,11 @@ from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import (
+    QAction,
     QBrush,
-    QKeySequence,
     QPainter,
     QPaintEvent,
     QPalette,
-    QShortcut,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -83,7 +82,11 @@ class SearchPanel(QWidget):
 
     task_activated = Signal(object)
 
-    def __init__(self, margin: int, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        margin: int,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         # the tasks of the last reload, each with the title of its category
         self.entries: list[tuple[listing.TaskEntry, str]] = []
@@ -152,9 +155,10 @@ class SearchPanel(QWidget):
         # refill of the results never move its selection
         self.search_results.itemClicked.connect(self.activate_result)
         self.search_results.itemActivated.connect(self.activate_result)
-        self.search_escape = QShortcut(QKeySequence(Qt.Key.Key_Escape), self.search_input)
-        self.search_escape.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        self.search_escape.activated.connect(self.search_input.clear)
+        self.escape_action = QAction("Clear the search field", self.search_input)
+        self.escape_action.triggered.connect(
+            lambda _checked=False: self.search_input.clear()
+        )
 
     def set_entries(
         self,

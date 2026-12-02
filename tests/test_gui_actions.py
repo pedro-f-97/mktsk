@@ -1,13 +1,17 @@
 import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from freezegun import freeze_time
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QRect, QSettings, Qt
+from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QListWidgetItem
 
 from mktsk import listing
+from mktsk.gui import MainWindow
 from mktsk.gui.reminders_scheduler import ReminderScheduler
 from mktsk.gui.selection import _SELECTION_INDICATOR_GAP
+from mktsk.gui.shortcuts import ShortcutRegistry
 from mktsk.gui.tasklist import TaskListing
 from mktsk.gui.taskrow import _COUNT_ROLE, _ENTRY_ROLE
 from mktsk.tasks import close_task
@@ -586,7 +590,7 @@ def test_ctrl_n_moves_the_focus_to_the_title_field(qtbot, window):
     window.activateWindow()
     window.search_panel.search_input.setFocus()
 
-    window.new_task_shortcut.activated.emit()
+    window.new_task_action.triggered.emit()
 
     assert QApplication.focusWidget() is window.title_input
 
@@ -596,15 +600,21 @@ def test_ctrl_f_moves_the_focus_to_the_search_field_with_its_text_selected(qtbot
     window.search_panel.search_input.setText("foo")
     window.title_input.setFocus()
 
-    window.find_shortcut.activated.emit()
+    window.find_action.triggered.emit()
 
     assert QApplication.focusWidget() is window.search_panel.search_input
     assert window.search_panel.search_input.selectedText() == "foo"
 
 
 def test_the_window_shortcuts_are_ctrl_n_and_ctrl_f(window):
-    assert window.new_task_shortcut.key().toString() == "Ctrl+N"
-    assert window.find_shortcut.key().toString() == "Ctrl+F"
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.new_task_action.shortcuts()
+    ] == ["Ctrl+N"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.find_action.shortcuts()
+    ] == ["Ctrl+F"]
 
 
 def test_ctrl_w_in_the_table_closes_the_selected_task(qtbot, window, tmp_path, make_task):
@@ -629,3 +639,252 @@ def test_ctrl_w_on_a_closed_task_closes_nothing(qtbot, window, tmp_path, make_ta
 
     with qtbot.assertNotEmitted(listing.close_requested):
         qtbot.keyClick(listing, Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier)
+
+
+def test_enter_resumes_the_selected_task(
+    qtbot, window, tmp_path, make_task, fake_open
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    window.navigate_to(tmp_path)
+    listing = select_task(window, file)
+    listing.setFocus()
+
+    with qtbot.waitSignal(listing.resume_requested) as signal:
+        qtbot.keyClick(listing, Qt.Key.Key_Enter)
+
+    assert signal.args[0].file == file
+    assert fake_open == [file]
+
+
+def test_window_owns_a_single_shortcut_registry(window):
+    assert isinstance(window.shortcuts, ShortcutRegistry)
+
+
+def test_all_configurable_actions_are_registered_before_loading(window):
+    identifiers = {
+        binding.identifier for binding in window.shortcuts.shortcuts()
+    }
+    assert "task.escape" in identifiers
+    assert "task.close" in identifiers
+    assert "task.resume" in identifiers
+    assert "window.new_task" in identifiers
+    assert "window.find" in identifiers
+    assert "window.refresh" in identifiers
+
+
+def test_number_of_registered_shortcuts_is_independent_of_listing_count(
+    qtbot, tmp_path, make_task
+):
+    # the same shortcuts are registered whether there is one listing or several
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+
+    def count(window):
+        return len(window.shortcuts.shortcuts())
+
+    make_task(tmp_path, "260918", "Foo")
+    win = MainWindow(settings=settings, base_folder=tmp_path)
+    win.show()
+    qtbot.addWidget(win)
+    win.navigate_to(tmp_path)
+    single = count(win)
+
+    category = tmp_path / "Veritas"
+    make_task(category, "260925", "Bar")
+    win.navigate_to(tmp_path)
+    multiple = count(win)
+
+    assert single == multiple == 6
+
+
+def test_default_shortcuts_used_when_no_custom_settings(window):
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.shortcuts.sequences_for("task.close")
+    ] == ["Ctrl+W"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.shortcuts.sequences_for("task.resume")
+    ] == ["Return", "Enter"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.shortcuts.sequences_for("task.escape")
+    ] == ["Esc"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.new_task_action.shortcuts()
+    ] == ["Ctrl+N"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.find_action.shortcuts()
+    ] == ["Ctrl+F"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.refresh_action.shortcuts()
+    ] == ["F5"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.shortcuts.sequences_for("window.refresh")
+    ] == ["F5"]
+
+
+def test_f5_performs_the_same_operation_as_the_refresh_button(
+    qtbot, window, tmp_path, make_task
+):
+    window.navigate_to(tmp_path)
+    make_task(tmp_path, "260918", "Foo")
+
+    window.title_input.setFocus()
+    qtbot.keyClick(window.title_input, Qt.Key.Key_F5)
+
+    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Foo"]
+
+
+def test_f5_triggers_refresh_exactly_once(qtbot, window, tmp_path, make_task):
+    window.navigate_to(tmp_path)
+    make_task(tmp_path, "260918", "Foo")
+
+    window.title_input.setFocus()
+    with patch.object(window, "refresh") as refresh:
+        qtbot.keyClick(window.title_input, Qt.Key.Key_F5)
+
+    refresh.assert_called_once()
+
+
+def test_refresh_shortcut_can_be_changed(qtbot, window, tmp_path, make_task):
+    window.navigate_to(tmp_path)
+    make_task(tmp_path, "260918", "Foo")
+
+    window.shortcuts.set_sequences(
+        "window.refresh", [QKeySequence(Qt.Key.Key_F6)]
+    )
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.shortcuts.sequences_for("window.refresh")
+    ] == ["F6"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in window.refresh_action.shortcuts()
+    ] == ["F6"]
+
+    window.title_input.setFocus()
+    with patch.object(window, "refresh") as refresh:
+        qtbot.keyClick(window.title_input, Qt.Key.Key_F6)
+    refresh.assert_called_once()
+
+    # the old default no longer triggers refresh
+    with patch.object(window, "refresh") as refresh:
+        qtbot.keyClick(window.title_input, Qt.Key.Key_F5)
+    refresh.assert_not_called()
+
+
+def test_refresh_shortcut_is_persisted_and_restored(
+    qtbot, tmp_path, make_task
+):
+    settings = QSettings(
+        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
+    )
+    settings.beginGroup("shortcuts")
+    settings.setValue("window.refresh", ["F6"])
+    settings.endGroup()
+    settings.sync()
+
+    win = MainWindow(settings=settings, base_folder=tmp_path)
+    win.show()
+    qtbot.addWidget(win)
+    win.navigate_to(tmp_path)
+
+    # the stored sequence is the active shortcut on the shared action
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in win.shortcuts.sequences_for("window.refresh")
+    ] == ["F6"]
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in win.refresh_action.shortcuts()
+    ] == ["F6"]
+
+    # the stored shortcut still routes to the existing refresh operation
+    with patch.object(win, "refresh") as refresh:
+        win.refresh_action.triggered.emit()
+    refresh.assert_called_once()
+
+
+def test_no_other_shortcut_uses_f5(window):
+    f5 = QKeySequence(Qt.Key.Key_F5)
+    for binding in window.shortcuts.shortcuts():
+        if binding.identifier == "window.refresh":
+            continue
+        assert f5 not in binding.action.shortcuts()
+
+
+def test_escape_has_separate_behaviour_in_task_list_and_search(
+    qtbot, window, tmp_path, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    window.navigate_to(tmp_path)
+
+    # Escape in the task list deselects the task.
+    listing = select_task(window, file)
+    listing.setFocus()
+    qtbot.keyClick(listing, Qt.Key.Key_Escape)
+    assert listing.currentItem() is None
+    assert listing.action_bar.isVisible() is False
+
+    # Escape in the search field clears it and the results.
+    window.search_panel.search_input.setText("foo")
+    window.search_panel.search_input.setFocus()
+    qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Escape)
+    assert window.search_panel.search_input.text() == ""
+
+
+def test_custom_shortcut_settings_are_loaded_and_applied(
+    qtbot, tmp_path, make_task, fake_open
+):
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+    settings.beginGroup("shortcuts")
+    settings.setValue("task.close", ["Ctrl+Q"])
+    settings.endGroup()
+    settings.sync()
+
+    file = make_task(tmp_path, "260918", "Foo")
+
+    win = MainWindow(settings=settings, base_folder=tmp_path)
+    win.show()
+    qtbot.addWidget(win)
+    win.activateWindow()
+
+    listing = select_task(win, file)
+    listing.setFocus()
+
+    # the stored customization replaced the default on the shared action
+    assert [
+        sequence.toString(QKeySequence.SequenceFormat.PortableText)
+        for sequence in win.shortcuts.sequences_for("task.close")
+    ] == ["Ctrl+Q"]
+
+    # the shared action responds to the stored custom sequence
+    win.task_close_action.triggered.emit()
+    assert (tmp_path / "260918 - Foo.zip").is_file()
+    assert not file.parent.exists()
+
+
+@freeze_time("2026-09-30")
+def test_return_in_the_title_field_creates_a_task(
+    qtbot, window, tmp_path, make_task, fake_open
+):
+    # Return in the title field creates a task and must not resume a selected
+    # task in the active listing: normal text-field Return behaviour is kept.
+    existing = make_task(tmp_path, "260918", "Existing")
+    window.navigate_to(tmp_path)
+    listing = select_task(window, existing)
+    listing.setFocus()
+
+    window.title_input.setFocus()
+    window.title_input.setText("New Task")
+    qtbot.keyClick(window.title_input, Qt.Key.Key_Return)
+
+    created = tmp_path / "260930 - NewTask" / "NewTask.md"
+    assert created.is_file()
+    assert fake_open == [created]
+    # the selected task was not resumed
+    assert listing.currentItem() is not None

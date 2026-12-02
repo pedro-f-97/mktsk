@@ -234,6 +234,7 @@ def test_enter_in_the_title_field_still_creates_the_task(
     window.navigate_to(tmp_path)
     qtbot.keyClicks(window.title_input, "Test Task")
 
+    window.title_input.setFocus()
     qtbot.keyClick(window.title_input, Qt.Key.Key_Return)
 
     assert (tmp_path / "260930 - TestTask" / "TestTask.md").is_file()

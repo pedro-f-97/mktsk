@@ -136,10 +136,33 @@ def test_title_bar_sits_right_above_splitter(window):
     assert window.title_bar.geometry().bottom() + 1 == window.splitter.geometry().top()
 
 
-def test_title_bar_title_shows_window_title(window):
-    label = window.title_bar.findChild(QLabel, "titlebar-title")
-    assert label is not None
-    assert label.text() == window.windowTitle()
+def test_title_bar_has_no_title_label(window):
+    assert window.title_bar.findChild(QLabel, "titlebar-title") is None
+
+
+def test_settings_menu_shortcuts_entry_opens_dialog(window, qtbot, monkeypatch):
+    opened = []
+
+    class FakeDialog:
+        def __init__(self, registry, parent=None):
+            opened.append((registry, parent))
+
+        def exec(self):
+            pass
+
+    monkeypatch.setattr("mktsk.gui.window.ShortcutsDialog", FakeDialog)
+
+    assert window.title_bar.settings_button.isVisible()
+
+    qtbot.mouseClick(window.title_bar.settings_button, Qt.MouseButton.LeftButton)
+    action = next(
+        action
+        for action in window.title_bar.settings_menu.actions()
+        if action.text() == "Keyboard shortcuts..."
+    )
+    action.trigger()
+
+    assert opened == [(window.shortcuts, window)]
 
 
 def test_title_bar_close_button_hides_window_to_tray(window, monkeypatch, qtbot):

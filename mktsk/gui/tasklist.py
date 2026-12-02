@@ -12,15 +12,14 @@ from PySide6.QtCore import (
     SignalInstance,
 )
 from PySide6.QtGui import (
+    QAction,
     QDrag,
     QDragEnterEvent,
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
     QFontMetrics,
-    QKeySequence,
     QMouseEvent,
-    QShortcut,
 )
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -139,22 +138,16 @@ class TaskListing(QListWidget):
         self.action_bar.hide()
         # escape drops the selection only while the table, or a button on its
         # row, holds the focus, so the field and the selector above keep theirs
-        self.escape_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
-        self.escape_shortcut.setContext(
-            Qt.ShortcutContext.WidgetWithChildrenShortcut
-        )
-        self.escape_shortcut.activated.connect(self._deselect)
+        self.escape_action = QAction("Deselect the current task", self)
+        self.escape_action.triggered.connect(lambda _checked=False: self._deselect())
         # Return and the keypad Enter resume the selected task, like its `+` button
-        self.resume_shortcuts: list[QShortcut] = []
-        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            shortcut = QShortcut(QKeySequence(key), self)
-            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-            shortcut.activated.connect(lambda: self._request(self.resume_requested))
-            self.resume_shortcuts.append(shortcut)
+        self.resume_action = QAction("Resume the selected task", self)
+        self.resume_action.triggered.connect(
+            lambda _checked=False: self._request(self.resume_requested)
+        )
         # Ctrl+W closes the selected task into its archive, like its archive button
-        self.close_shortcut = QShortcut(QKeySequence("Ctrl+W"), self)
-        self.close_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        self.close_shortcut.activated.connect(self._request_close)
+        self.close_action = QAction("Close the selected task", self)
+        self.close_action.triggered.connect(lambda _checked=False: self._request_close())
 
     def selected_entry(self) -> listing.TaskEntry | None:
         """Returns the task of the selected row, or None when none is."""

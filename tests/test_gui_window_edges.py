@@ -158,6 +158,19 @@ def _hovered(button) -> bool:
     return cast(_IconButton, button)._hovered
 
 
+def _x_is_red(button) -> bool:
+    """Whether the button's current icon carries the hover red."""
+    image = button.icon().pixmap(button.iconSize()).toImage()
+    return any(
+        image.pixelColor(x, y).alpha() > 0
+        and image.pixelColor(x, y).red() > 127
+        and image.pixelColor(x, y).green() < 64
+        and image.pixelColor(x, y).blue() < 64
+        for x in range(image.width())
+        for y in range(image.height())
+    )
+
+
 def test_hover_forced_on_close_button_last_column(qapp, window):
     """A MouseMove on the close button's last column forces its hover on."""
     qapp.processEvents()
@@ -169,6 +182,37 @@ def test_hover_forced_on_close_button_last_column(qapp, window):
     # below the title bar band: the forcing stops
     _window_move(window, window.width() - 0.8, TITLEBAR_HEIGHT + 8)
     assert _hovered(close) is False
+
+
+def test_hover_stays_on_moving_left_from_the_edge_inside_the_button(qapp, window):
+    """Moving left from the extreme edge keeps the close button hovered."""
+    qapp.processEvents()
+    close = window.title_bar.close_button
+
+    _window_move(window, window.width() - 0.8, 16)
+    assert _hovered(close) is True
+    assert _x_is_red(close) is True
+
+    # several pixels left of the edge, still inside the button
+    inside = close.mapTo(window, QPoint(close.width() // 2, 0)).x()
+    assert inside < window.width() - 1
+    _window_move(window, inside + 0.5, 16)
+    assert _hovered(close) is True
+    assert _x_is_red(close) is True
+
+
+def test_forced_hover_clears_once_the_pointer_leaves_the_button(qapp, window):
+    """Forced hover cannot stick when the pointer moves off the button."""
+    qapp.processEvents()
+    close = window.title_bar.close_button
+
+    _window_move(window, window.width() - 0.8, 16)
+    assert _hovered(close) is True
+
+    outside = close.mapTo(window, QPoint(-2, 0)).x()
+    _window_move(window, outside + 0.5, 16)
+    assert _hovered(close) is False
+    assert _x_is_red(close) is False
 
 
 def test_leave_forces_hover_off(qapp, window):

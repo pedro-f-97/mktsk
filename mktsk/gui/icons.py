@@ -188,6 +188,17 @@ def _draw_window_close(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(14, 4), QPointF(4, 14))
 
 
+def _draw_menu(painter: QPainter, box: QRectF) -> None:
+    """Draws three horizontal bars, for the settings button.
+
+    The bars share the width, spacing and stroke of the window control icons,
+    so the button reads as part of the same set. Only strokes are drawn, so
+    nothing is filled in.
+    """
+    for y in (5, 9, 13):
+        painter.drawLine(QPointF(4, y), QPointF(14, y))
+
+
 def _draw_reopen(painter: QPainter, box: QRectF) -> None:
     """Draws a circular arrow turning counter-clockwise, for restoring."""
     painter.drawArc(QRectF(4, 4, 10, 10), 1440, 4320)

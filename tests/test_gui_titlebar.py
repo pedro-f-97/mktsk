@@ -7,7 +7,6 @@ from unittest.mock import Mock
 from PySide6.QtCore import QEvent, QMargins, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
-    QFont,
     QIcon,
     QImage,
     QMouseEvent,
@@ -24,12 +23,7 @@ from mktsk.gui.icons import (
     _IconButton,
     _stroked_icon,
 )
-from mktsk.gui.titlebar import (
-    TITLE_FONT_DELTA_PT,
-    TITLE_LEFT_MARGIN,
-    TITLEBAR_HEIGHT,
-    TitleBar,
-)
+from mktsk.gui.titlebar import TITLEBAR_HEIGHT, TitleBar
 
 
 def _mouse_event(event_type, button, buttons):
@@ -88,7 +82,7 @@ def test_titlebar_icon_label_exists(qapp, qtbot):
     assert not icon_label.pixmap().isNull()
 
 
-def test_titlebar_title_label_matches_window(qapp, qtbot):
+def test_titlebar_has_no_application_name_label(qapp, qtbot):
     window = QWidget()
     window.setWindowTitle("Example task")
     window.setWindowIcon(QIcon(QPixmap(16, 16)))
@@ -96,9 +90,7 @@ def test_titlebar_title_label_matches_window(qapp, qtbot):
     bar = TitleBar(window)
     qtbot.addWidget(bar)
 
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-    assert title_label.text() == "Example task"
+    assert bar.findChild(QLabel, "titlebar-title") is None
 
 
 def test_titlebar_three_buttons(qapp, qtbot):
@@ -123,6 +115,54 @@ def test_titlebar_three_buttons(qapp, qtbot):
         button = bar.findChild(QToolButton, name)
         assert button is not None
         assert button.toolTip() == tooltip
+
+
+def test_titlebar_settings_button_exists(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    button = bar.findChild(QToolButton, "titlebar-settings")
+    assert button is not None
+    assert button.toolTip() == "Settings"
+    assert button.accessibleName() == "Settings"
+    assert not button.icon().isNull()
+    assert button.iconSize() == QSize(_ICON_SIZE, _ICON_SIZE)
+
+
+def test_titlebar_settings_menu_opens_on_click(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    qtbot.mouseClick(bar.settings_button, Qt.MouseButton.LeftButton)
+    assert bar.settings_menu.isVisible()
+
+    texts = [action.text() for action in bar.settings_menu.actions()]
+    assert texts == ["Keyboard shortcuts..."]
+
+
+def test_titlebar_settings_menu_can_hold_future_entries(qapp, qtbot):
+    window = QWidget()
+    window.setWindowTitle("Example task")
+    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+
+    bar = TitleBar(window)
+    qtbot.addWidget(bar)
+
+    bar.settings_menu.addAction("Appearance...")
+
+    qtbot.mouseClick(bar.settings_button, Qt.MouseButton.LeftButton)
+    assert bar.settings_menu.isVisible()
+
+    texts = [action.text() for action in bar.settings_menu.actions()]
+    assert texts == ["Keyboard shortcuts...", "Appearance..."]
 
 
 def test_titlebar_fixed_height(qapp, qtbot):
@@ -245,54 +285,6 @@ def test_maximize_button_follows_outside_state_change(qapp, qtbot):
     qapp.sendEvent(window, QWindowStateChangeEvent(Qt.WindowState.WindowMaximized))
     assert bar.maximize_button.toolTip() == "Maximize"
     assert _icon_image(bar.maximize_button) == normal_image
-
-
-def test_titlebar_title_follows_window_title(qapp, qtbot):
-    window = QWidget()
-    window.setWindowTitle("Example task")
-    window.setWindowIcon(QIcon(QPixmap(16, 16)))
-
-    bar = TitleBar(window)
-    qtbot.addWidget(bar)
-
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-    assert title_label.text() == "Example task"
-
-    window.setWindowTitle("Another task")
-    assert title_label.text() == "Another task"
-
-
-def test_titlebar_title_keeps_last_of_two_changes(qapp, qtbot):
-    window = QWidget()
-    window.setWindowTitle("Example task")
-    window.setWindowIcon(QIcon(QPixmap(16, 16)))
-
-    bar = TitleBar(window)
-    qtbot.addWidget(bar)
-
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-
-    window.setWindowTitle("First title")
-    assert title_label.text() == "First title"
-    window.setWindowTitle("Second title")
-    assert title_label.text() == "Second title"
-
-
-def test_titlebar_title_can_be_empty(qapp, qtbot):
-    window = QWidget()
-    window.setWindowTitle("Example task")
-    window.setWindowIcon(QIcon(QPixmap(16, 16)))
-
-    bar = TitleBar(window)
-    qtbot.addWidget(bar)
-
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-
-    window.setWindowTitle("")
-    assert title_label.text() == ""
 
 
 def test_drag_press_then_move_calls_start_system_move_once(qapp, qtbot, monkeypatch):
@@ -490,83 +482,71 @@ def test_double_click_right_button_does_nothing(qapp, qtbot, monkeypatch):
     show_normal.assert_not_called()
 
 
-def test_titlebar_title_left_margin(qapp, qtbot):
+def _resized_bar(qtbot, width):
+    """Builds a shown title bar with a window icon, resized to a width."""
     window = QWidget()
     window.setWindowTitle("Example task")
     window.setWindowIcon(QIcon(QPixmap(16, 16)))
 
     bar = TitleBar(window)
     qtbot.addWidget(bar)
-
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-    assert title_label.contentsMargins() == QMargins(TITLE_LEFT_MARGIN, 0, 0, 0)
-
-
-def test_titlebar_title_font_is_larger(qapp, qtbot):
-    window = QWidget()
-    window.setWindowTitle("Example task")
-    window.setWindowIcon(QIcon(QPixmap(16, 16)))
-
-    bar = TitleBar(window)
-    qtbot.addWidget(bar)
-
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-
-    reference = QLabel()
-    title_font = title_label.font()
-    reference_font = reference.font()
-    if title_font.pointSize() > 0:
-        assert title_font.pointSize() == reference_font.pointSize() + int(
-            TITLE_FONT_DELTA_PT
-        )
-    else:
-        assert title_font.pixelSize() == reference_font.pixelSize() + 2
+    bar.resize(width, TITLEBAR_HEIGHT)
+    bar.show()
+    qtbot.waitExposed(bar)
+    return bar
 
 
-def test_titlebar_title_stays_within_bar_height(qapp, qtbot):
-    window = QWidget()
-    window.setWindowTitle("Example task")
-    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+def test_titlebar_icon_is_centered_in_the_bar(qapp, qtbot):
+    """The icon sits at the centre of the whole bar, not of the gap."""
+    bar = _resized_bar(qtbot, 800)
 
-    bar = TitleBar(window)
-    qtbot.addWidget(bar)
-
-    assert bar.height() == TITLEBAR_HEIGHT
-
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-    assert title_label.sizeHint().height() <= TITLEBAR_HEIGHT
+    icon = bar.icon_label.geometry()
+    assert icon.center().x() == bar.rect().center().x()
 
 
-def test_titlebar_title_text_is_preserved(qapp, qtbot):
-    window = QWidget()
-    window.setWindowTitle("Example task")
-    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+def test_titlebar_icon_stays_centered_when_resized(qapp, qtbot):
+    bar = _resized_bar(qtbot, 900)
 
-    bar = TitleBar(window)
-    qtbot.addWidget(bar)
-
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-    assert title_label.text() == "Example task"
+    for width in (1200, 640, 1000):
+        bar.resize(width, TITLEBAR_HEIGHT)
+        qapp.processEvents()
+        icon = bar.icon_label.geometry()
+        assert icon.center().x() == bar.rect().center().x()
 
 
-def test_titlebar_title_font_grows_by_pixels_when_pixel_sized(qapp, qtbot, monkeypatch):
-    window = QWidget()
-    window.setWindowTitle("Example task")
-    window.setWindowIcon(QIcon(QPixmap(16, 16)))
+def test_titlebar_settings_button_is_leftmost(qapp, qtbot):
+    bar = _resized_bar(qtbot, 800)
+    qapp.processEvents()
 
-    monkeypatch.setattr(QFont, "pointSize", lambda self: -1)
+    settings = bar.settings_button.geometry()
+    assert settings.left() == 4
+    for button in (bar.minimize_button, bar.maximize_button, bar.close_button):
+        assert settings.right() < button.geometry().left()
+    assert settings.right() < bar.icon_label.geometry().left()
 
-    bar = TitleBar(window)
-    qtbot.addWidget(bar)
 
-    title_label = bar.findChild(QLabel, "titlebar-title")
-    assert title_label is not None
-    assert title_label.font().pointSize() <= 0
-    assert title_label.font().pixelSize() == 1
+def test_titlebar_window_controls_stay_on_the_right(qapp, qtbot):
+    bar = _resized_bar(qtbot, 800)
+    qapp.processEvents()
+
+    minimize = bar.minimize_button.geometry()
+    maximize = bar.maximize_button.geometry()
+    close = bar.close_button.geometry()
+    assert close.right() == bar.rect().right()
+    assert minimize.left() < maximize.left() < close.left()
+
+
+def test_title_bar_icon_stays_centered_in_the_window_after_resize(qapp, window):
+    qapp.processEvents()
+    title_bar = window.title_bar
+
+    icon = title_bar.icon_label.geometry()
+    assert icon.center().x() == title_bar.rect().center().x()
+
+    window.resize(1000, 700)
+    qapp.processEvents()
+    icon = title_bar.icon_label.geometry()
+    assert icon.center().x() == title_bar.rect().center().x()
 
 
 def test_title_bar_flush_with_window_edges(qapp, window):

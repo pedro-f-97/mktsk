@@ -143,6 +143,7 @@ def test_return_in_the_search_field_selects_the_first_result(
     assert len(_results(window)) == 2
     expected = _result_files(window)[0]
 
+    window.search_panel.search_input.setFocus()
     qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
 
     assert str(task_listing(window).selected_entry().file) == expected
@@ -154,6 +155,7 @@ def test_return_in_an_empty_search_field_selects_nothing(
     make_task(tmp_path, "260918", "SocietyLaunch")
     window.navigate_to(tmp_path)
 
+    window.search_panel.search_input.setFocus()
     qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
 
     assert task_listing(window).selected_entry() is None
@@ -356,6 +358,7 @@ def test_on_mode_does_not_search_while_typing_enter_runs_and_shows_excerpt(
     qtbot.keyClicks(window.search_panel.search_input, "findsecret")
     # should not search while typing
     assert len(_results(window)) == 0
+    window.search_panel.search_input.setFocus()
     qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
     # should show results and excerpt column visible
     assert len(_results(window)) == 1
@@ -446,6 +449,7 @@ def test_column_order_on_mode(window, tmp_path, make_task, qtbot):
 
     window.search_panel.search_content_checkbox.setChecked(True)
     qtbot.keyClicks(window.search_panel.search_input, "findsecret")
+    window.search_panel.search_input.setFocus()
     qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
 
     rows = _results(window)
@@ -547,6 +551,7 @@ def test_enter_with_hits_leaves_no_message(window, tmp_path, make_task, qtbot):
 
     _toggle(window).setChecked(True)
     qtbot.keyClicks(window.search_panel.search_input, "findsecret")
+    window.search_panel.search_input.setFocus()
     qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
 
     assert window.search_panel.search_results.topLevelItemCount() == 1
@@ -559,6 +564,7 @@ def test_enter_with_zero_hits_shows_no_results(window, tmp_path, make_task, qtbo
 
     _toggle(window).setChecked(True)
     qtbot.keyClicks(window.search_panel.search_input, "findsecret")
+    window.search_panel.search_input.setFocus()
     qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
 
     assert window.search_panel.search_results.topLevelItemCount() == 0
@@ -574,6 +580,7 @@ def test_editing_the_text_after_a_search_restores_the_hint(
 
     _toggle(window).setChecked(True)
     qtbot.keyClicks(window.search_panel.search_input, "findsecret")
+    window.search_panel.search_input.setFocus()
     qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
     assert window.search_panel.search_results.topLevelItemCount() == 1
     assert window.search_panel.search_results._empty_message == ""
