@@ -103,7 +103,8 @@ def test_adding_a_sequence(qtbot, tmp_path):
 
     dialog = _open_dialog(qtbot, registry)
     dialog.show()
-    QApplication.setActiveWindow(dialog)
+    dialog.activateWindow()
+    QApplication.processEvents()
     row = dialog._row_widgets["task.close"]
     _add_button(row).click()
 
