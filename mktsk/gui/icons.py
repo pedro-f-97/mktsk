@@ -188,36 +188,15 @@ def _draw_window_close(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(14, 4), QPointF(4, 14))
 
 
-def _draw_gear(painter: QPainter, box: QRectF) -> None:
-    """Draws a cog/gear, for the settings button.
+def _draw_menu(painter: QPainter, box: QRectF) -> None:
+    """Draws three horizontal bars, for the settings button.
 
-    An outer ring with a few evenly spaced teeth around it, all stroked with
-    the shared icon pen so it reads as part of the icon set. The centre of the
-    ring is the gear's opening, so nothing is filled in.
+    The bars share the width, spacing and stroke of the window control icons,
+    so the button reads as part of the same set. Only strokes are drawn, so
+    nothing is filled in.
     """
-    centre = QPointF(9, 9)
-    outer_radius = 4.5
-    tooth_height = 1.5
-    tooth_count = 6
-    for i in range(tooth_count):
-        angle = 2 * math.pi * i / tooth_count
-        inner = QPointF(
-            centre.x() + outer_radius * math.cos(angle),
-            centre.y() + outer_radius * math.sin(angle),
-        )
-        outer = QPointF(
-            centre.x() + (outer_radius + tooth_height) * math.cos(angle),
-            centre.y() + (outer_radius + tooth_height) * math.sin(angle),
-        )
-        painter.drawLine(inner, outer)
-    painter.drawEllipse(
-        QRectF(
-            centre.x() - outer_radius,
-            centre.y() - outer_radius,
-            outer_radius * 2,
-            outer_radius * 2,
-        )
-    )
+    for y in (5, 9, 13):
+        painter.drawLine(QPointF(4, y), QPointF(14, y))
 
 
 def _draw_reopen(painter: QPainter, box: QRectF) -> None:

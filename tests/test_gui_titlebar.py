@@ -129,6 +129,8 @@ def test_titlebar_settings_button_exists(qapp, qtbot):
     assert button is not None
     assert button.toolTip() == "Settings"
     assert button.accessibleName() == "Settings"
+    assert not button.icon().isNull()
+    assert button.iconSize() == QSize(_ICON_SIZE, _ICON_SIZE)
 
 
 def test_titlebar_settings_menu_opens_on_click(qapp, qtbot):

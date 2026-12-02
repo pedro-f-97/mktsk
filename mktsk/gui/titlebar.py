@@ -19,8 +19,8 @@ from PySide6.QtWidgets import (
 
 from .icons import (
     _CLOSE_HOVER_ICON_COLOR,
-    _draw_gear,
     _draw_maximize,
+    _draw_menu,
     _draw_minimize,
     _draw_restore,
     _draw_window_close,
@@ -53,7 +53,7 @@ class TitleBar(QWidget):
         layout.setSpacing(0)
 
         self.settings_button = _FlatIconButton(
-            self, "Settings", _draw_gear, "titlebar-settings"
+            self, "Settings", _draw_menu, "titlebar-settings"
         )
         self.settings_button.setObjectName("titlebar-settings")
         self.settings_button.setSizePolicy(
@@ -152,7 +152,7 @@ class TitleBar(QWidget):
         self.icon_label.setGeometry(x, y, icon_size.width(), icon_size.height())
 
     def _open_settings_menu(self) -> None:
-        """Opens the settings dropdown menu under the gear button."""
+        """Opens the settings dropdown menu under the settings button."""
         self.settings_menu.popup(
             self.settings_button.mapToGlobal(self.settings_button.rect().bottomLeft())
         )

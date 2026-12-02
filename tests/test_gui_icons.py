@@ -27,8 +27,8 @@ from mktsk.gui.icons import (
     _draw_choose,
     _draw_close,
     _draw_folder,
-    _draw_gear,
     _draw_maximize,
+    _draw_menu,
     _draw_minimize,
     _draw_plus,
     _draw_refresh,
@@ -677,24 +677,32 @@ def test_the_drawn_icon_follows_the_palette(window, qapp):
     assert after == dark
 
 
-def test_the_gear_icon_draws_an_outline_with_an_opening(qapp):
-    ink = _ink(_draw_gear)
+def test_the_menu_icon_draws_three_horizontal_bars(qapp):
+    ink = _ink(_draw_menu)
 
-    # the icon draws something
-    assert any(any(row) for row in ink)
+    # three separate bars, at the width of the window control icons
+    for y in (5, 9, 13):
+        assert all(ink[y][x] for x in range(4, 15))
 
-    # the centre is the gear's opening: nothing is filled in there
-    assert ink[9][9] is False
-    assert ink[7][9] is False
-    assert ink[11][9] is False
+    # the gaps between the bars stay empty, so the icon is outline-only
+    for y in (7, 11):
+        assert not any(ink[y])
 
-    # the ring is drawn around the opening
-    assert ink[9][3] is True
-    assert ink[3][9] is True
+    # the bars stop at the window control icons' width
+    assert not ink[5][2]
+    assert not ink[5][16]
 
 
-def test_the_gear_icon_builds_a_non_null_icon(qapp):
-    assert not _stroked_icon(QColor("#000000"), _draw_gear).isNull()
+def test_the_menu_icon_matches_the_window_control_scale(qapp):
+    menu = _ink(_draw_menu)
+    minimize = _ink(_draw_minimize)
+
+    # a bar is drawn exactly like the minimize line, on its own row
+    assert menu[5] == minimize[9]
+
+
+def test_the_menu_icon_builds_a_non_null_icon(qapp):
+    assert not _stroked_icon(QColor("#000000"), _draw_menu).isNull()
 
 
 _WINDOW_CONTROL_ICONS = (
