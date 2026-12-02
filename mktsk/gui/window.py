@@ -24,6 +24,7 @@ from PySide6.QtGui import (
     QDragEnterEvent,
     QDropEvent,
     QGuiApplication,
+    QKeyEvent,
     QKeySequence,
     QMouseEvent,
     QPalette,
@@ -1028,6 +1029,20 @@ class MainWindow(QMainWindow):
             close.set_forced_hover(False)
             self._close_hover_forced = False
 
+        # Return and Enter resume the selected task only when the active task
+        # listing is the shortcut context. In every other widget - a title
+        # field, the search field, search results or an unrelated control -
+        # the key keeps its normal Qt behaviour, so the window-level
+        # task.resume shortcut must not swallow it. Overriding the shortcut
+        # here lets the focused widget receive the key event instead.
+        if event.type() == QEvent.Type.ShortcutOverride:
+            key_event = cast(QKeyEvent, event)
+            if key_event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                focus = QApplication.focusWidget()
+                if not self._focus_is_in_active_listing(focus):
+                    event.accept()
+                    return True
+
         return super().event(event)
 
     def nativeEvent(
@@ -1284,21 +1299,17 @@ class MainWindow(QMainWindow):
     def _on_task_resume(self) -> None:
         """Resumes the selected task in the active listing.
 
-        Return and Enter keep their normal meaning in text fields and in the
-        search results: the window shortcut consumes the event, so it is
-        replayed on the widget that owns it.
+        Return and Enter only reach this handler when the focus is inside the
+        active task listing: the window-level shortcut is overridden
+        everywhere else so those keys keep their normal Qt behaviour (text
+        fields emit returnPressed, search results activate, unrelated
+        widgets do nothing).
         """
         focus = QApplication.focusWidget()
-        if isinstance(focus, QLineEdit):
-            focus.returnPressed.emit()
-            return
-        if self._focus_is_in_search_results(focus):
-            item = self.search_panel.search_results.currentItem()
-            if item is not None:
-                self.search_panel.activate_result(item, 0)
+        if isinstance(focus, QLineEdit) or self._focus_is_in_search_results(focus):
             return
         listing = self._active_listing()
-        if listing is not None:
+        if listing is not None and self._focus_is_in_active_listing(focus):
             listing._request(listing.resume_requested)
 
     def _on_task_close(self) -> None:
