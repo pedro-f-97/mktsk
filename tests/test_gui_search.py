@@ -1,7 +1,7 @@
 """The search panel under the directory tree: filtering and choosing a result."""
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QHeaderView, QToolButton
 
 from mktsk.gui.search import _SearchResults
@@ -88,6 +88,29 @@ def test_a_result_row_shows_the_date_the_title_and_the_category(
     assert [row.text(3) for row in rows] == [tmp_path.name, "Veritas"]
     for row in rows:
         assert row.foreground(3).color() == dim
+
+
+def test_a_palette_change_recolours_only_the_dimmed_result_cells(
+    window, tmp_path, make_task, qtbot, qapp
+):
+    make_task(tmp_path, "260918", "SocietyLaunch")
+    window.navigate_to(tmp_path)
+    qtbot.keyClicks(window.search_panel.search_input, "society")
+    row = _results(window)[0]
+
+    original = QPalette(qapp.palette())
+    palette = QPalette(original)
+    dim = QColor("#123456")
+    palette.setColor(QPalette.ColorRole.PlaceholderText, dim)
+    try:
+        qapp.setPalette(palette)
+        qapp.processEvents()
+
+        assert row.foreground(3).color() == dim
+        for column in range(3):
+            assert row.foreground(column).style() == Qt.BrushStyle.NoBrush
+    finally:
+        qapp.setPalette(original)
 
 
 def test_clicking_a_result_selects_it_in_the_table(window, tmp_path, make_task, qtbot):

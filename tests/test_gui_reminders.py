@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from PySide6.QtCore import QDate, QDateTime, QPoint, Qt, QTime
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QDialog
 
 from mktsk.gui.reminders_scheduler import ReminderScheduler
@@ -611,6 +611,34 @@ def test_a_resolved_row_is_not_dimmed(qtbot, tmp_path):
     )
 
     assert _top_level_item(widget, 0).foreground(1).style() == Qt.BrushStyle.NoBrush
+
+
+def test_a_palette_change_recolours_only_the_dimmed_rows(qtbot, tmp_path, qapp):
+    scheduler = _scheduler(tmp_path)
+    scheduler.add(_due(9), "first", "261027 - Alpha", "Alpha")
+    scheduler.add(_due(10), "second", "261027 - Beta", "Beta")
+    widget = _panel_list(
+        qtbot,
+        scheduler,
+        resolver=lambda task: (
+            None if task == "261027 - Alpha" else Path(tmp_path) / "task.md"
+        ),
+    )
+    dim_row = _top_level_item(widget, 0)
+    plain_row = _top_level_item(widget, 1)
+
+    original = QPalette(qapp.palette())
+    palette = QPalette(original)
+    dim = QColor("#123456")
+    palette.setColor(QPalette.ColorRole.PlaceholderText, dim)
+    try:
+        qapp.setPalette(palette)
+        qapp.processEvents()
+
+        assert dim_row.foreground(1).color() == dim
+        assert plain_row.foreground(1).style() == Qt.BrushStyle.NoBrush
+    finally:
+        qapp.setPalette(original)
 
 
 def test_bell_hidden_until_scheduler_attached(window, tmp_path):
