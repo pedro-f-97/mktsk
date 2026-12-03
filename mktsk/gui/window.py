@@ -1439,9 +1439,8 @@ class MainWindow(QMainWindow):
         self, tab: QListWidget, text: str, category: Path | None = None
     ) -> None:
         item = QListWidgetItem(text)
-        font = item.font()
-        font.setBold(True)
-        item.setFont(font)
+        # the title is painted in the delegate's mono uppercase style, so the
+        # item keeps normal weight and its text exactly as written
         item.setFlags(Qt.ItemFlag.NoItemFlags)
         # only a heading that stands for a live category is worth storing: an
         # archive heading names no folder a new task could land in, so clicking

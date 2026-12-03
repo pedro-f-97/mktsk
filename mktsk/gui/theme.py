@@ -26,6 +26,9 @@ _MONO_FAMILY: str | None = None
 # how small the metadata text is next to the application font
 MONO_SIZE_FACTOR = 0.9
 
+# the absolute letter spacing of the uppercase mono group titles, in pixels
+GROUP_TITLE_LETTER_SPACING = 1.4
+
 
 class ThemeMode(enum.StrEnum):
     """The colour scheme the user picked for the interface."""

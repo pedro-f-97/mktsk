@@ -1,9 +1,15 @@
 """The lines a selected row paints along its top and bottom edges."""
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QPalette
-from PySide6.QtWidgets import QProxyStyle, QStyle, QStyleFactory
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QColor, QFont, QPalette
+from PySide6.QtWidgets import (
+    QApplication,
+    QProxyStyle,
+    QStyle,
+    QStyleFactory,
+    QStyleOptionViewItem,
+)
 
 from mktsk.gui import selection
 from mktsk.gui.selection import (
@@ -11,7 +17,24 @@ from mktsk.gui.selection import (
     _blend,
     _colour_group,
 )
-from mktsk.gui.taskrow import _COUNT_ROLE, _row_background
+from mktsk.gui.taskrow import (
+    _COUNT_ROLE,
+    _GROUP_TITLE_GAP,
+    _GROUP_TITLE_PADDING,
+    _MARKER_INSET,
+    _MARKER_RADIUS,
+    _group_hairline,
+    _group_title_colour,
+    _group_title_font,
+    _hairline_colour,
+    _row_background,
+)
+from mktsk.gui.theme import (
+    GROUP_TITLE_LETTER_SPACING,
+    ThemeMode,
+    apply_theme_mode,
+    mono_font,
+)
 from tests.gui_helpers import (
     find_task,
     render_row,
@@ -301,15 +324,72 @@ def test_the_group_row_keeps_the_task_text_and_paints_no_band(
     base = listing.viewport().palette().color(QPalette.ColorRole.Base)
 
     image = render_row(listing, heading, QStyle.StateFlag.State_None)
-    # the row behind the title is the plain palette base
+    # the row behind the title and its hairline is the plain palette base
     assert row_background(image) == base
     assert (
         _row_background(listing.indexFromItem(heading)).style()
         == Qt.BrushStyle.NoBrush
     )
 
-    # the stored title is left exactly as written
+    option = QStyleOptionViewItem()
+    listing.delegate.initStyleOption(option, listing.indexFromItem(heading))
+    assert not option.font.bold()
+    # the title is capitalised at paint time, not in the stored item text
     assert heading.text() == "Veritas"
+
+
+def test_a_group_title_is_painted_in_mono_uppercase_without_bold():
+    font = _group_title_font(QApplication.font())
+
+    assert font.family() == mono_font(QApplication.font()).family()
+    assert font.capitalization() == QFont.Capitalization.AllUppercase
+    assert font.weight() == QFont.Weight.Normal
+    assert font.letterSpacingType() == QFont.SpacingType.AbsoluteSpacing
+    # Qt stores the spacing in fixed point, so the value comes back rounded
+    assert font.letterSpacing() == pytest.approx(
+        GROUP_TITLE_LETTER_SPACING, abs=0.02
+    )
+
+
+def test_a_group_hairline_stops_before_the_destination_dot():
+    rect = QRect(0, 0, 200, 30)
+
+    line = _group_hairline(rect, 40, True)
+    dot_left = rect.right() - _MARKER_INSET - int(_MARKER_RADIUS)
+
+    assert line.left() == rect.left() + _GROUP_TITLE_PADDING + 40 + _GROUP_TITLE_GAP
+    assert line.right() < dot_left
+    assert line.height() == 1
+
+
+def test_a_group_hairline_runs_to_the_edge_without_a_destination_dot():
+    rect = QRect(0, 0, 200, 30)
+
+    line = _group_hairline(rect, 40, False)
+
+    assert line.left() == rect.left() + _GROUP_TITLE_PADDING + 40 + _GROUP_TITLE_GAP
+    assert line.right() == rect.right()
+    assert line.height() == 1
+
+
+def test_a_theme_change_recolours_the_group_title_and_hairline_without_rebuilding(
+    qapp, window, tmp_path, make_task
+):
+    make_task(tmp_path, "260918", "Foo")
+    window.navigate_to(tmp_path)
+    listing = task_listing(window)
+    heading = listing.item(0)
+    try:
+        apply_theme_mode(qapp, ThemeMode.LIGHT)
+        light = (_group_title_colour(), _hairline_colour())
+        apply_theme_mode(qapp, ThemeMode.DARK)
+        dark = (_group_title_colour(), _hairline_colour())
+    finally:
+        apply_theme_mode(qapp, ThemeMode.LIGHT)
+
+    assert light[0] != dark[0]
+    assert light[1] != dark[1]
+    assert listing.item(0) is heading
 
 
 def test_the_separator_text_is_the_task_text_not_the_disabled_grey(

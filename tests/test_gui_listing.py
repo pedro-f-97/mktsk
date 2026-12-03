@@ -277,6 +277,25 @@ def test_section_headings_are_not_selectable(window, tmp_path, make_task):
     assert heading.flags() == Qt.ItemFlag.NoItemFlags
 
 
+def test_a_group_title_keeps_its_text_and_still_selects_its_category(
+    window, qtbot, tmp_path, make_task
+):
+    make_task(tmp_path / "Veritas", "260925", "FSociety")
+    window.navigate_to(tmp_path)
+    listing = task_listing(window)
+    heading = listing.item(0)
+
+    assert heading.text() == "Veritas"
+
+    qtbot.mouseClick(
+        listing.viewport(),
+        Qt.MouseButton.LeftButton,
+        pos=listing.visualItemRect(heading).center(),
+    )
+
+    assert window.creation_directory() == (tmp_path / "Veritas").resolve()
+
+
 def test_base_title_falls_back_to_the_path(window, tmp_path):
     window.current_directory = Path(tmp_path.anchor)
 

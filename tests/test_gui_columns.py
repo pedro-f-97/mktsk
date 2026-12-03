@@ -238,8 +238,11 @@ def test_a_row_that_is_not_a_task_gets_no_date_cell(
     heading = rows.item(0)
     row = QRect(rows.visualItemRect(heading))
 
+    texts = [text for _, _, text, _ in row_texts(painted_texts(monkeypatch, rows), row)]
+
     assert heading.data(_COUNT_ROLE) is None
-    assert row_texts(painted_texts(monkeypatch, rows), row) == []
+    # the group title is painted; the row still carries no date cell
+    assert texts == [heading.text().upper()]
 
 
 def test_the_date_heading_and_the_date_value_share_one_padding(

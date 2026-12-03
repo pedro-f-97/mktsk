@@ -171,8 +171,8 @@
 - The task list comes from `find_task_groups`: one tab per category, the current
   directory being a category named after itself, plus an `All` tab first; only
   categories that hold tasks get a tab
-- `All` lists every task under a heading per category, headings bold and not
-  selectable; a category tab lists just its own tasks, with no heading. Neither shows a
+- `All` lists every task under a heading per category, headings in the mono uppercase
+  style and not selectable; a category tab lists just its own tasks, with no heading. Neither shows a
   closed task: a category whose tasks are all closed gets no tab of its own, and a
   `Closed` tab last holds every archive under a heading per category, appearing only
   when there is at least one
@@ -270,9 +270,14 @@
 - The task list is flat: task rows paint no background of their own, so no row is
   striped, and no hairline runs between task rows. The palette's `Base` shows through
   every row, and hover and the shared selection look stay on top. A category row paints
-  no background band either: its title stays bold and the dot, the row height, the
-  non-selectable behaviour and the drop tint are unchanged. A separator is painted as an
-  enabled row, so its text
+  no background band either. Its title is painted in the mono font, uppercase through
+  `QFont.setCapitalization(AllUppercase)` at paint time, at normal weight and in the
+  `text` token, with `GROUP_TITLE_LETTER_SPACING` as absolute letter spacing; the text
+  stored on the item is left as written, because clicking the row still selects its
+  category through the stored category role. A 1 px `hairline` runs from the end of the
+  title to the right edge of the row, stopping before the destination dot when that dot
+  is shown. The dot, the row height, the non-selectable behaviour and the drop tint are
+  unchanged. A separator is painted as an enabled row, so its text
   keeps the `Text` of a task row rather than the grey a non-selectable row would be drawn
   in; the enabled state alone does not carry a style that reads the disabled group the view
   hands a non-selectable row, so the separator's palette is pointed at the group a task row
@@ -449,7 +454,7 @@
 ## Theme
 
 - `mktsk/gui/theme.py` holds the theme setting and both app palettes: `ThemeMode` with the stable values `system`, `light` and `dark`, `parse_theme_mode`, which reads any missing or invalid value as `system`, `Scheme` with `LIGHT` and `DARK`, and `apply_theme_mode`
-- `Tokens` is a frozen dataclass holding `bg`, `panel`, `selection`, `hairline`, `text`, `text_secondary`, `text_muted`, `accent` and the four state colours, each a hex string; `Tokens.color` returns its `QColor`. The `hairline` token paints the column-header line and the title-field underline, read at paint time, so a theme change recolours them without rebuilding a list
+- `Tokens` is a frozen dataclass holding `bg`, `panel`, `selection`, `hairline`, `text`, `text_secondary`, `text_muted`, `accent` and the four state colours, each a hex string; `Tokens.color` returns its `QColor`. The `hairline` token paints the column-header line, the group underline and the title-field underline; group titles read `text`. Both are read at paint time, so a theme change recolours them without rebuilding a list
 - `_TOKENS` is the single colour table at the top of `theme.py`, one row for the light mint palette and one for the dark moss one, which is provisional until judged on screen. Editing a colour is editing that table, never a widget
 - `state_in_progress` is the accent and `state_closed` is the muted text in both schemes
 - `tokens_for(scheme)` reads a row and `current_tokens()` returns the tokens of the scheme applied last, light before anything is applied
@@ -470,7 +475,7 @@
 
 - The Commit Mono font is bundled with the application: `mktsk/gui/fonts/CommitMono-400-Regular.otf` under the SIL Open Font License 1.1, copied to `mktsk/gui/fonts/OFL-CommitMono.txt`. `load_fonts()` in `theme.py` registers it once with `QFontDatabase.addApplicationFont` before any widget is built and returns its family name; if the file is missing or fails to load it returns the system fixed-pitch family and never raises.
 - `mono_font(app_font)` builds a `QFont` in the Commit Mono family at `MONO_SIZE_FACTOR` (0.9) times the application font's point size, in normal weight.
-- The Date, Interventions and Last activity columns, and the state text, are painted with `mono_font(...)`. The task title and the column headers stay in the application font.
+- The Date, Interventions and Last activity columns, and the state text, are painted with `mono_font(...)`. The task title and the column headers stay in the application font. A category heading is painted in the mono font too, uppercase, at normal weight, with `GROUP_TITLE_LETTER_SPACING` (1.4 px) as absolute letter spacing.
 - The state text is painted as `[open]`, `[in-progress]`, `[waiting]` or `[closed]`, in the colour of the matching token from `current_tokens()` (`state_open`, `state_in_progress`, `state_waiting`, `state_closed`), read at paint time so a theme change recolours live. The State column is wide enough for `[in-progress]` in the mono font.
 - No colour literal lives outside `theme.py`; the fixed red of the close button hover is the one exception and stays in `icons.py`.
 

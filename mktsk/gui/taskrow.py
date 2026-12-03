@@ -52,7 +52,7 @@ from .selection import (
     _colour_group,
     _paint_selection,
 )
-from .theme import current_tokens, mono_font
+from .theme import GROUP_TITLE_LETTER_SPACING, current_tokens, mono_font
 
 _ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
 _COUNT_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -80,6 +80,10 @@ _DATE_TEXT_LEFT_PADDING = _SELECTION_INDICATOR_GAP  # at least _INDICATOR_WIDTH 
 # the dot at the right end of the heading of the destination category
 _MARKER_RADIUS = 4.0
 _MARKER_INSET = 12
+
+# the room a group title keeps at its left and the gap between it and its line
+_GROUP_TITLE_PADDING = _COLUMN_PADDING
+_GROUP_TITLE_GAP = 8
 
 # the height of the hairline under a column header
 _HEADER_LINE_HEIGHT = 1
@@ -117,9 +121,56 @@ def _header_hairline(rect: QRect) -> QRect:
     return QRect(rect.left(), rect.bottom() + 1 - _HEADER_LINE_HEIGHT, rect.width(), _HEADER_LINE_HEIGHT)
 
 
+def _group_title_font(app_font: QFont) -> QFont:
+    """Returns the font a group title is painted in.
+
+    The bundled mono family at normal weight, uppercased at paint time, with
+    the theme's absolute letter spacing.
+
+    Args:
+        app_font: the application font to size the mono font against.
+
+    Returns:
+        The font of a group title.
+    """
+    font = mono_font(app_font)
+    font.setWeight(QFont.Weight.Normal)
+    font.setCapitalization(QFont.Capitalization.AllUppercase)
+    font.setLetterSpacing(
+        QFont.SpacingType.AbsoluteSpacing, GROUP_TITLE_LETTER_SPACING
+    )
+    return font
+
+
+def _group_title_colour() -> QColor:
+    """Returns the colour a group title is painted in, read live from the theme."""
+    return current_tokens().color("text")
+
+
 def _hairline_colour() -> QColor:
     """Returns the hairline colour, read live from the theme."""
     return current_tokens().color("hairline")
+
+
+def _group_hairline(rect: QRect, title_width: int, has_dot: bool) -> QRect:
+    """Returns the hairline that runs from a group title to the row's right end.
+
+    The line stops short of the destination dot when the group carries one.
+
+    Args:
+        rect: the group row.
+        title_width: the width of the painted title.
+        has_dot: whether the destination dot is shown at the row's right end.
+
+    Returns:
+        The one-pixel hairline beside the title.
+    """
+    left = rect.left() + _GROUP_TITLE_PADDING + title_width + _GROUP_TITLE_GAP
+    right = rect.right()
+    if has_dot:
+        right -= _MARKER_INSET + int(_MARKER_RADIUS) + _GROUP_TITLE_GAP
+
+    return QRect(left, rect.center().y(), max(right - left + 1, 0), 1)
 
 
 class _Columns(NamedTuple):
@@ -453,6 +504,55 @@ class _TaskDelegate(QStyledItemDelegate):
         if index.data(_COUNT_ROLE) is not None:
             option.text = ""
 
+    def _paint_group_title(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+        has_dot: bool,
+    ) -> None:
+        """Paints a group title in mono uppercase, with its hairline.
+
+        The title is capitalised by the font at paint time, so the text stored
+        on the row is left exactly as it was.
+
+        Args:
+            painter: the painter the row is being drawn with.
+            option: what the row is painted from, holding its rect.
+            index: the row being painted.
+            has_dot: whether the destination dot is shown at the row's right end.
+        """
+        font = _group_title_font(QApplication.font())
+        metrics = QFontMetrics(font)
+        text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        left = option.rect.left() + _GROUP_TITLE_PADDING
+        right = option.rect.right() - _GROUP_TITLE_PADDING
+        if has_dot:
+            right = (
+                option.rect.right()
+                - _MARKER_INSET
+                - int(_MARKER_RADIUS)
+                - _GROUP_TITLE_GAP
+            )
+        title = metrics.elidedText(
+            text.upper(), Qt.TextElideMode.ElideRight, max(right - left + 1, 0)
+        )
+        width = metrics.horizontalAdvance(title)
+
+        painter.save()
+        painter.setFont(font)
+        painter.setPen(_group_title_colour())
+        painter.drawText(
+            QRect(left, option.rect.top(), width, option.rect.height()),
+            _CELL_ALIGNMENT,
+            title,
+        )
+        painter.restore()
+
+        painter.fillRect(
+            _group_hairline(option.rect, width, has_dot), _hairline_colour()
+        )
+
     def paint(
         self,
         painter: QPainter,
@@ -488,10 +588,14 @@ class _TaskDelegate(QStyledItemDelegate):
                         _DROP_TINT_WEIGHT,
                     ),
                 )
+            # the style draws only the row: the title is painted here in the
+            # mono uppercase style, with the hairline that follows it
+            separator_option.text = ""
             super().paint(painter, separator_option, index)
             has_dot = self.destination is not None and (
                 index.data(_CATEGORY_ROLE) == self.destination
             )
+            self._paint_group_title(painter, option, index, has_dot)
             if has_dot:
                 # the destination marker, in the colour of the header icons
                 painter.save()
