@@ -357,7 +357,7 @@ class _IconButton(QToolButton):
         self.setAccessibleName(tooltip)
         self.setAutoRaise(True)
         self.setIconSize(QSize(_ICON_SIZE, _ICON_SIZE))
-        self._apply_icons()
+        self.set_draw(draw)
 
     def _apply_icons(self) -> None:
         """Internal primitive: re-renders normal / hover / disabled icons from

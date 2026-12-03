@@ -169,14 +169,12 @@ class TitleBar(QWidget):
     ) -> None:
         """Swaps the maximize button's drawer and redraws it for the palette.
 
-        Updating the drawer and re-running :meth:`_IconButton._apply_icons`
-        keeps palette-change redraw working:
-        :meth:`_IconButton.changeEvent` re-uses the drawer whenever the theme
-        switches.
+        Updating the drawer via :meth:`_IconButton.set_draw` keeps
+        palette-change redraw working: :meth:`_IconButton.changeEvent`
+        re-uses the drawer whenever the theme switches.
         """
         button = self.maximize_button
-        button._draw = draw
-        button._apply_icons()
+        button.set_draw(draw)
         button.setToolTip(tooltip)
         button.setAccessibleName(tooltip)
 

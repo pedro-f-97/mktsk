@@ -1,5 +1,7 @@
 """The theme mode setting: system, light and dark."""
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QPalette
 
@@ -129,3 +131,21 @@ def test_set_draw_renders_new_glyph_from_live_palette(qapp, qtbot):
     actual = button.icon().pixmap(QSize(_ICON_SIZE, _ICON_SIZE)).toImage()
     assert actual == expected
     assert button._draw is _draw_plus
+
+
+def test_init_installs_glyph_through_set_draw(qapp):
+    calls: list[Callable] = []
+
+    original_set_draw = _IconButton.set_draw
+
+    def spy_set_draw(self, draw: Callable) -> None:
+        calls.append(draw)
+        return original_set_draw(self, draw)
+
+    _IconButton.set_draw = spy_set_draw
+    try:
+        _IconButton(None, "Probe", _draw_cross, "probe")
+    finally:
+        _IconButton.set_draw = original_set_draw
+
+    assert calls == [_draw_cross]
