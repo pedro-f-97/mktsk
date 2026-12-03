@@ -48,6 +48,7 @@ from .selection import (
     _colour_group,
     _paint_selection,
 )
+from .theme import current_tokens, mono_font
 
 _ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
 _COUNT_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -120,7 +121,12 @@ def _column_widths() -> _Columns:
         interventions one and of the last activity one.
     """
     body = QFontMetrics(QApplication.font())
-    widest_state = max(body.horizontalAdvance(state) for state in parsing.STATES)
+    mono = QFontMetrics(mono_font(QApplication.font()))
+    # the state is painted bracketed in the mono font, so the column must hold
+    # the widest bracketed state, not the widest bare state
+    widest_state = max(
+        mono.horizontalAdvance(f"[{state}]") for state in parsing.STATES
+    )
 
     return _Columns(
         body.horizontalAdvance("dd/mm/yyyy") + 2 * _COLUMN_PADDING,
@@ -477,13 +483,18 @@ class _TaskDelegate(QStyledItemDelegate):
         painter.save()
         pen_colour = _cell_pen(option)
         painter.setPen(pen_colour)
+        # the date, state, interventions and last activity cells are painted in
+        # the mono metadata font; the task title keeps the application font
+        mono = mono_font(QApplication.font())
+        mono_metrics = QFontMetrics(mono)
 
         date_cell = self.content_rect(cells, 0)
         # keep the first glyph clear of the selection rail
         date_cell.setLeft(date_cell.left() + max(padding, _DATE_TEXT_LEFT_PADDING))
-        date_text = option.fontMetrics.elidedText(
+        date_text = mono_metrics.elidedText(
             _date_cell(entry), Qt.TextElideMode.ElideRight, date_cell.width()
         )
+        painter.setFont(mono)
         painter.drawText(
             date_cell,
             _CELL_ALIGNMENT,
@@ -542,33 +553,41 @@ class _TaskDelegate(QStyledItemDelegate):
         )
 
         state_cell = self.content_rect(cells, 3)
-        state_text = option.fontMetrics.elidedText(
-            index.data(_STATE_ROLE) or "",
-            Qt.TextElideMode.ElideRight,
-            state_cell.width(),
+        state = index.data(_STATE_ROLE) or ""
+        # the bracketed state tag is painted in its state colour, read live
+        state_text = mono_metrics.elidedText(
+            f"[{state}]", Qt.TextElideMode.ElideRight, state_cell.width()
         )
+        painter.setFont(mono)
+        if state in parsing.STATES:
+            # the bracketed state tag is painted in its state colour, read live
+            token = f"state_{state.replace('-', '_')}"
+            painter.setPen(current_tokens().color(token))
         painter.drawText(
             state_cell,
             _CELL_ALIGNMENT,
             state_text,
         )
+        painter.setPen(pen_colour)
         count_cell = self.content_rect(cells, 4)
-        count_text = option.fontMetrics.elidedText(
+        count_text = mono_metrics.elidedText(
             index.data(_COUNT_ROLE) or "",
             Qt.TextElideMode.ElideRight,
             count_cell.width(),
         )
+        painter.setFont(mono)
         painter.drawText(
             count_cell,
             _COUNT_ALIGNMENT,
             count_text,
         )
         age_cell = self.content_rect(cells, 5)
-        age_text = option.fontMetrics.elidedText(
+        age_text = mono_metrics.elidedText(
             index.data(_AGE_ROLE) or "",
             Qt.TextElideMode.ElideRight,
             age_cell.width(),
         )
+        painter.setFont(mono)
         painter.drawText(
             age_cell,
             _CELL_ALIGNMENT,

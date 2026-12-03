@@ -463,6 +463,14 @@
 - Picking `System`, `Light` or `Dark` in the settings dropdown applies the mode at once, saves it and checks that action
 - Everything painted from the palette follows the new scheme without a restart, including the task list delegates, the directory tree and the drawn icons, which rebuild from the new palette through their `PaletteChange` handling and keep the icon size each button was given. The dimmed category cells of the search results and the dimmed reminder rows re-apply their `PlaceholderText` brush on the same event, without rebuilding either list
 
+## Fonts
+
+- The Commit Mono font is bundled with the application: `mktsk/gui/fonts/CommitMono-400-Regular.otf` under the SIL Open Font License 1.1, copied to `mktsk/gui/fonts/OFL-CommitMono.txt`. `load_fonts()` in `theme.py` registers it once with `QFontDatabase.addApplicationFont` before any widget is built and returns its family name; if the file is missing or fails to load it returns the system fixed-pitch family and never raises.
+- `mono_font(app_font)` builds a `QFont` in the Commit Mono family at `MONO_SIZE_FACTOR` (0.9) times the application font's point size, in normal weight.
+- The Date, Interventions and Last activity columns, and the state text, are painted with `mono_font(...)`. The task title and the column headers stay in the application font.
+- The state text is painted as `[open]`, `[in-progress]`, `[waiting]` or `[closed]`, in the colour of the matching token from `current_tokens()` (`state_open`, `state_in_progress`, `state_waiting`, `state_closed`), read at paint time so a theme change recolours live. The State column is wide enough for `[in-progress]` in the mono font.
+- No colour literal lives outside `theme.py`; the fixed red of the close button hover is the one exception and stays in `icons.py`.
+
 ## System tray, close-to-tray and single instance
 
 - When the platform offers a system tray, the window icon is also shown in the

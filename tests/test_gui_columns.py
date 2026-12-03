@@ -1,11 +1,12 @@
 """The configuration of the task listing columns."""
 
 import datetime
+from collections import Counter
 from pathlib import Path
 
 from freezegun import freeze_time
 from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QFontMetrics, QImage, QPainter
+from PySide6.QtGui import QColor, QFontMetrics, QImage, QPainter
 from PySide6.QtWidgets import (
     QApplication,
     QHeaderView,
@@ -22,16 +23,19 @@ from mktsk.gui.taskrow import (
     _COLUMN_PADDING,
     _COUNT_ROLE,
     _ENTRY_ROLE,
+    _STATE_ROLE,
     _column_widths,
     _date_cell,
     _heading_width,
     _relative_age,
 )
+from mktsk.gui.theme import ThemeMode, apply_theme_mode, mono_font
 from tests.gui_helpers import (
     action_bar,
     find_task,
     header_labels,
     painted_texts,
+    render_row,
     row_texts,
     task_listing,
     task_panel,
@@ -750,3 +754,110 @@ def test_a_heading_row_is_painted_across_the_whole_width(
 
     right_half = QRect(rect.width() // 2, 0, rect.width() // 2, rect.height())
     assert _ink(image, right_half) > 0
+
+
+def test_the_state_column_fits_the_widest_bracketed_state_in_mono(qtbot):
+    panel = _panel(qtbot)
+    mono = QFontMetrics(mono_font(QApplication.font()))
+    widest = max(mono.horizontalAdvance(f"[{state}]") for state in parsing.STATES)
+
+    assert panel.header.sectionSize(3) >= widest + 2 * _COLUMN_PADDING
+
+
+def test_the_state_tag_is_painted_in_the_mono_font(qtbot, monkeypatch):
+    rows = TaskListing()
+    qtbot.addWidget(rows)
+    rows.show()
+    QApplication.processEvents()
+    item = QListWidgetItem("task")
+    entry = listing.TaskEntry(
+        date=datetime.date(2026, 10, 2),
+        title="Task",
+        file=Path("Task.md"),
+        last_activity=datetime.date(2026, 10, 2),
+        interventions=0,
+        state="open",
+    )
+    item.setData(_ENTRY_ROLE, entry)
+    item.setData(_STATE_ROLE, "open")
+    item.setData(_COUNT_ROLE, "0")
+    rows.addItem(item)
+
+    painted = painted_texts(monkeypatch, rows)
+
+    state_texts = [
+        (rect, font)
+        for rect, _flags, text, font in painted
+        if text == "[open]"
+    ]
+    assert state_texts, "the bracketed state tag is painted"
+    assert state_texts[0][1].family() == "CommitMono"
+
+
+def _state_tag_colour(rows: TaskListing, item: QListWidgetItem) -> QColor | None:
+    """Returns the dominant ink colour of the state tag of one row."""
+    image = render_row(rows, item, QStyle.StateFlag.State_Enabled)
+    header = rows.header
+    cell = QRect(
+        header.sectionPosition(3),
+        0,
+        header.sectionSize(3),
+        image.height(),
+    )
+    background = image.pixelColor(cell.left(), cell.height() // 2)
+    counts: Counter[int] = Counter()
+    for y in range(image.height()):
+        for x in range(cell.left(), cell.right() + 1):
+            color = image.pixelColor(x, y)
+            if color != background:
+                counts[color.rgb()] += 1
+    if not counts:
+        return None
+    return QColor(counts.most_common(1)[0][0])
+
+
+def test_changing_the_theme_scheme_recolours_the_state_tag_without_rebuilding_the_list(
+    qapp, qtbot
+):
+    rows = TaskListing()
+    qtbot.addWidget(rows)
+    rows.show()
+    QApplication.processEvents()
+    item = QListWidgetItem("task")
+    entry = listing.TaskEntry(
+        date=datetime.date(2026, 10, 2),
+        title="Task",
+        file=Path("Task.md"),
+        last_activity=datetime.date(2026, 10, 2),
+        interventions=0,
+        state="open",
+    )
+    item.setData(_ENTRY_ROLE, entry)
+    item.setData(_STATE_ROLE, "open")
+    item.setData(_COUNT_ROLE, "0")
+    rows.addItem(item)
+
+    # the same listing is repainted after the scheme changes: it is not rebuilt
+    try:
+        apply_theme_mode(qapp, ThemeMode.LIGHT)
+        light = _state_tag_colour(rows, item)
+        apply_theme_mode(qapp, ThemeMode.DARK)
+        dark = _state_tag_colour(rows, item)
+    finally:
+        # leave the application back in the light scheme for the tests that
+        # follow (the _ink helper counts dark pixels)
+        apply_theme_mode(qapp, ThemeMode.LIGHT)
+
+    assert light is not None and dark is not None
+    assert light != dark
+
+
+def test_the_state_filter_stores_the_plain_state_value(qtbot):
+    rows = TaskListing()
+    qtbot.addWidget(rows)
+
+    rows.set_state_filter("open")
+    assert rows._state_filter == "open"
+
+    rows.set_state_filter(None)
+    assert rows._state_filter is None
