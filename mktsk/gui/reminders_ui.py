@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import cast
 
-from PySide6.QtCore import QDate, QDateTime, Qt, QTime, Signal
+from PySide6.QtCore import QDate, QDateTime, QEvent, Qt, QTime, Signal
 from PySide6.QtGui import QBrush, QPalette
 from PySide6.QtWidgets import (
     QDateTimeEdit,
@@ -37,6 +37,7 @@ _DELETE_TEXT = "×"
 _DELETE_TOOLTIP = "Delete"
 _REMINDER_ROLE = Qt.ItemDataRole.UserRole + 1
 _TASK_NAME_ROLE = Qt.ItemDataRole.UserRole + 2
+_DIM_ROLE = Qt.ItemDataRole.UserRole + 3
 
 
 def _next_whole_hour() -> datetime:
@@ -102,6 +103,21 @@ class RemindersList(QTreeWidget):
         self.itemClicked.connect(self._clicked)
         self.refresh()
 
+    def changeEvent(self, event: QEvent) -> None:
+        """Recolours the dimmed rows when the palette changes."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange:
+            self._refresh_dimmed_rows()
+
+    def _refresh_dimmed_rows(self) -> None:
+        """Re-applies the placeholder colour to the rows that use it."""
+        dim = QBrush(self.palette().color(QPalette.ColorRole.PlaceholderText))
+        for index in range(self.topLevelItemCount()):
+            row = self.topLevelItem(index)
+            if row is not None and row.data(_WHEN_COLUMN, _DIM_ROLE):
+                for column in range(self.columnCount()):
+                    row.setForeground(column, dim)
+
     def refresh(self) -> None:
         """Rebuilds the rows from the scheduler, sorted by due."""
         reminders = (
@@ -136,6 +152,7 @@ class RemindersList(QTreeWidget):
         # of a search result does, and no click on it reaches a task
         if self.resolver is not None and self.resolver(reminder.task) is None:
             dim = self.palette().color(QPalette.ColorRole.PlaceholderText)
+            row.setData(_WHEN_COLUMN, _DIM_ROLE, True)
             for column in range(self.columnCount()):
                 row.setForeground(column, QBrush(dim))
 

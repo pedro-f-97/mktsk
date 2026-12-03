@@ -6,10 +6,18 @@ right, and the window icon is centered over the whole bar.
 """
 
 from collections.abc import Callable
+from typing import cast
 
-from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt
-from PySide6.QtGui import QMouseEvent, QPainter, QResizeEvent
+from PySide6.QtCore import QEvent, QObject, QRectF, QSettings, QSize, Qt
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QMouseEvent,
+    QPainter,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
+    QApplication,
     QHBoxLayout,
     QLabel,
     QMenu,
@@ -26,6 +34,12 @@ from .icons import (
     _draw_window_close,
     _FlatIconButton,
 )
+from .theme import (
+    ThemeMode,
+    apply_theme_mode,
+    save_theme_mode,
+    stored_theme_mode,
+)
 
 TITLEBAR_HEIGHT = 32
 
@@ -41,11 +55,19 @@ class TitleBar(QWidget):
     Args:
         window: the top-level window whose icon the bar shows.
         parent: the parent widget of the bar, or None.
+        settings: the GUI settings that hold the theme mode; when it is None,
+            the settings dropdown carries no theme entry.
     """
 
-    def __init__(self, window: QWidget, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        window: QWidget,
+        parent: QWidget | None = None,
+        settings: QSettings | None = None,
+    ) -> None:
         super().__init__(parent)
         self.setFixedHeight(TITLEBAR_HEIGHT)
+        self._settings = settings
 
         layout = QHBoxLayout(self)
         # small left margin, none on the right, no space between the buttons
@@ -63,6 +85,10 @@ class TitleBar(QWidget):
 
         self.settings_menu = QMenu(self.settings_button)
         self.shortcuts_action = self.settings_menu.addAction("Keyboard shortcuts...")
+        self.theme_menu: QMenu | None = None
+        self.theme_actions: dict[ThemeMode, QAction] = {}
+        if settings is not None:
+            self._build_theme_menu(settings)
         self.settings_button.clicked.connect(self._open_settings_menu)
 
         # the stretch pushes the window buttons to the right edge; the icon is
@@ -157,6 +183,32 @@ class TitleBar(QWidget):
             self.settings_button.mapToGlobal(self.settings_button.rect().bottomLeft())
         )
 
+    def _build_theme_menu(self, settings: QSettings) -> None:
+        """Adds the Theme submenu with one checked action per mode."""
+        current = stored_theme_mode(settings)
+        self.theme_menu = self.settings_menu.addMenu("Theme")
+        group = QActionGroup(self.theme_menu)
+        group.setExclusive(True)
+        for mode, label in (
+            (ThemeMode.SYSTEM, "System"),
+            (ThemeMode.LIGHT, "Light"),
+            (ThemeMode.DARK, "Dark"),
+        ):
+            action = QAction(label, group)
+            action.setCheckable(True)
+            action.setChecked(mode is current)
+            action.triggered.connect(
+                lambda _checked=False, chosen=mode: self._select_theme_mode(chosen)
+            )
+            self.theme_menu.addAction(action)
+            self.theme_actions[mode] = action
+
+    def _select_theme_mode(self, mode: ThemeMode) -> None:
+        """Applies and saves a mode, and checks its action."""
+        apply_theme_mode(cast(QApplication, QApplication.instance()), mode)
+        save_theme_mode(cast(QSettings, self._settings), mode)
+        self.theme_actions[mode].setChecked(True)
+
     def _sync_maximize_button(self) -> None:
         """Sets the maximize button's icon and tooltip to match the window."""
         if self._window.isMaximized():
@@ -169,14 +221,12 @@ class TitleBar(QWidget):
     ) -> None:
         """Swaps the maximize button's drawer and redraws it for the palette.
 
-        Updating the drawer and re-running :meth:`_IconButton._apply_icons`
-        keeps palette-change redraw working:
-        :meth:`_IconButton.changeEvent` re-uses the drawer whenever the theme
-        switches.
+        Updating the drawer via :meth:`_IconButton.set_draw` keeps
+        palette-change redraw working: :meth:`_IconButton.changeEvent`
+        re-uses the drawer whenever the theme switches.
         """
         button = self.maximize_button
-        button._draw = draw
-        button._apply_icons()
+        button.set_draw(draw)
         button.setToolTip(tooltip)
         button.setAccessibleName(tooltip)
 

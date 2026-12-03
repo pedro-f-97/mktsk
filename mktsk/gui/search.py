@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QBrush,
@@ -30,6 +30,9 @@ from .tree import _HEADER_BUTTON_MARGIN, _HEADER_ICON_SIZE, _PATH_ROLE
 _TITLE_PLACEHOLDER = "Search tasks"
 _CONTENT_PLACEHOLDER = "Type and press Enter to search content"
 
+_DIM_COLUMN = 3
+_DIM_ROLE = Qt.ItemDataRole.UserRole + 1
+
 
 class _SearchResults(QTreeWidget):
     """The results list, with a message painted when it is empty.
@@ -41,6 +44,20 @@ class _SearchResults(QTreeWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._empty_message = ""
+
+    def changeEvent(self, event: QEvent) -> None:
+        """Recolours the dimmed category cells when the palette changes."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange:
+            self._refresh_dimmed_rows()
+
+    def _refresh_dimmed_rows(self) -> None:
+        """Re-applies the placeholder colour to the rows that use it."""
+        dim = QBrush(self.palette().color(QPalette.ColorRole.PlaceholderText))
+        for index in range(self.topLevelItemCount()):
+            row = self.topLevelItem(index)
+            if row is not None and row.data(_DIM_COLUMN, _DIM_ROLE):
+                row.setForeground(_DIM_COLUMN, dim)
 
     def set_empty_message(self, text: str) -> None:
         """Sets the message shown while the list is empty.
@@ -267,7 +284,8 @@ class SearchPanel(QWidget):
         row = QTreeWidgetItem([date, helpers.readable_title(title), excerpt, category])
         row.setData(0, _PATH_ROLE, str(path))
         dim = self.search_results.palette().color(QPalette.ColorRole.PlaceholderText)
-        row.setForeground(3, QBrush(dim))
+        row.setData(_DIM_COLUMN, _DIM_ROLE, True)
+        row.setForeground(_DIM_COLUMN, QBrush(dim))
         row.setTextAlignment(3, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         for column in range(4):
             row.setToolTip(column, str(path))
