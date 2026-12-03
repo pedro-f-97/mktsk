@@ -443,6 +443,15 @@
   words it, so the path is never hidden behind a duplicated prefix
 - Keep the window open and clear the title field after creating
 
+## Theme
+
+- `mktsk/gui/theme.py` holds the theme setting: `ThemeMode` with the stable values `system`, `light` and `dark`, `parse_theme_mode`, which reads any missing or invalid value as `system`, and `apply_theme_mode`
+- The mode only picks the Qt colour scheme: `apply_theme_mode` calls `QApplication.styleHints().setColorScheme` with `Qt.ColorScheme.Unknown` for `system`, `Light` for `light` and `Dark` for `dark`. There is no custom `QPalette`, no stylesheet and no colour written down, so `system` keeps today's OS-following look
+- The mode is stored with the other GUI settings in `QSettings`, under `theme/mode`. The default is `system`, so an empty settings file keeps the previous behaviour
+- The window reads the stored mode and applies it once in its constructor, before it is shown
+- Picking `System`, `Light` or `Dark` in the settings dropdown applies the mode at once, saves it and checks that action
+- Everything painted from the palette follows the new scheme without a restart, including the task list delegates, the directory tree and the drawn icons, which rebuild from the new palette through their `PaletteChange` handling and keep the icon size each button was given
+
 ## System tray, close-to-tray and single instance
 
 - When the platform offers a system tray, the window icon is also shown in the
@@ -467,7 +476,7 @@
 - The window has no native frame: `MainWindow` sets `FramelessWindowHint` on Windows and Linux alike, with no macOS support and no per-platform branch
 - The central widget is a container whose `QVBoxLayout` holds the title bar above the splitter: `TitleBar` (`mktsk/gui/titlebar.py`) first, then the `QSplitter` of the two panes, with no margins or spacing between them
 - `TitleBar` has a fixed height, the `TITLEBAR_HEIGHT` constant (32 pixels), not the platform title-bar height
-- A settings button with a three-bar icon sits at the far left of the bar. It is styled like the window buttons (flat `_FlatIconButton`, full bar height, palette-coloured hover fill) and opens a dropdown menu. The menu initially holds exactly `Keyboard shortcuts...`, which opens the existing `ShortcutsDialog` with the window's `ShortcutRegistry`; changes are applied only on confirmation.
+- A settings button with a three-bar icon sits at the far left of the bar. It is styled like the window buttons (flat `_FlatIconButton`, full bar height, palette-coloured hover fill) and opens a dropdown menu. The menu holds `Keyboard shortcuts...`, which opens the existing `ShortcutsDialog` with the window's `ShortcutRegistry`; changes are applied only on confirmation. It also holds a `Theme` submenu with `System`, `Light` and `Dark`, the current mode checked.
 - The window icon, a 16×16 pixmap of the app icon, is centered over the full width of the bar, vertically centered in it. It is placed by the bar's `resizeEvent` rather than by the layout, because equal stretches on either side would center it in the room left between the settings button and the window buttons, which is not the middle of the window when the two ends differ in width; the window title is not shown in the bar.
 - An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close. The buttons span the full bar height and are flush with the window's top and right edges, so the extreme top-right corner of the monitor (window maximized) is still over a button.
 - The buttons are flat: on hover and while pressed the fill covers the whole button, with no rounding, no inset and no gap between neighbours.

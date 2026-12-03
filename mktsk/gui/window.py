@@ -89,6 +89,7 @@ from .taskrow import (
     _relative_age,
     _state_column_min_width,
 )
+from .theme import apply_theme_mode, stored_theme_mode
 from .titlebar import TITLEBAR_HEIGHT, TitleBar
 from .tray import TrayController
 from .tree import (
@@ -227,6 +228,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.settings = settings or QSettings("mktsk", "mktsk")
         self.shortcuts = ShortcutRegistry(self.settings)
+        # the stored mode is applied before the window is built, so every
+        # palette-derived colour is drawn from the scheme the user picked
+        apply_theme_mode(
+            cast(QApplication, QApplication.instance()),
+            stored_theme_mode(self.settings),
+        )
         self._sorts: dict[str, tuple[int, bool]] = {}
         # the width the left pane had before the toggle bar collapsed it, and
         # the split the splitter opened with, to fall back on when a collapse
@@ -519,7 +526,7 @@ class MainWindow(QMainWindow):
         container_layout = QVBoxLayout(container)
         container_layout.setContentsMargins(0, 0, 0, 0)
         container_layout.setSpacing(0)
-        self.title_bar = TitleBar(self)
+        self.title_bar = TitleBar(self, settings=self.settings)
         self.title_bar.shortcuts_action.triggered.connect(
             self._open_shortcuts_dialog
         )
