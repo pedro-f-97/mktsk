@@ -1,25 +1,18 @@
 """The lines a selected row paints along its top and bottom edges."""
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
-from PySide6.QtWidgets import (
-    QProxyStyle,
-    QStyle,
-    QStyleFactory,
-    QStyleOptionViewItem,
-)
+from PySide6.QtWidgets import QProxyStyle, QStyle, QStyleFactory
 
 from mktsk.gui import selection
 from mktsk.gui.selection import (
     _SELECTION_TINT_WEIGHT,
     _blend,
     _colour_group,
-    _contrast_ratio,
-    _relative_luminance,
 )
-from mktsk.gui.taskrow import _COUNT_ROLE, _ENTRY_ROLE, _SEPARATOR_WEIGHT, _ZEBRA_WEIGHT
+from mktsk.gui.taskrow import _COUNT_ROLE, _row_background
 from tests.gui_helpers import (
-    click_heading,
     find_task,
     render_row,
     row_background,
@@ -209,52 +202,7 @@ def test_the_indicator_of_a_selected_row_keeps_its_colour_and_its_width(
     assert image.pixelColor(thickness, image.height() // 2) == tint
 
 
-# Zebra stripes on task rows and the fill of a category separator.
-
-
-_MINIMUM_CONTRAST = 4.5
-_SUBTLE = 1.15
-
-
-def _colours(view, state):
-    """The base and the text colour of the palette group a state implies."""
-    group = _colour_group(state)
-    palette = view.viewport().palette()
-    return (
-        palette.color(group, QPalette.ColorRole.Base),
-        palette.color(group, QPalette.ColorRole.Text),
-    )
-
-
-def _striped(view, item):
-    """Whether a rendered task row is drawn on the stripe colour."""
-    base, text = _colours(view, _UNSELECTED)
-    image = render_row(view, item, _UNSELECTED)
-    background = row_background(image)
-    assert background in (base, _blend(base, text, _ZEBRA_WEIGHT))
-    return background == _blend(base, text, _ZEBRA_WEIGHT)
-
-
-def _task_items(listing):
-    return [
-        listing.item(index)
-        for index in range(listing.count())
-        if listing.item(index).data(_ENTRY_ROLE) is not None
-    ]
-
-
-def _glyph(image, background):
-    """The pixel of a row that stands furthest from its background."""
-    furthest = background
-    best = 0.0
-    for y in range(image.height()):
-        for x in range(image.width()):
-            colour = image.pixelColor(x, y)
-            ratio = _contrast_ratio(colour, background)
-            if ratio > best:
-                best = ratio
-                furthest = colour
-    return furthest
+# The background and title of a category row.
 
 
 def test_blend_returns_the_endpoints_and_the_midpoint():
@@ -276,68 +224,19 @@ def test_blend_never_leaves_the_colour_range():
             assert 0 <= channel <= 255
 
 
-def test_a_light_stripe_is_subtle_and_the_separator_is_darker():
-    base = QColor("#ffffff")
-    text = QColor("#000000")
-    stripe = _blend(base, text, _ZEBRA_WEIGHT)
-    separator = _blend(base, text, _SEPARATOR_WEIGHT)
-
-    assert stripe != base
-    assert _contrast_ratio(stripe, base) < _SUBTLE
-    assert _relative_luminance(separator) < _relative_luminance(stripe)
-    assert _contrast_ratio(text, separator) >= _MINIMUM_CONTRAST
-
-
-def test_a_dark_stripe_is_lighter_and_keeps_the_text_readable():
-    base = QColor("#1e1e1e")
-    text = QColor("#e0e0e0")
-    stripe = _blend(base, text, _ZEBRA_WEIGHT)
-    separator = _blend(base, text, _SEPARATOR_WEIGHT)
-
-    assert _relative_luminance(stripe) > _relative_luminance(base)
-    assert _contrast_ratio(text, stripe) >= _MINIMUM_CONTRAST
-    assert _contrast_ratio(text, separator) >= _MINIMUM_CONTRAST
-
-
-def test_the_stripe_is_derived_from_the_palette(window, tmp_path, make_task):
-    make_task(tmp_path, "260918", "Foo")
-    make_task(tmp_path, "260919", "Bar")
+def test_even_and_odd_task_rows_paint_no_background(window, tmp_path, make_task):
+    make_task(tmp_path / "Veritas", "260918", "Foo")
+    make_task(tmp_path / "Veritas", "260919", "Bar")
     window.navigate_to(tmp_path)
-    listing = task_listing(window, tmp_path.name)
-    palette = QPalette(listing.viewport().palette())
-    palette.setColor(QPalette.ColorRole.Base, QColor("#1e1e1e"))
-    palette.setColor(QPalette.ColorRole.Text, QColor("#e0e0e0"))
-    item = listing.item(1)
+    listing = task_listing(window, "Veritas")
 
-    image = render_row(listing, item, _UNSELECTED, palette)
-    group = _colour_group(_UNSELECTED)
-    base = palette.color(group, QPalette.ColorRole.Base)
-    text = palette.color(group, QPalette.ColorRole.Text)
-    stripe = _blend(base, text, _ZEBRA_WEIGHT)
+    brushes = [
+        _row_background(listing.indexFromItem(listing.item(index)))
+        for index in range(listing.count())
+    ]
 
-    assert row_background(image) == stripe
-    assert _relative_luminance(stripe) > _relative_luminance(base)
-    assert _contrast_ratio(text, stripe) >= _MINIMUM_CONTRAST
-
-
-def test_stripes_alternate_restart_and_survive_sort_and_refresh(
-    window, tmp_path, make_task
-):
-    make_task(tmp_path, "260918", "Foo")
-    make_task(tmp_path, "260919", "Bar")
-    make_task(tmp_path / "Veritas", "260920", "Baz")
-    make_task(tmp_path / "Veritas", "260921", "Qux")
-    window.navigate_to(tmp_path)
-    listing = task_listing(window)
-
-    expected = [False, True, False, True]
-    assert [_striped(listing, item) for item in _task_items(listing)] == expected
-
-    click_heading(window, 1)
-    assert [_striped(listing, item) for item in _task_items(listing)] == expected
-
-    window.refresh()
-    assert [_striped(listing, item) for item in _task_items(listing)] == expected
+    assert len(brushes) == 2
+    assert all(brush.style() == Qt.BrushStyle.NoBrush for brush in brushes)
 
 
 class _NoSelectionStyle(QProxyStyle):
@@ -369,7 +268,7 @@ def no_selection_style(qapp):
         qapp.setStyle(style)
 
 
-def test_a_selected_row_is_tinted_and_a_striped_row_does_not_become_one(
+def test_a_selected_row_is_tinted(
     no_selection_style, window, tmp_path, make_task
 ):
     make_task(tmp_path, "260918", "Foo")
@@ -377,8 +276,7 @@ def test_a_selected_row_is_tinted_and_a_striped_row_does_not_become_one(
     window.navigate_to(tmp_path)
     listing = task_listing(window, tmp_path.name)
     item = listing.item(1)
-    base, text = _colours(listing, _UNSELECTED)
-    stripe = _blend(base, text, _ZEBRA_WEIGHT)
+    base = listing.viewport().palette().color(QPalette.ColorRole.Base)
     group = _colour_group(_SELECTED)
     palette = listing.viewport().palette()
     tint = _blend(
@@ -387,35 +285,31 @@ def test_a_selected_row_is_tinted_and_a_striped_row_does_not_become_one(
         _SELECTION_TINT_WEIGHT,
     )
 
-    assert row_background(render_row(listing, item, _UNSELECTED)) == stripe
-    # a selected row carries the selection of the delegate rather than a
-    # stripe, and the style paints no selection of its own to cover that
+    # a selected row carries the selection of the delegate, and the style
+    # paints no selection of its own to cover that
     assert row_background(render_row(listing, item, _SELECTED)) == tint
     assert tint != base
 
 
-def test_the_separator_keeps_the_task_text_and_fills_the_whole_row(
+def test_the_group_row_keeps_the_task_text_and_paints_no_band(
     window, tmp_path, make_task
 ):
-    make_task(tmp_path, "260918", "Foo")
+    make_task(tmp_path / "Veritas", "260918", "Foo")
     window.navigate_to(tmp_path)
     listing = task_listing(window)
     heading = listing.item(0)
-    task = listing.item(1)
-    base, text = _colours(listing, _UNSELECTED)
-    separator = _blend(base, text, _SEPARATOR_WEIGHT)
+    base = listing.viewport().palette().color(QPalette.ColorRole.Base)
 
     image = render_row(listing, heading, QStyle.StateFlag.State_None)
-    middle = image.height() // 2
-    assert image.pixelColor(0, middle) == separator
-    assert image.pixelColor(image.width() - 1, middle) == separator
+    # the row behind the title is the plain palette base
+    assert row_background(image) == base
+    assert (
+        _row_background(listing.indexFromItem(heading)).style()
+        == Qt.BrushStyle.NoBrush
+    )
 
-    task_image = render_row(listing, task, _UNSELECTED)
-    assert _glyph(image, separator) == _glyph(task_image, row_background(task_image))
-
-    option = QStyleOptionViewItem()
-    listing.delegate.initStyleOption(option, listing.indexFromItem(heading))
-    assert option.font.bold()
+    # the stored title is left exactly as written
+    assert heading.text() == "Veritas"
 
 
 def test_the_separator_text_is_the_task_text_not_the_disabled_grey(

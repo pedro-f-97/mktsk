@@ -13,6 +13,7 @@ from PySide6.QtCore import (
     Qt,
 )
 from PySide6.QtGui import (
+    QBrush,
     QColor,
     QFont,
     QFontMetrics,
@@ -26,8 +27,11 @@ from PySide6.QtWidgets import (
     QApplication,
     QHeaderView,
     QListWidgetItem,
+    QProxyStyle,
     QStyle,
     QStyledItemDelegate,
+    QStyleFactory,
+    QStyleOption,
     QStyleOptionViewItem,
     QWidget,
 )
@@ -68,10 +72,6 @@ _COLUMN_PADDING = 6
 # is wider than the drawn icon because of QToolButton padding.
 _STATE_FILTER_BUTTON_SPACE = _ICON_SIZE + _COLUMN_PADDING
 
-# how far a stripe and a category heading blend from Base towards Text
-_ZEBRA_WEIGHT = 0.03
-_SEPARATOR_WEIGHT = 0.08
-
 # how far the heading of a drop target blends from Base towards Highlight
 _DROP_TINT_WEIGHT = 0.35
 
@@ -81,8 +81,45 @@ _DATE_TEXT_LEFT_PADDING = _SELECTION_INDICATOR_GAP  # at least _INDICATOR_WIDTH 
 _MARKER_RADIUS = 4.0
 _MARKER_INSET = 12
 
+# the height of the hairline under a column header
+_HEADER_LINE_HEIGHT = 1
+
 _CELL_ALIGNMENT = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 _COUNT_ALIGNMENT = int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+
+
+def _row_background(
+    index: QModelIndex | QPersistentModelIndex,
+) -> QBrush:
+    """Returns the brush a task row paints behind the style.
+
+    Rows carry no background of their own: the palette shows through, and hover
+    and selection stay on top. No row is striped.
+
+    Args:
+        index: the row being painted.
+
+    Returns:
+        A `NoBrush`, so the fill leaves the style's background in place.
+    """
+    return QBrush(Qt.BrushStyle.NoBrush)
+
+
+def _header_hairline(rect: QRect) -> QRect:
+    """Returns the hairline a header section paints under itself.
+
+    Args:
+        rect: the section rectangle.
+
+    Returns:
+        The bottom row of the section, one pixel high.
+    """
+    return QRect(rect.left(), rect.bottom() + 1 - _HEADER_LINE_HEIGHT, rect.width(), _HEADER_LINE_HEIGHT)
+
+
+def _hairline_colour() -> QColor:
+    """Returns the hairline colour, read live from the theme."""
+    return current_tokens().color("hairline")
 
 
 class _Columns(NamedTuple):
@@ -239,6 +276,30 @@ def _order_key(item: QListWidgetItem, column: int) -> datetime.date | str | int:
     return entry.last_activity
 
 
+class _FlatHeaderStyle(QProxyStyle):
+    """Paints a header with no vertical separators and no border.
+
+    Each section keeps its native label, alignment and sort indicator and
+    paints only a one-pixel hairline under itself.
+    """
+
+    def drawControl(
+        self,
+        element: QStyle.ControlElement,
+        option: QStyleOption,
+        painter: QPainter,
+        widget: QWidget | None = None,
+    ) -> None:
+        if element in (
+            QStyle.ControlElement.CE_HeaderSection,
+            QStyle.ControlElement.CE_HeaderEmptyArea,
+        ):
+            painter.fillRect(_header_hairline(option.rect), _hairline_colour())
+            return
+
+        super().drawControl(element, option, painter, widget)
+
+
 class _ColumnHeader(QHeaderView):
     """The column headings, and the single source of column geometry.
 
@@ -248,6 +309,9 @@ class _ColumnHeader(QHeaderView):
 
     def __init__(self, height: int, parent: QWidget | None = None) -> None:
         super().__init__(Qt.Orientation.Horizontal, parent)
+        self.setStyle(
+            _FlatHeaderStyle(QStyleFactory.create(QApplication.style().objectName()))
+        )
         self.setFixedHeight(height)
         model = QStandardItemModel(0, 6, self)
         for i, text in enumerate(_HEADINGS):
@@ -396,6 +460,10 @@ class _TaskDelegate(QStyledItemDelegate):
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
         count = index.data(_COUNT_ROLE)
+        # no row carries a background of its own: the fill is a no-op, so the
+        # palette shows through under every row
+        painter.fillRect(option.rect, _row_background(index))
+
         if count is None:
             # a separator is never selected and carries no bar, so it is painted
             # as an enabled row: both the fill and the text then come from the
@@ -420,19 +488,11 @@ class _TaskDelegate(QStyledItemDelegate):
                         _DROP_TINT_WEIGHT,
                     ),
                 )
-            else:
-                painter.fillRect(
-                    option.rect,
-                    _blend(
-                        option.palette.color(group, QPalette.ColorRole.Base),
-                        option.palette.color(group, QPalette.ColorRole.Text),
-                        _SEPARATOR_WEIGHT,
-                    ),
-                )
             super().paint(painter, separator_option, index)
-            if self.destination is not None and (
+            has_dot = self.destination is not None and (
                 index.data(_CATEGORY_ROLE) == self.destination
-            ):
+            )
+            if has_dot:
                 # the destination marker, in the colour of the header icons
                 painter.save()
                 painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -448,26 +508,6 @@ class _TaskDelegate(QStyledItemDelegate):
                 )
                 painter.restore()
             return
-
-        # zebra stripes restart under every heading: the parity is counted back
-        # to the heading on each paint, so sorting never leaves a stale stripe.
-        # A selected row is covered by the selection tint instead
-        if not (option.state & QStyle.StateFlag.State_Selected):
-            above = 0
-            for row in range(index.row() - 1, -1, -1):
-                if index.model().index(row, 0).data(_COUNT_ROLE) is None:
-                    break
-                above += 1
-            if above % 2 == 1:
-                group = _colour_group(option.state)
-                painter.fillRect(
-                    option.rect,
-                    _blend(
-                        option.palette.color(group, QPalette.ColorRole.Base),
-                        option.palette.color(group, QPalette.ColorRole.Text),
-                        _ZEBRA_WEIGHT,
-                    ),
-                )
 
         selected = index.row() == self.inset_row
         cells = self.content_band(option.rect) if selected else option.rect

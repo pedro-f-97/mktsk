@@ -26,6 +26,8 @@ from mktsk.gui.taskrow import (
     _STATE_ROLE,
     _column_widths,
     _date_cell,
+    _FlatHeaderStyle,
+    _header_hairline,
     _heading_width,
     _relative_age,
 )
@@ -77,6 +79,15 @@ def test_the_interventions_heading_is_centred(qtbot):
     )
 
     assert alignment == Qt.AlignmentFlag.AlignCenter
+
+
+def test_the_header_paints_no_separators(qtbot):
+    panel = _panel(qtbot)
+    header = panel.header
+
+    assert isinstance(header.style(), _FlatHeaderStyle)
+    # a section paints only a one-pixel hairline along its bottom edge
+    assert _header_hairline(QRect(10, 20, 80, 18)) == QRect(10, 37, 80, 1)
 
 
 def test_the_header_names_the_columns_in_order(qtbot):
