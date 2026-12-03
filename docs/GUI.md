@@ -445,12 +445,23 @@
 
 ## Theme
 
-- `mktsk/gui/theme.py` holds the theme setting: `ThemeMode` with the stable values `system`, `light` and `dark`, `parse_theme_mode`, which reads any missing or invalid value as `system`, and `apply_theme_mode`
-- The mode only picks the Qt colour scheme: `apply_theme_mode` calls `QApplication.styleHints().setColorScheme` with `Qt.ColorScheme.Unknown` for `system`, `Light` for `light` and `Dark` for `dark`. There is no custom `QPalette`, no stylesheet and no colour written down, so `system` keeps today's OS-following look
-- The mode is stored with the other GUI settings in `QSettings`, under `theme/mode`. The default is `system`, so an empty settings file keeps the previous behaviour
+- `mktsk/gui/theme.py` holds the theme setting and both app palettes: `ThemeMode` with the stable values `system`, `light` and `dark`, `parse_theme_mode`, which reads any missing or invalid value as `system`, `Scheme` with `LIGHT` and `DARK`, and `apply_theme_mode`
+- `Tokens` is a frozen dataclass holding `bg`, `panel`, `selection`, `hairline`, `text`, `text_secondary`, `text_muted`, `accent` and the four state colours, each a hex string; `Tokens.color` returns its `QColor`
+- `_TOKENS` is the single colour table at the top of `theme.py`, one row for the light mint palette and one for the dark moss one, which is provisional until judged on screen. Editing a colour is editing that table, never a widget
+- `state_in_progress` is the accent and `state_closed` is the muted text in both schemes
+- `tokens_for(scheme)` reads a row and `current_tokens()` returns the tokens of the scheme applied last, light before anything is applied
+- `build_palette(tokens)` maps `Window` and `Base` to `bg`; `AlternateBase`, `Button` and `ToolTipBase` to `panel`; `WindowText`, `Text`, `ButtonText`, `BrightText` and `ToolTipText` to `text`; `PlaceholderText` to `text_muted`; `Highlight` to `selection`; `HighlightedText` to `text`; and `Link`, `LinkVisited` and `Accent` to `accent`. `Light`, `Dark` and `Shadow` come from `bg` as `lighter(110)`, `darker(120)` and black
+- `Mid` and `Midlight` are the hover and pressed fills of the drawn buttons in `icons.py`; `Midlight` maps to `selection` and `Mid` to `hairline`, so hover stays the softer of the two in both schemes
+- The disabled group takes `text_muted` for `WindowText`, `Text`, `ButtonText` and `HighlightedText`, and `selection` for `Highlight`, so the drawn icons still have a meaningful enabled and disabled colour
+- `resolve_scheme(mode, os_scheme)` is pure: `light` and `dark` give their own scheme, `system` gives the OS scheme, and an unknown OS scheme falls back to the lightness of the default palette's `Window` colour
+- `apply_theme_mode` first calls `setColorScheme` so native chrome follows, then resolves the scheme from `styleHints().colorScheme()` in system mode, then installs the tokens and `build_palette` with `app.setPalette`
+- Qt 6.12 keeps a custom palette after `setColorScheme` and a custom palette decouples the app from the OS scheme, so system mode also connects `styleHints().colorSchemeChanged` once; its handler re-resolves and re-installs the palette only while the stored mode is `system`, and `light` and `dark` ignore the OS
+- Some platforms report no scheme but still hand the app a palette of their own. System mode keeps that palette as the OS look, recognisable because it is neither an app palette nor the style's standard palette; otherwise it installs the resolved app palette
+- No colour literal lives outside `theme.py`; the fixed red of the close button hover is the one exception and stays in `icons.py`
+- The mode is stored with the other GUI settings in `QSettings`, under `theme/mode`. The default is `system`, so an empty settings file keeps the OS-following look
 - The window reads the stored mode and applies it once in its constructor, before it is shown
 - Picking `System`, `Light` or `Dark` in the settings dropdown applies the mode at once, saves it and checks that action
-- Everything painted from the palette follows the new scheme without a restart, including the task list delegates, the directory tree and the drawn icons, which rebuild from the new palette through their `PaletteChange` handling and keep the icon size each button was given
+- Everything painted from the palette follows the new scheme without a restart, including the task list delegates, the directory tree and the drawn icons, which rebuild from the new palette through their `PaletteChange` handling and keep the icon size each button was given. The dimmed category cells of the search results and the dimmed reminder rows re-apply their `PlaceholderText` brush on the same event, without rebuilding either list
 
 ## System tray, close-to-tray and single instance
 

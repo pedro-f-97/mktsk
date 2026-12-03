@@ -1,5 +1,6 @@
 """The theme mode setting: system, light and dark."""
 
+import dataclasses
 from collections.abc import Callable
 from typing import cast
 
@@ -18,11 +19,17 @@ from mktsk.gui.icons import (
 )
 from mktsk.gui.theme import (
     THEME_MODE_KEY,
+    Scheme,
     ThemeMode,
+    _on_color_scheme_changed,
     apply_theme_mode,
+    build_palette,
+    current_tokens,
     parse_theme_mode,
+    resolve_scheme,
     save_theme_mode,
     stored_theme_mode,
+    tokens_for,
 )
 from tests.gui_helpers import action_bar
 
@@ -307,3 +314,276 @@ def test_triggering_a_mode_applies_saves_and_checks_it(qtbot, tmp_path, monkeypa
     assert actions["Dark"].isChecked()
     assert not actions["System"].isChecked()
     assert not actions["Light"].isChecked()
+
+
+def _relative_luminance(color: QColor) -> float:
+    """The WCAG relative luminance of a colour."""
+
+    def channel(value: int) -> float:
+        value = value / 255
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+    return (
+        0.2126 * channel(color.red())
+        + 0.7152 * channel(color.green())
+        + 0.0722 * channel(color.blue())
+    )
+
+
+def _contrast(foreground: QColor, background: QColor) -> float:
+    """The WCAG contrast ratio between two colours."""
+    first = _relative_luminance(foreground)
+    second = _relative_luminance(background)
+    lighter, darker = max(first, second), min(first, second)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+@pytest.mark.parametrize("scheme", list(Scheme))
+def test_every_token_is_a_valid_colour(scheme):
+    tokens = tokens_for(scheme)
+
+    for field in dataclasses.fields(tokens):
+        value = getattr(tokens, field.name)
+        assert isinstance(value, str)
+        assert QColor(value).isValid()
+    assert tokens.color("bg") == QColor(tokens.bg)
+
+
+@pytest.mark.parametrize("scheme", list(Scheme))
+def test_the_state_aliases_follow_the_accent_and_muted_text(scheme):
+    tokens = tokens_for(scheme)
+
+    assert tokens.state_in_progress == tokens.accent
+    assert tokens.state_closed == tokens.text_muted
+
+
+@pytest.mark.parametrize("scheme", list(Scheme))
+@pytest.mark.parametrize("foreground", ["text", "text_secondary", "accent"])
+@pytest.mark.parametrize("background", ["bg", "panel", "selection"])
+def test_strong_text_has_contrast_on_every_surface(scheme, foreground, background):
+    tokens = tokens_for(scheme)
+
+    ratio = _contrast(
+        QColor(getattr(tokens, foreground)), QColor(getattr(tokens, background))
+    )
+
+    assert ratio >= 4.5
+
+
+@pytest.mark.parametrize("scheme", list(Scheme))
+@pytest.mark.parametrize("background", ["bg", "panel"])
+def test_muted_text_has_contrast_on_the_surfaces(scheme, background):
+    tokens = tokens_for(scheme)
+
+    ratio = _contrast(QColor(tokens.text_muted), QColor(getattr(tokens, background)))
+
+    assert ratio >= 4.5
+
+
+@pytest.mark.parametrize("scheme", list(Scheme))
+@pytest.mark.parametrize("state", ["state_open", "state_waiting"])
+def test_state_colours_have_contrast_on_the_background(scheme, state):
+    tokens = tokens_for(scheme)
+
+    ratio = _contrast(QColor(getattr(tokens, state)), QColor(tokens.bg))
+
+    assert ratio >= 4.5
+
+
+@pytest.mark.parametrize("scheme", list(Scheme))
+def test_build_palette_maps_every_role_from_the_tokens(scheme):
+    tokens = tokens_for(scheme)
+    palette = build_palette(tokens)
+    expected = {
+        QPalette.ColorRole.Window: tokens.bg,
+        QPalette.ColorRole.Base: tokens.bg,
+        QPalette.ColorRole.AlternateBase: tokens.panel,
+        QPalette.ColorRole.Button: tokens.panel,
+        QPalette.ColorRole.ToolTipBase: tokens.panel,
+        QPalette.ColorRole.WindowText: tokens.text,
+        QPalette.ColorRole.Text: tokens.text,
+        QPalette.ColorRole.ButtonText: tokens.text,
+        QPalette.ColorRole.BrightText: tokens.text,
+        QPalette.ColorRole.ToolTipText: tokens.text,
+        QPalette.ColorRole.PlaceholderText: tokens.text_muted,
+        QPalette.ColorRole.Highlight: tokens.selection,
+        QPalette.ColorRole.HighlightedText: tokens.text,
+        QPalette.ColorRole.Link: tokens.accent,
+        QPalette.ColorRole.LinkVisited: tokens.accent,
+        QPalette.ColorRole.Mid: tokens.hairline,
+        QPalette.ColorRole.Midlight: tokens.selection,
+        QPalette.ColorRole.Accent: tokens.accent,
+    }
+
+    for role, value in expected.items():
+        assert palette.color(role) == QColor(value)
+    bg = QColor(tokens.bg)
+    assert palette.color(QPalette.ColorRole.Light) == bg.lighter(110)
+    assert palette.color(QPalette.ColorRole.Dark) == bg.darker(120)
+    assert palette.color(QPalette.ColorRole.Shadow) == QColor(Qt.GlobalColor.black)
+
+
+@pytest.mark.parametrize("scheme", list(Scheme))
+def test_build_palette_mutes_the_disabled_group(scheme):
+    tokens = tokens_for(scheme)
+    palette = build_palette(tokens)
+    disabled = QPalette.ColorGroup.Disabled
+
+    for role in (
+        QPalette.ColorRole.WindowText,
+        QPalette.ColorRole.Text,
+        QPalette.ColorRole.ButtonText,
+        QPalette.ColorRole.HighlightedText,
+    ):
+        assert palette.color(disabled, role) == QColor(tokens.text_muted)
+    assert palette.color(disabled, QPalette.ColorRole.Highlight) == QColor(
+        tokens.selection
+    )
+    assert palette.color(disabled, QPalette.ColorRole.Base) == QColor(tokens.bg)
+
+
+@pytest.mark.parametrize(
+    "os_scheme",
+    [Qt.ColorScheme.Light, Qt.ColorScheme.Dark, Qt.ColorScheme.Unknown, None],
+)
+def test_system_mode_follows_the_os_scheme(os_scheme):
+    expected = {
+        Qt.ColorScheme.Light: Scheme.LIGHT,
+        Qt.ColorScheme.Dark: Scheme.DARK,
+    }.get(os_scheme)
+    if expected is None:
+        window = QPalette().color(QPalette.ColorRole.Window)
+        expected = Scheme.LIGHT if window.lightness() >= 128 else Scheme.DARK
+
+    assert resolve_scheme(ThemeMode.SYSTEM, os_scheme) is expected
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [(ThemeMode.LIGHT, Scheme.LIGHT), (ThemeMode.DARK, Scheme.DARK)],
+)
+@pytest.mark.parametrize(
+    "os_scheme",
+    [Qt.ColorScheme.Light, Qt.ColorScheme.Dark, Qt.ColorScheme.Unknown, None],
+)
+def test_an_explicit_mode_ignores_the_os_scheme(mode, expected, os_scheme):
+    assert resolve_scheme(mode, os_scheme) is expected
+
+
+@pytest.mark.parametrize(
+    ("mode", "scheme"),
+    [(ThemeMode.LIGHT, Scheme.LIGHT), (ThemeMode.DARK, Scheme.DARK)],
+)
+def test_apply_theme_mode_installs_the_scheme_palette(qapp, mode, scheme):
+    original = QPalette(qapp.palette())
+    try:
+        apply_theme_mode(qapp, mode)
+
+        tokens = tokens_for(scheme)
+        assert qapp.palette().color(QPalette.ColorRole.Window) == QColor(tokens.bg)
+        assert qapp.palette().color(QPalette.ColorRole.Text) == QColor(tokens.text)
+        assert current_tokens() == tokens
+    finally:
+        qapp.setPalette(original)
+
+
+def test_the_scheme_handler_reapplies_only_in_system_mode(qapp):
+    original = QPalette(qapp.palette())
+    try:
+        apply_theme_mode(qapp, ThemeMode.SYSTEM)
+        _on_color_scheme_changed(Qt.ColorScheme.Dark)
+        assert current_tokens() == tokens_for(Scheme.DARK)
+        assert qapp.palette().color(QPalette.ColorRole.Window) == QColor(
+            tokens_for(Scheme.DARK).bg
+        )
+
+        apply_theme_mode(qapp, ThemeMode.LIGHT)
+        _on_color_scheme_changed(Qt.ColorScheme.Dark)
+        assert current_tokens() == tokens_for(Scheme.LIGHT)
+        assert qapp.palette().color(QPalette.ColorRole.Window) == QColor(
+            tokens_for(Scheme.LIGHT).bg
+        )
+
+        apply_theme_mode(qapp, ThemeMode.DARK)
+        _on_color_scheme_changed(Qt.ColorScheme.Light)
+        assert current_tokens() == tokens_for(Scheme.DARK)
+        assert qapp.palette().color(QPalette.ColorRole.Window) == QColor(
+            tokens_for(Scheme.DARK).bg
+        )
+    finally:
+        qapp.setPalette(original)
+
+
+def test_system_mode_keeps_a_platform_palette_when_the_scheme_is_unknown(
+    qapp, monkeypatch
+):
+    original = QPalette(qapp.palette())
+    try:
+        external = QPalette()
+        external.setColor(QPalette.ColorRole.Window, QColor("#202020"))
+        external.setColor(QPalette.ColorRole.Text, QColor("#ffffff"))
+        qapp.setPalette(external)
+        monkeypatch.setattr("mktsk.gui.theme._os_color_scheme", lambda app: None)
+
+        apply_theme_mode(qapp, ThemeMode.SYSTEM)
+
+        assert qapp.palette().color(QPalette.ColorRole.Window) == QColor("#202020")
+        assert qapp.palette().color(QPalette.ColorRole.Text) == QColor("#ffffff")
+    finally:
+        qapp.setPalette(original)
+
+
+class _Signal:
+    def __init__(self) -> None:
+        self.slots: list[Callable] = []
+
+    def connect(self, slot: Callable) -> None:
+        self.slots.append(slot)
+
+
+class _HintsWithSignal(_Hints):
+    def __init__(self) -> None:
+        super().__init__()
+        self.colorSchemeChanged = _Signal()
+
+    def colorScheme(self) -> Qt.ColorScheme:
+        return Qt.ColorScheme.Light
+
+
+class _PaletteApp(_App):
+    def __init__(self) -> None:
+        super().__init__()
+        self.hints = _HintsWithSignal()
+        self.installed: QPalette | None = None
+
+    def setPalette(self, palette: QPalette) -> None:
+        self.installed = palette
+
+
+def test_applying_the_mode_twice_connects_the_scheme_signal_once():
+    app = _PaletteApp()
+
+    apply_theme_mode(cast(QApplication, app), ThemeMode.SYSTEM)
+    apply_theme_mode(cast(QApplication, app), ThemeMode.SYSTEM)
+
+    assert len(app.hints.colorSchemeChanged.slots) == 1
+
+
+class _NoInstance:
+    @staticmethod
+    def instance() -> None:
+        return None
+
+
+def test_the_scheme_handler_does_nothing_without_an_application(qapp, monkeypatch):
+    original = QPalette(qapp.palette())
+    try:
+        apply_theme_mode(qapp, ThemeMode.SYSTEM)
+        before = QPalette(qapp.palette())
+        monkeypatch.setattr("mktsk.gui.theme.QApplication", _NoInstance)
+
+        _on_color_scheme_changed(Qt.ColorScheme.Dark)
+
+        assert qapp.palette() == before
+    finally:
+        qapp.setPalette(original)
