@@ -16,6 +16,7 @@ One responsibility per module:
 
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from mktsk.gui.theme import load_fonts
 from mktsk.reminders import reminders_path
 
 from .first_run import ensure_base_folder
@@ -30,6 +31,9 @@ __all__ = ["MainWindow", "main"]
 def main() -> int:
     """Runs the desktop interface."""
     app = QApplication([])
+    # the bundled font must be registered before any widget is built, so the
+    # metadata columns and the state tag can paint in it from the first frame
+    load_fonts()
     base_folder = ensure_base_folder()
 
     if base_folder is None:

@@ -9,13 +9,22 @@ mode follows the operating system while it is active.
 import enum
 import weakref
 from dataclasses import dataclass
+from pathlib import Path
 from typing import cast
 
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QColor, QPalette, QStyleHints
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette, QStyleHints
 from PySide6.QtWidgets import QApplication
 
 THEME_MODE_KEY = "theme/mode"
+
+# the bundled monospace font, shipped with the application
+_FONT_DIR = Path(__file__).resolve().parent / "fonts"
+_FONT_FILE = _FONT_DIR / "CommitMono-400-Regular.otf"
+# the family name the font registers under, once loaded
+_MONO_FAMILY: str | None = None
+# how small the metadata text is next to the application font
+MONO_SIZE_FACTOR = 0.9
 
 
 class ThemeMode(enum.StrEnum):
@@ -125,6 +134,56 @@ def tokens_for(scheme: Scheme) -> Tokens:
 def current_tokens() -> Tokens:
     """Returns the tokens of the scheme applied last, light before any apply."""
     return tokens_for(_current_scheme)
+
+
+def _fallback_family() -> str:
+    """Returns the system fixed-pitch family used when the bundled font fails."""
+    return QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family()
+
+
+def load_fonts() -> str:
+    """Registers the bundled Commit Mono font and returns its family name.
+
+    The font is loaded once; a second call is a no-op. If the file is missing
+    or fails to load, returns the system fixed-pitch family and never raises.
+    """
+    global _MONO_FAMILY
+    if _MONO_FAMILY is not None:
+        return _MONO_FAMILY
+    if not _FONT_FILE.exists():
+        _MONO_FAMILY = _fallback_family()
+        return _MONO_FAMILY
+    font_id = QFontDatabase.addApplicationFont(str(_FONT_FILE))
+    if font_id == -1:
+        _MONO_FAMILY = _fallback_family()
+        return _MONO_FAMILY
+    families = QFontDatabase.applicationFontFamilies(font_id)
+    if families:
+        _MONO_FAMILY = families[0]
+        return _MONO_FAMILY
+    _MONO_FAMILY = _fallback_family()
+    return _MONO_FAMILY
+
+
+def mono_font(app_font: QFont) -> QFont:
+    """Returns the monospace metadata font.
+
+    It carries the bundled Commit Mono family at 0.9 times the size of the
+    application font, in normal weight.
+
+    Args:
+        app_font: the application font to size the metadata font against.
+
+    Returns:
+        A QFont in the Commit Mono family, smaller than the application font.
+    """
+    font = QFont(load_fonts())
+    point = app_font.pointSize()
+    if point <= 0:
+        point = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).pointSize()
+    font.setPointSizeF(point * MONO_SIZE_FACTOR)
+    font.setWeight(QFont.Weight.Normal)
+    return font
 
 
 def build_palette(tokens: Tokens) -> QPalette:
