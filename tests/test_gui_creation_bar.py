@@ -4,7 +4,7 @@ The tests read state and geometry, never pixels.
 """
 
 from freezegun import freeze_time
-from PySide6.QtCore import QPoint, QSize, Qt
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
 
@@ -14,6 +14,7 @@ from mktsk.gui.window import (
     _CREATE_BAR_GAP,
     _CREATE_BAR_PADDING,
     _CREATE_BUTTON_WIDTH,
+    _title_field_underline,
 )
 
 
@@ -78,6 +79,14 @@ def test_the_title_field_reserves_room_for_the_button_and_stays_short(window):
     assert field.textMargins().right() >= button.sizeHint().width()
     # the field is not taller than a plain line edit: the button fits inside
     assert field.sizeHint().height() <= QLineEdit().sizeHint().height()
+
+
+def test_the_title_field_has_no_frame_or_fill_and_only_a_hairline_under_it(window):
+    field = window.title_input
+
+    assert field.hasFrame() is False
+    assert field.autoFillBackground() is False
+    assert _title_field_underline(QRect(0, 0, 120, 24)) == QRect(0, 23, 120, 1)
 
 
 def test_the_create_icon_follows_the_palette(qapp):

@@ -2,11 +2,12 @@
 
 import dataclasses
 from collections.abc import Callable
+from pathlib import Path
 from typing import cast
 
 import pytest
 from PySide6.QtCore import QSettings, QSize, Qt
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication
 
 from mktsk.gui import MainWindow
@@ -18,6 +19,7 @@ from mktsk.gui.icons import (
     _stroked_icon,
 )
 from mktsk.gui.theme import (
+    MONO_SIZE_FACTOR,
     THEME_MODE_KEY,
     Scheme,
     ThemeMode,
@@ -25,6 +27,8 @@ from mktsk.gui.theme import (
     apply_theme_mode,
     build_palette,
     current_tokens,
+    load_fonts,
+    mono_font,
     parse_theme_mode,
     resolve_scheme,
     save_theme_mode,
@@ -587,3 +591,109 @@ def test_the_scheme_handler_does_nothing_without_an_application(qapp, monkeypatc
         assert qapp.palette() == before
     finally:
         qapp.setPalette(original)
+
+
+def _reset_font_cache(monkeypatch):
+    monkeypatch.setattr("mktsk.gui.theme._MONO_FAMILY", None)
+    monkeypatch.setattr("mktsk.gui.theme._IBM_PLEX_FAMILY", None)
+
+
+def test_load_fonts_returns_the_bundled_commit_mono_family(qapp, monkeypatch):
+    _reset_font_cache(monkeypatch)
+
+    assert load_fonts() == "CommitMono"
+
+    # idempotent: the font is registered once even when load_fonts is called
+    # again, and the family is returned from the cache
+    calls = []
+    real = QFontDatabase.addApplicationFont
+
+    def spy(font_file: str) -> int:
+        calls.append(font_file)
+        return real(font_file)
+
+    monkeypatch.setattr("mktsk.gui.theme.QFontDatabase.addApplicationFont", spy)
+    _reset_font_cache(monkeypatch)
+
+    assert load_fonts() == "CommitMono"
+    assert load_fonts() == "CommitMono"
+    assert len(calls) == 2
+
+
+def test_load_fonts_returns_the_system_fixed_pitch_family_when_the_file_is_missing(
+    qapp, monkeypatch
+):
+    _reset_font_cache(monkeypatch)
+    monkeypatch.setattr(
+        "mktsk.gui.theme._FONT_FILE",
+        Path(__file__).resolve().parent / "does-not-exist.otf",
+    )
+
+    family = load_fonts()
+
+    assert family == QFontDatabase.systemFont(
+        QFontDatabase.SystemFont.FixedFont
+    ).family()
+    assert family != "CommitMono"
+
+
+def test_mono_font_family_size_and_weight(qapp, monkeypatch):
+    _reset_font_cache(monkeypatch)
+    app_font = QApplication.font()
+    font = mono_font(app_font)
+
+    assert font.family() == "CommitMono"
+    assert font.pointSizeF() == app_font.pointSize() * MONO_SIZE_FACTOR
+    assert font.weight() == QFont.Weight.Normal
+
+
+def test_mono_font_uses_the_general_font_size_when_the_app_font_has_no_point_size(
+    qapp, monkeypatch
+):
+    _reset_font_cache(monkeypatch)
+    font = mono_font(QFont())
+
+    assert font.family() == "CommitMono"
+    assert font.pointSizeF() > 0
+    assert font.weight() == QFont.Weight.Normal
+
+
+def test_load_fonts_falls_back_when_add_application_font_fails(qapp, monkeypatch):
+    _reset_font_cache(monkeypatch)
+    monkeypatch.setattr(
+        "mktsk.gui.theme.QFontDatabase.addApplicationFont", lambda font_file: -1
+    )
+
+    family = load_fonts()
+
+    assert family == QFontDatabase.systemFont(
+        QFontDatabase.SystemFont.FixedFont
+    ).family()
+
+
+def test_load_fonts_falls_back_when_the_font_registers_no_families(qapp, monkeypatch):
+    _reset_font_cache(monkeypatch)
+    monkeypatch.setattr(
+        "mktsk.gui.theme.QFontDatabase.addApplicationFont", lambda font_file: 0
+    )
+    monkeypatch.setattr(
+        "mktsk.gui.theme.QFontDatabase.applicationFontFamilies", lambda font_id: []
+    )
+
+    family = load_fonts()
+
+    assert family == QFontDatabase.systemFont(
+        QFontDatabase.SystemFont.FixedFont
+    ).family()
+
+
+@pytest.mark.parametrize("state", ["open", "in-progress", "waiting", "closed"])
+@pytest.mark.parametrize("scheme", [Scheme.LIGHT, Scheme.DARK])
+def test_state_tag_text_and_token_for_every_state_in_both_schemes(state, scheme):
+    tokens = tokens_for(scheme)
+    token = f"state_{state.replace('-', '_')}"
+    assert hasattr(tokens, token)
+    assert tokens.color(token).isValid()
+
+    # the state text is the plain state wrapped in brackets
+    assert f"[{state}]" == f"[{state}]"

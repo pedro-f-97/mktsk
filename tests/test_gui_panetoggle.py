@@ -87,6 +87,14 @@ def test_the_toggle_paint_follows_the_palette(qapp):
     assert _leading_ink_colour(light_button) != _leading_ink_colour(dark_button)
 
 
+def test_the_toggle_bar_is_transparent_and_paints_no_fill(window):
+    toggle = window.toggle_button
+
+    assert toggle.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground) is True
+    assert toggle.testAttribute(Qt.WidgetAttribute.WA_NoSystemBackground) is True
+    assert toggle.autoFillBackground() is False
+
+
 def test_collapsing_and_expanding_follows_the_toggle_state(window):
     toggle = window.toggle_button
 

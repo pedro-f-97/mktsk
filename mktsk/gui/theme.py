@@ -9,13 +9,38 @@ mode follows the operating system while it is active.
 import enum
 import weakref
 from dataclasses import dataclass
+from pathlib import Path
 from typing import cast
 
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QColor, QPalette, QStyleHints
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette, QStyleHints
 from PySide6.QtWidgets import QApplication
 
 THEME_MODE_KEY = "theme/mode"
+
+# the bundled monospace fonts, shipped with the application
+_FONT_DIR = Path(__file__).resolve().parent / "fonts"
+_FONT_FILE = _FONT_DIR / "CommitMono-400-Regular.otf"
+_IBM_PLEX_FILE = _FONT_DIR / "IBMPlexMono-SemiBold.ttf"
+# the family names the fonts register under, once loaded
+_MONO_FAMILY: str | None = None
+_IBM_PLEX_FAMILY: str | None = None
+# how small the metadata text is next to the application font
+MONO_SIZE_FACTOR = 0.9
+
+# how much larger the task text is than the application font
+TEXT_SIZE_DELTA_PT = 1.0
+
+# how much larger a group title is than the application font; group titles are
+# painted a bit bigger than task titles
+GROUP_TITLE_SIZE_DELTA_PT = 1.5
+
+# the absolute letter spacing of the uppercase mono group titles, in pixels
+GROUP_TITLE_LETTER_SPACING = 1.4
+
+# the weight of the uppercase mono group titles; the bundled IBM Plex Mono
+# SemiBold face resolves to this weight without synthesis
+GROUP_TITLE_WEIGHT = QFont.Weight.DemiBold
 
 
 class ThemeMode(enum.StrEnum):
@@ -125,6 +150,98 @@ def tokens_for(scheme: Scheme) -> Tokens:
 def current_tokens() -> Tokens:
     """Returns the tokens of the scheme applied last, light before any apply."""
     return tokens_for(_current_scheme)
+
+
+def _fallback_family() -> str:
+    """Returns the system fixed-pitch family used when the bundled font fails."""
+    return QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family()
+
+
+def load_fonts() -> str:
+    """Registers the bundled fonts and returns the Commit Mono family name.
+
+    The fonts are loaded once; a second call is a no-op. If a file is missing
+    or fails to load, returns the system fixed-pitch family for Commit Mono
+    and never raises.
+    """
+    global _MONO_FAMILY, _IBM_PLEX_FAMILY
+    if _MONO_FAMILY is None:
+        if not _FONT_FILE.exists():
+            _MONO_FAMILY = _fallback_family()
+        else:
+            font_id = QFontDatabase.addApplicationFont(str(_FONT_FILE))
+            if font_id == -1:
+                _MONO_FAMILY = _fallback_family()
+            else:
+                families = QFontDatabase.applicationFontFamilies(font_id)
+                _MONO_FAMILY = families[0] if families else _fallback_family()
+    if _IBM_PLEX_FAMILY is None and _IBM_PLEX_FILE.exists():
+        ibm_id = QFontDatabase.addApplicationFont(str(_IBM_PLEX_FILE))
+        if ibm_id != -1:
+            ibm_families = QFontDatabase.applicationFontFamilies(ibm_id)
+            if ibm_families:
+                _IBM_PLEX_FAMILY = ibm_families[0]
+    return _MONO_FAMILY
+
+
+def group_title_family() -> str:
+    """Returns the family name of the bundled IBM Plex Mono SemiBold face.
+
+    The name is taken from what :func:`addApplicationFont` returned for the
+    bundled TTF, so it always matches the real registered face. If the font
+    could not be loaded, falls back to the Commit Mono family.
+
+    Returns:
+        The IBM Plex Mono family name, or the Commit Mono family as fallback.
+    """
+    load_fonts()
+    if _IBM_PLEX_FAMILY is not None:
+        return _IBM_PLEX_FAMILY
+    return load_fonts()
+
+
+def mono_font(app_font: QFont) -> QFont:
+    """Returns the monospace metadata font.
+
+    It carries the bundled Commit Mono family at 0.9 times the size of the
+    application font, in normal weight.
+
+    Args:
+        app_font: the application font to size the metadata font against.
+
+    Returns:
+        A QFont in the Commit Mono family, smaller than the application font.
+    """
+    font = QFont(load_fonts())
+    point = app_font.pointSize()
+    if point <= 0:
+        point = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).pointSize()
+    font.setPointSizeF(point * MONO_SIZE_FACTOR)
+    font.setWeight(QFont.Weight.Normal)
+    return font
+
+
+def text_font(app_font: QFont) -> QFont:
+    """Returns the font a task title is painted in.
+
+    It carries the application font at its point size plus
+    :data:`TEXT_SIZE_DELTA_PT`, so the task text grows without changing the
+    application font itself.
+
+    Args:
+        app_font: the application font to size the task text against.
+
+    Returns:
+        A QFont of the application font's family, larger by the delta.
+    """
+    font = QFont(app_font)
+    point = app_font.pointSizeF()
+    if point <= 0:
+        point = QFontDatabase.systemFont(
+            QFontDatabase.SystemFont.GeneralFont
+        ).pointSizeF()
+    font.setPointSizeF(point + TEXT_SIZE_DELTA_PT)
+    return font
 
 
 def build_palette(tokens: Tokens) -> QPalette:

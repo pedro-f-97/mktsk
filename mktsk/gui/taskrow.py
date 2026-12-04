@@ -13,8 +13,10 @@ from PySide6.QtCore import (
     Qt,
 )
 from PySide6.QtGui import (
+    QBrush,
     QColor,
     QFont,
+    QFontDatabase,
     QFontMetrics,
     QPainter,
     QPalette,
@@ -26,8 +28,11 @@ from PySide6.QtWidgets import (
     QApplication,
     QHeaderView,
     QListWidgetItem,
+    QProxyStyle,
     QStyle,
     QStyledItemDelegate,
+    QStyleFactory,
+    QStyleOption,
     QStyleOptionViewItem,
     QWidget,
 )
@@ -48,6 +53,15 @@ from .selection import (
     _colour_group,
     _paint_selection,
 )
+from .theme import (
+    GROUP_TITLE_LETTER_SPACING,
+    GROUP_TITLE_SIZE_DELTA_PT,
+    GROUP_TITLE_WEIGHT,
+    current_tokens,
+    group_title_family,
+    mono_font,
+    text_font,
+)
 
 _ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
 _COUNT_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -67,10 +81,6 @@ _COLUMN_PADDING = 6
 # is wider than the drawn icon because of QToolButton padding.
 _STATE_FILTER_BUTTON_SPACE = _ICON_SIZE + _COLUMN_PADDING
 
-# how far a stripe and a category heading blend from Base towards Text
-_ZEBRA_WEIGHT = 0.03
-_SEPARATOR_WEIGHT = 0.08
-
 # how far the heading of a drop target blends from Base towards Highlight
 _DROP_TINT_WEIGHT = 0.35
 
@@ -80,8 +90,105 @@ _DATE_TEXT_LEFT_PADDING = _SELECTION_INDICATOR_GAP  # at least _INDICATOR_WIDTH 
 _MARKER_RADIUS = 4.0
 _MARKER_INSET = 12
 
+# the room a group title keeps at its left and the gap between it and its line
+_GROUP_TITLE_PADDING = _COLUMN_PADDING
+_GROUP_TITLE_GAP = 8
+
+# the height of the hairline under a column header
+_HEADER_LINE_HEIGHT = 1
+
 _CELL_ALIGNMENT = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 _COUNT_ALIGNMENT = int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+
+
+def _row_background(
+    index: QModelIndex | QPersistentModelIndex,
+) -> QBrush:
+    """Returns the brush a task row paints behind the style.
+
+    Rows carry no background of their own: the palette shows through, and hover
+    and selection stay on top. No row is striped.
+
+    Args:
+        index: the row being painted.
+
+    Returns:
+        A `NoBrush`, so the fill leaves the style's background in place.
+    """
+    return QBrush(Qt.BrushStyle.NoBrush)
+
+
+def _header_hairline(rect: QRect) -> QRect:
+    """Returns the hairline a header section paints under itself.
+
+    Args:
+        rect: the section rectangle.
+
+    Returns:
+        The bottom row of the section, one pixel high.
+    """
+    return QRect(rect.left(), rect.bottom() + 1 - _HEADER_LINE_HEIGHT, rect.width(), _HEADER_LINE_HEIGHT)
+
+
+def _group_title_font(app_font: QFont) -> QFont:
+    """Returns the font a group title is painted in.
+
+    The bundled IBM Plex Mono SemiBold family at :data:`GROUP_TITLE_WEIGHT`,
+    uppercased at paint time, with the theme's absolute letter spacing. Its
+    point size is the application font's size plus
+    :data:`GROUP_TITLE_SIZE_DELTA_PT`, so group titles are a bit bigger than
+    task titles and grow with the application font.
+
+    Args:
+        app_font: the application font to size the group title against.
+
+    Returns:
+        The font of a group title.
+    """
+    font = QFont(group_title_family())
+    point = app_font.pointSize()
+    if point <= 0:
+        point = QFontDatabase.systemFont(
+            QFontDatabase.SystemFont.GeneralFont
+        ).pointSize()
+    font.setPointSizeF(point + GROUP_TITLE_SIZE_DELTA_PT)
+    font.setWeight(GROUP_TITLE_WEIGHT)
+    font.setCapitalization(QFont.Capitalization.AllUppercase)
+    font.setLetterSpacing(
+        QFont.SpacingType.AbsoluteSpacing, GROUP_TITLE_LETTER_SPACING
+    )
+    return font
+
+
+def _group_title_colour() -> QColor:
+    """Returns the colour a group title is painted in, read live from the theme."""
+    return current_tokens().color("text")
+
+
+def _hairline_colour() -> QColor:
+    """Returns the hairline colour, read live from the theme."""
+    return current_tokens().color("hairline")
+
+
+def _group_hairline(rect: QRect, title_width: int, has_dot: bool) -> QRect:
+    """Returns the hairline that runs from a group title to the row's right end.
+
+    The line stops short of the destination dot when the group carries one.
+
+    Args:
+        rect: the group row.
+        title_width: the width of the painted title.
+        has_dot: whether the destination dot is shown at the row's right end.
+
+    Returns:
+        The one-pixel hairline beside the title.
+    """
+    left = rect.left() + _GROUP_TITLE_PADDING + title_width + _GROUP_TITLE_GAP
+    right = rect.right()
+    if has_dot:
+        right -= _MARKER_INSET + int(_MARKER_RADIUS) + _GROUP_TITLE_GAP
+
+    return QRect(left, rect.center().y(), max(right - left + 1, 0), 1)
 
 
 class _Columns(NamedTuple):
@@ -120,7 +227,12 @@ def _column_widths() -> _Columns:
         interventions one and of the last activity one.
     """
     body = QFontMetrics(QApplication.font())
-    widest_state = max(body.horizontalAdvance(state) for state in parsing.STATES)
+    mono = QFontMetrics(mono_font(QApplication.font()))
+    # the state is painted bracketed in the mono font, so the column must hold
+    # the widest bracketed state, not the widest bare state
+    widest_state = max(
+        mono.horizontalAdvance(f"[{state}]") for state in parsing.STATES
+    )
 
     return _Columns(
         body.horizontalAdvance("dd/mm/yyyy") + 2 * _COLUMN_PADDING,
@@ -233,6 +345,30 @@ def _order_key(item: QListWidgetItem, column: int) -> datetime.date | str | int:
     return entry.last_activity
 
 
+class _FlatHeaderStyle(QProxyStyle):
+    """Paints a header with no vertical separators and no border.
+
+    Each section keeps its native label, alignment and sort indicator and
+    paints only a one-pixel hairline under itself.
+    """
+
+    def drawControl(
+        self,
+        element: QStyle.ControlElement,
+        option: QStyleOption,
+        painter: QPainter,
+        widget: QWidget | None = None,
+    ) -> None:
+        if element in (
+            QStyle.ControlElement.CE_HeaderSection,
+            QStyle.ControlElement.CE_HeaderEmptyArea,
+        ):
+            painter.fillRect(_header_hairline(option.rect), _hairline_colour())
+            return
+
+        super().drawControl(element, option, painter, widget)
+
+
 class _ColumnHeader(QHeaderView):
     """The column headings, and the single source of column geometry.
 
@@ -242,6 +378,9 @@ class _ColumnHeader(QHeaderView):
 
     def __init__(self, height: int, parent: QWidget | None = None) -> None:
         super().__init__(Qt.Orientation.Horizontal, parent)
+        self.setStyle(
+            _FlatHeaderStyle(QStyleFactory.create(QApplication.style().objectName()))
+        )
         self.setFixedHeight(height)
         model = QStandardItemModel(0, 6, self)
         for i, text in enumerate(_HEADINGS):
@@ -383,6 +522,55 @@ class _TaskDelegate(QStyledItemDelegate):
         if index.data(_COUNT_ROLE) is not None:
             option.text = ""
 
+    def _paint_group_title(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+        has_dot: bool,
+    ) -> None:
+        """Paints a group title in mono uppercase, with its hairline.
+
+        The title is capitalised by the font at paint time, so the text stored
+        on the row is left exactly as it was.
+
+        Args:
+            painter: the painter the row is being drawn with.
+            option: what the row is painted from, holding its rect.
+            index: the row being painted.
+            has_dot: whether the destination dot is shown at the row's right end.
+        """
+        font = _group_title_font(QApplication.font())
+        metrics = QFontMetrics(font)
+        text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        left = option.rect.left() + _GROUP_TITLE_PADDING
+        right = option.rect.right() - _GROUP_TITLE_PADDING
+        if has_dot:
+            right = (
+                option.rect.right()
+                - _MARKER_INSET
+                - int(_MARKER_RADIUS)
+                - _GROUP_TITLE_GAP
+            )
+        title = metrics.elidedText(
+            text.upper(), Qt.TextElideMode.ElideRight, max(right - left + 1, 0)
+        )
+        width = metrics.horizontalAdvance(title)
+
+        painter.save()
+        painter.setFont(font)
+        painter.setPen(_group_title_colour())
+        painter.drawText(
+            QRect(left, option.rect.top(), width, option.rect.height()),
+            _CELL_ALIGNMENT,
+            title,
+        )
+        painter.restore()
+
+        painter.fillRect(
+            _group_hairline(option.rect, width, has_dot), _hairline_colour()
+        )
+
     def paint(
         self,
         painter: QPainter,
@@ -390,6 +578,10 @@ class _TaskDelegate(QStyledItemDelegate):
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
         count = index.data(_COUNT_ROLE)
+        # no row carries a background of its own: the fill is a no-op, so the
+        # palette shows through under every row
+        painter.fillRect(option.rect, _row_background(index))
+
         if count is None:
             # a separator is never selected and carries no bar, so it is painted
             # as an enabled row: both the fill and the text then come from the
@@ -414,19 +606,23 @@ class _TaskDelegate(QStyledItemDelegate):
                         _DROP_TINT_WEIGHT,
                     ),
                 )
-            else:
-                painter.fillRect(
-                    option.rect,
-                    _blend(
-                        option.palette.color(group, QPalette.ColorRole.Base),
-                        option.palette.color(group, QPalette.ColorRole.Text),
-                        _SEPARATOR_WEIGHT,
-                    ),
-                )
-            super().paint(painter, separator_option, index)
-            if self.destination is not None and (
+            # the base paint refills the text from the display role, so the
+            # style is asked to paint the row directly: it draws no text, and
+            # the title is painted here once in the mono uppercase style
+            separator_option.text = ""
+            widget = option.widget
+            style = widget.style() if widget is not None else QApplication.style()
+            style.drawControl(
+                QStyle.ControlElement.CE_ItemViewItem,
+                separator_option,
+                painter,
+                widget,
+            )
+            has_dot = self.destination is not None and (
                 index.data(_CATEGORY_ROLE) == self.destination
-            ):
+            )
+            self._paint_group_title(painter, option, index, has_dot)
+            if has_dot:
                 # the destination marker, in the colour of the header icons
                 painter.save()
                 painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -443,26 +639,6 @@ class _TaskDelegate(QStyledItemDelegate):
                 painter.restore()
             return
 
-        # zebra stripes restart under every heading: the parity is counted back
-        # to the heading on each paint, so sorting never leaves a stale stripe.
-        # A selected row is covered by the selection tint instead
-        if not (option.state & QStyle.StateFlag.State_Selected):
-            above = 0
-            for row in range(index.row() - 1, -1, -1):
-                if index.model().index(row, 0).data(_COUNT_ROLE) is None:
-                    break
-                above += 1
-            if above % 2 == 1:
-                group = _colour_group(option.state)
-                painter.fillRect(
-                    option.rect,
-                    _blend(
-                        option.palette.color(group, QPalette.ColorRole.Base),
-                        option.palette.color(group, QPalette.ColorRole.Text),
-                        _ZEBRA_WEIGHT,
-                    ),
-                )
-
         selected = index.row() == self.inset_row
         cells = self.content_band(option.rect) if selected else option.rect
         # the style paints the row, then the delegate paints its own selection
@@ -477,13 +653,21 @@ class _TaskDelegate(QStyledItemDelegate):
         painter.save()
         pen_colour = _cell_pen(option)
         painter.setPen(pen_colour)
+        # the date, state, interventions and last activity cells are painted in
+        # the mono metadata font; the task title keeps the application font,
+        # grown by `TEXT_SIZE_DELTA_PT`
+        mono = mono_font(QApplication.font())
+        mono_metrics = QFontMetrics(mono)
+        task = text_font(QApplication.font())
+        task_metrics = QFontMetrics(task)
 
         date_cell = self.content_rect(cells, 0)
         # keep the first glyph clear of the selection rail
         date_cell.setLeft(date_cell.left() + max(padding, _DATE_TEXT_LEFT_PADDING))
-        date_text = option.fontMetrics.elidedText(
+        date_text = mono_metrics.elidedText(
             _date_cell(entry), Qt.TextElideMode.ElideRight, date_cell.width()
         )
+        painter.setFont(mono)
         painter.drawText(
             date_cell,
             _CELL_ALIGNMENT,
@@ -491,16 +675,19 @@ class _TaskDelegate(QStyledItemDelegate):
         )
 
         task_cell = self.content_rect(cells, 1)
-        task_text = option.fontMetrics.elidedText(
+        task_text = task_metrics.elidedText(
             helpers.readable_title(entry.title),
             Qt.TextElideMode.ElideRight,
             task_cell.width(),
         )
+        painter.save()
+        painter.setFont(task)
         painter.drawText(
             task_cell,
             _CELL_ALIGNMENT,
             task_text,
         )
+        painter.restore()
 
         # the paperclip and the count, only when the task has attachments
         clip_cell = self.content_rect(cells, 2)
@@ -542,33 +729,41 @@ class _TaskDelegate(QStyledItemDelegate):
         )
 
         state_cell = self.content_rect(cells, 3)
-        state_text = option.fontMetrics.elidedText(
-            index.data(_STATE_ROLE) or "",
-            Qt.TextElideMode.ElideRight,
-            state_cell.width(),
+        state = index.data(_STATE_ROLE) or ""
+        # the bracketed state tag is painted in its state colour, read live
+        state_text = mono_metrics.elidedText(
+            f"[{state}]", Qt.TextElideMode.ElideRight, state_cell.width()
         )
+        painter.setFont(mono)
+        if state in parsing.STATES:
+            # the bracketed state tag is painted in its state colour, read live
+            token = f"state_{state.replace('-', '_')}"
+            painter.setPen(current_tokens().color(token))
         painter.drawText(
             state_cell,
             _CELL_ALIGNMENT,
             state_text,
         )
+        painter.setPen(pen_colour)
         count_cell = self.content_rect(cells, 4)
-        count_text = option.fontMetrics.elidedText(
+        count_text = mono_metrics.elidedText(
             index.data(_COUNT_ROLE) or "",
             Qt.TextElideMode.ElideRight,
             count_cell.width(),
         )
+        painter.setFont(mono)
         painter.drawText(
             count_cell,
             _COUNT_ALIGNMENT,
             count_text,
         )
         age_cell = self.content_rect(cells, 5)
-        age_text = option.fontMetrics.elidedText(
+        age_text = mono_metrics.elidedText(
             index.data(_AGE_ROLE) or "",
             Qt.TextElideMode.ElideRight,
             age_cell.width(),
         )
+        painter.setFont(mono)
         painter.drawText(
             age_cell,
             _CELL_ALIGNMENT,
@@ -579,7 +774,11 @@ class _TaskDelegate(QStyledItemDelegate):
     def sizeHint(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
-        size = super().sizeHint(option, index)
+        # measure the row with the task text font, so the style's padding
+        # follows the larger text and the height never clips it
+        sized = QStyleOptionViewItem(option)
+        sized.font = text_font(QApplication.font())
+        size = super().sizeHint(sized, index)
         size.setWidth(self.header.length())
         height = max(size.height(), self.min_height)
         if (

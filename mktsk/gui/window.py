@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     QMimeData,
     QPoint,
     QPointF,
+    QRect,
     QRectF,
     QSettings,
     QSize,
@@ -27,6 +28,8 @@ from PySide6.QtGui import (
     QKeyEvent,
     QKeySequence,
     QMouseEvent,
+    QPainter,
+    QPaintEvent,
     QPalette,
     QResizeEvent,
     QShowEvent,
@@ -89,7 +92,7 @@ from .taskrow import (
     _relative_age,
     _state_column_min_width,
 )
-from .theme import apply_theme_mode, stored_theme_mode
+from .theme import apply_theme_mode, current_tokens, stored_theme_mode
 from .titlebar import TITLEBAR_HEIGHT, TitleBar
 from .tray import TrayController
 from .tree import (
@@ -158,6 +161,44 @@ _MAX_SKIPPED_NAMED = 10
 # the key the window keeps its size and position under; the splitters keep
 # theirs under the keys `_splitters` gives them
 _GEOMETRY_KEY = "window/geometry"
+
+# the height of the hairline under the task title field
+_TITLE_FIELD_LINE_HEIGHT = 1
+
+
+def _title_field_underline(rect: QRect) -> QRect:
+    """Returns the hairline the title field paints along its bottom edge.
+
+    Args:
+        rect: the field rectangle.
+
+    Returns:
+        The bottom row of the field, one pixel high.
+    """
+    return QRect(
+        rect.left(),
+        rect.bottom() + 1 - _TITLE_FIELD_LINE_HEIGHT,
+        rect.width(),
+        _TITLE_FIELD_LINE_HEIGHT,
+    )
+
+
+class _TitleInput(QLineEdit):
+    """The task title field: no frame or fill, one hairline under it."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setFrame(False)
+        self.setAutoFillBackground(False)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.fillRect(
+            _title_field_underline(self.rect()),
+            current_tokens().color("hairline"),
+        )
+        painter.end()
 
 
 def _forward_to_close_button(
@@ -376,7 +417,7 @@ class MainWindow(QMainWindow):
         self.toggle_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.toggle_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.toggle_button.setToolTip("Hide panel")
-        self.title_input = QLineEdit()
+        self.title_input = _TitleInput()
         self.title_input.setPlaceholderText("Task title")
         self.target_label = QLabel()
         # the hint goes where the task is created, in the font it already uses,
@@ -1398,9 +1439,8 @@ class MainWindow(QMainWindow):
         self, tab: QListWidget, text: str, category: Path | None = None
     ) -> None:
         item = QListWidgetItem(text)
-        font = item.font()
-        font.setBold(True)
-        item.setFont(font)
+        # the title is painted in the delegate's mono uppercase style, so the
+        # item keeps normal weight and its text exactly as written
         item.setFlags(Qt.ItemFlag.NoItemFlags)
         # only a heading that stands for a live category is worth storing: an
         # archive heading names no folder a new task could land in, so clicking

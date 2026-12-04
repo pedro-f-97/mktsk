@@ -37,6 +37,9 @@ release = ["build", "twine", "pyinstaller"]
 [tool.setuptools.packages.find]
 include = ["mktsk*"]
 
+[tool.setuptools.package-data]
+"mktsk.gui" = ["fonts/*.otf", "fonts/*.ttf", "fonts/*.txt"]
+
 [tool.pytest.ini_options]
 addopts = "--cov=mktsk --cov-report=term-missing --cov-fail-under=95"
 timeout = 30

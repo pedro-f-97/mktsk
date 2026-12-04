@@ -97,13 +97,17 @@
   mode with no colour written down. The splitter handle beside the rail is a thin (2 px)
   transparent line, so it adds no visible gap next to the rail. The creation bar carries
   the same common palette background with inner padding, so the title field sits inside
-  it with margin around. The title field, the hint and `Create` sit above the task table,
+  it with margin around. The title field has no frame and no fill of its own: only a
+  1 px `hairline` runs under it, and the caret and the selection keep their native focus
+  look. The title field, the hint and `Create` sit above the task table,
   in the pane and not across the window, to the right of the rail. The field takes the
   rest of the row and `Create` is a wide icon button inside the field, flush to its right
   edge, making the whole right end of the field an easy click target; `Enter` in the field
   also creates. A small gap sits between the bar and the panel below it.
 - Below `Refresh` the rail carries the pane toggle, a flat `QToolButton` that fills the
-  rest of the rail and is not in the tab order. Clicking it while the pane is visible
+  rest of the rail and is not in the tab order. It is transparent and paints no fill of
+  its own, so only its stroke and chevron show over the rail. Clicking it while the pane
+  is visible
   remembers the width the pane had and collapses it through the same splitter sizes a
   drag of the handle would set (`setSizes([0, total])`); clicking it while the pane is
   collapsed restores that remembered width, or the split the splitter opened with when
@@ -167,8 +171,8 @@
 - The task list comes from `find_task_groups`: one tab per category, the current
   directory being a category named after itself, plus an `All` tab first; only
   categories that hold tasks get a tab
-- `All` lists every task under a heading per category, headings bold and not
-  selectable; a category tab lists just its own tasks, with no heading. Neither shows a
+- `All` lists every task under a heading per category, headings in the mono uppercase
+  style and not selectable; a category tab lists just its own tasks, with no heading. Neither shows a
   closed task: a category whose tasks are all closed gets no tab of its own, and a
   `Closed` tab last holds every archive under a heading per category, appearing only
   when there is at least one
@@ -212,7 +216,9 @@
   attachments, the state, the count and the age come from, so the delegate reads the folder
   name without another import; `_date_cell` reads the date out of the name with
   `standards`, falling back to the raw prefix when the name is not a task folder
-- `TaskPanel` is what a tab holds: `_ColumnHeader` over `TaskListing`. The header is the
+- `TaskPanel` is what a tab holds: `_ColumnHeader` over `TaskListing`. The header paints
+  no vertical separators and no border: each section keeps its text, alignment, filter
+  button and sort indicator and paints only a 1 px `hairline` under itself. The header is the
   only source of column geometry: the delegate reads each column's position and size from it
   (`sectionPosition` and `sectionSize`), so a heading never sits over a value of another
   column and dragging a separator moves the cells with it. Every named column is measured
@@ -261,15 +267,17 @@
   action bar opens, so the rail and the two lines read as a bracket around the whole
   row. They are filled on integer rectangles with no antialiasing, and only a selected
   task row gets them: an unselected row and a category separator are left as they were
-- The list is striped to keep the eye on a row, and the colours are derived from the
-  palette through one blend function rather than written down, so a dark mode needs no
-  change. Every second task row under a separator is filled with the `Base` of its palette
-  group blended a little towards the `Text`, a separator is filled the same way a touch
-  stronger, and the stripe restarts at every separator, so the first task under one is
-  always the plain `Base`. The delegate fills an unselected task row alone, before the
-  style paints, so hover and the native look stay on top; a selected row gets no stripe
-  of its own, because the selection tint the delegate paints over the style's covers it.
-  A separator is painted as an enabled row, so its text
+- The task list is flat: task rows paint no background of their own, so no row is
+  striped, and no hairline runs between task rows. The palette's `Base` shows through
+  every row, and hover and the shared selection look stay on top. A category row paints
+  no background band either. Its title is painted in the mono font, uppercase through
+  `QFont.setCapitalization(AllUppercase)` at paint time, at normal weight and in the
+  `text` token, with `GROUP_TITLE_LETTER_SPACING` as absolute letter spacing; the text
+  stored on the item is left as written, because clicking the row still selects its
+  category through the stored category role. A 1 px `hairline` runs from the end of the
+  title to the right edge of the row, stopping before the destination dot when that dot
+  is shown. The dot, the row height, the non-selectable behaviour and the drop tint are
+  unchanged. A separator is painted as an enabled row, so its text
   keeps the `Text` of a task row rather than the grey a non-selectable row would be drawn
   in; the enabled state alone does not carry a style that reads the disabled group the view
   hands a non-selectable row, so the separator's palette is pointed at the group a task row
@@ -446,7 +454,7 @@
 ## Theme
 
 - `mktsk/gui/theme.py` holds the theme setting and both app palettes: `ThemeMode` with the stable values `system`, `light` and `dark`, `parse_theme_mode`, which reads any missing or invalid value as `system`, `Scheme` with `LIGHT` and `DARK`, and `apply_theme_mode`
-- `Tokens` is a frozen dataclass holding `bg`, `panel`, `selection`, `hairline`, `text`, `text_secondary`, `text_muted`, `accent` and the four state colours, each a hex string; `Tokens.color` returns its `QColor`
+- `Tokens` is a frozen dataclass holding `bg`, `panel`, `selection`, `hairline`, `text`, `text_secondary`, `text_muted`, `accent` and the four state colours, each a hex string; `Tokens.color` returns its `QColor`. The `hairline` token paints the column-header line, the group underline and the title-field underline; group titles read `text`. Both are read at paint time, so a theme change recolours them without rebuilding a list
 - `_TOKENS` is the single colour table at the top of `theme.py`, one row for the light mint palette and one for the dark moss one, which is provisional until judged on screen. Editing a colour is editing that table, never a widget
 - `state_in_progress` is the accent and `state_closed` is the muted text in both schemes
 - `tokens_for(scheme)` reads a row and `current_tokens()` returns the tokens of the scheme applied last, light before anything is applied
@@ -462,6 +470,16 @@
 - The window reads the stored mode and applies it once in its constructor, before it is shown
 - Picking `System`, `Light` or `Dark` in the settings dropdown applies the mode at once, saves it and checks that action
 - Everything painted from the palette follows the new scheme without a restart, including the task list delegates, the directory tree and the drawn icons, which rebuild from the new palette through their `PaletteChange` handling and keep the icon size each button was given. The dimmed category cells of the search results and the dimmed reminder rows re-apply their `PlaceholderText` brush on the same event, without rebuilding either list
+
+## Fonts
+
+- The Commit Mono font is bundled with the application: `mktsk/gui/fonts/CommitMono-400-Regular.otf` under the SIL Open Font License 1.1, copied to `mktsk/gui/fonts/OFL-CommitMono.txt`. The IBM Plex Mono SemiBold face is bundled as `mktsk/gui/fonts/IBMPlexMono-SemiBold.ttf` under the SIL Open Font License 1.1, copied to `mktsk/gui/fonts/OFL-IBMPlexMono.txt`. `load_fonts()` in `theme.py` registers both once with `QFontDatabase.addApplicationFont` before any widget is built and returns the Commit Mono family name; if a file is missing or fails to load it returns the system fixed-pitch family and never raises.
+- `mono_font(app_font)` builds a `QFont` in the Commit Mono family at `MONO_SIZE_FACTOR` (0.9) times the application font's point size, in normal weight.
+- `TEXT_SIZE_DELTA_PT` (1.0 pt) is the one place to tune the size of the task title. `text_font(app_font)` adds it to the application font's point size; a category heading is sized against the application font with `GROUP_TITLE_SIZE_DELTA_PT` (1.5 pt), so group titles are a bit bigger than task titles. The application font and the metadata fonts are unchanged by either delta.
+- `GROUP_TITLE_WEIGHT` (`QFont.Weight.DemiBold`) is the one place to tune the weight of a group title. The bundled IBM Plex Mono SemiBold face resolves to this weight without synthesis, so no bold is synthesised by Qt.
+- The Date, Interventions and Last activity columns, and the state text, are painted with `mono_font(...)`. The task title and the column headers stay in the application font, the title at `TEXT_SIZE_DELTA_PT` above it. A category heading is painted in the IBM Plex Mono family too, at `TEXT_SIZE_DELTA_PT` above the mono size, uppercase, at `GROUP_TITLE_WEIGHT`, with `GROUP_TITLE_LETTER_SPACING` (1.4 px) as absolute letter spacing. Row heights come from the task text font, with the same padding as before.
+- The state text is painted as `[open]`, `[in-progress]`, `[waiting]` or `[closed]`, in the colour of the matching token from `current_tokens()` (`state_open`, `state_in_progress`, `state_waiting`, `state_closed`), read at paint time so a theme change recolours live. The State column is wide enough for `[in-progress]` in the mono font.
+- No colour literal lives outside `theme.py`; the fixed red of the close button hover is the one exception and stays in `icons.py`.
 
 ## System tray, close-to-tray and single instance
 
