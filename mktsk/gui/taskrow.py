@@ -8,7 +8,6 @@ from PySide6.QtCore import (
     QPersistentModelIndex,
     QPointF,
     QRect,
-    QRectF,
     QSize,
     Qt,
 )
@@ -20,7 +19,6 @@ from PySide6.QtGui import (
     QFontMetrics,
     QPainter,
     QPalette,
-    QPixmap,
     QStandardItem,
     QStandardItemModel,
 )
@@ -41,8 +39,9 @@ from mktsk import helpers, listing, parsing, standards
 
 from .icons import (
     _ICON_SIZE,
+    _ROW_ICON_SIZE,
     _draw_clip,
-    _icon_pen,
+    _stroked_icon_at,
 )
 from .selection import (
     _ROW_LINE_REACH,
@@ -694,31 +693,27 @@ class _TaskDelegate(QStyledItemDelegate):
         attachments = entry.attachments
         if attachments:
             painter.save()
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            # rendered at 16 px and drawn in the 12 px cell, so it keeps the
-            # same style and stroke weight as the directory header icons
-            clip_pixmap = QPixmap(16, 16)
-            clip_pixmap.fill(QColor("transparent"))
-            cp = QPainter(clip_pixmap)
-            cp.setRenderHint(QPainter.RenderHint.Antialiasing)
-            cp.setPen(
-                _icon_pen(
-                    pen_colour
-                    if selected
-                    else option.palette.color(QPalette.ColorRole.ButtonText)
-                )
+            # rendered at the row icon size and coloured from the palette, so it
+            # keeps the same style and stroke weight as the directory header
+            # icons and follows a theme switch
+            clip_colour = (
+                pen_colour
+                if selected
+                else option.palette.color(QPalette.ColorRole.ButtonText)
             )
-            _draw_clip(cp, QRectF(0, 0, 16, 16))
-            cp.end()
+            clip_icon = _stroked_icon_at(clip_colour, _draw_clip, _ROW_ICON_SIZE)
+            clip_pixmap = clip_icon.pixmap(
+                QSize(_ROW_ICON_SIZE, _ROW_ICON_SIZE)
+            )
             target = QRect(
                 clip_cell.left() + _COLUMN_PADDING,
-                clip_cell.top() + (clip_cell.height() - 16) // 2,
-                16,
-                16,
+                clip_cell.top() + (clip_cell.height() - _ROW_ICON_SIZE) // 2,
+                _ROW_ICON_SIZE,
+                _ROW_ICON_SIZE,
             )
             painter.drawPixmap(target, clip_pixmap)
             painter.restore()
-            clip_cell.setLeft(clip_cell.left() + _COLUMN_PADDING + 16)
+            clip_cell.setLeft(clip_cell.left() + _COLUMN_PADDING + _ROW_ICON_SIZE)
         clip_text = str(attachments) if attachments else ""
         painter.drawText(
             clip_cell,

@@ -465,7 +465,8 @@
 - `apply_theme_mode` first calls `setColorScheme` so native chrome follows, then resolves the scheme from `styleHints().colorScheme()` in system mode, then installs the tokens and `build_palette` with `app.setPalette`
 - Qt 6.12 keeps a custom palette after `setColorScheme` and a custom palette decouples the app from the OS scheme, so system mode also connects `styleHints().colorSchemeChanged` once; its handler re-resolves and re-installs the palette only while the stored mode is `system`, and `light` and `dark` ignore the OS
 - Some platforms report no scheme but still hand the app a palette of their own. System mode keeps that palette as the OS look, recognisable because it is neither an app palette nor the style's standard palette; otherwise it installs the resolved app palette
-- No colour literal lives outside `theme.py`; the fixed red of the close button hover is the one exception and stays in `icons.py`
+- No colour literal lives outside `theme.py`; every icon colour comes from a palette token, and the close button's hover colour is the `danger` token
+- Icons are drawn on one 18 unit grid with one 2.0 stroke, and their colour comes from a palette token read at paint time. The single exception is the clip icon in the task row: it is rendered at `_ROW_ICON_SIZE` (16 px) on the same grid with the same 2.0 stroke because 16 px fits the row line height, so it is the one size that breaks the uniform 18 px grid rule.
 - The mode is stored with the other GUI settings in `QSettings`, under `theme/mode`. The default is `system`, so an empty settings file keeps the OS-following look
 - The window reads the stored mode and applies it once in its constructor, before it is shown
 - Picking `System`, `Light` or `Dark` in the settings dropdown applies the mode at once, saves it and checks that action
@@ -479,7 +480,7 @@
 - `GROUP_TITLE_WEIGHT` (`QFont.Weight.DemiBold`) is the one place to tune the weight of a group title. The bundled IBM Plex Mono SemiBold face resolves to this weight without synthesis, so no bold is synthesised by Qt.
 - The Date, Interventions and Last activity columns, and the state text, are painted with `mono_font(...)`. The task title and the column headers stay in the application font, the title at `TEXT_SIZE_DELTA_PT` above it. A category heading is painted in the IBM Plex Mono family too, at `TEXT_SIZE_DELTA_PT` above the mono size, uppercase, at `GROUP_TITLE_WEIGHT`, with `GROUP_TITLE_LETTER_SPACING` (1.4 px) as absolute letter spacing. Row heights come from the task text font, with the same padding as before.
 - The state text is painted as `[open]`, `[in-progress]`, `[waiting]` or `[closed]`, in the colour of the matching token from `current_tokens()` (`state_open`, `state_in_progress`, `state_waiting`, `state_closed`), read at paint time so a theme change recolours live. The State column is wide enough for `[in-progress]` in the mono font.
-- No colour literal lives outside `theme.py`; the fixed red of the close button hover is the one exception and stays in `icons.py`.
+- No colour literal lives outside `theme.py`; every icon colour comes from a palette token, and the close button's hover colour is the `danger` token.
 
 ## System tray, close-to-tray and single instance
 
@@ -510,7 +511,7 @@
 - An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close. The buttons span the full bar height and are flush with the window's top and right edges, so the extreme top-right corner of the monitor (window maximized) is still over a button.
 - The buttons are flat: on hover and while pressed the fill covers the whole button, with no rounding, no inset and no gap between neighbours.
 - The buttons reuse the drawn icons of `mktsk/gui/icons.py` (`_draw_minimize`, `_draw_maximize`, `_draw_restore`, `_draw_window_close`) and are painted by `_FlatIconButton`, so their colours come from the palette and follow light and dark mode; no colour is written down
-- The close button is not drawn red on hover: it stays palette-coloured in every state
+- The close button turns the `danger` token on hover, so it follows light and dark mode; its idle colour stays the palette's `ButtonText`
 - Minimize calls `showMinimized`; maximize toggles between `showMaximized` and `showNormal`, and the button's icon and tooltip switch to match (`Restore` when maximized), re-synced on every window state change
 - Close calls `window.close()`, so close-to-tray still applies: with a tray the window hides to the tray and only a real quit exits
 - A click on the last pixel column of the title bar band, and the close button's hover highlight on it, are forwarded to the close button, since Qt otherwise delivers both to the window itself

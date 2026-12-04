@@ -41,10 +41,10 @@ _CLIP_TAIL = 4.5
 _BUTTON_HOVER_ROLE = QPalette.ColorRole.Midlight
 _BUTTON_PRESSED_ROLE = QPalette.ColorRole.Mid
 
-# the colour the close button's X icon turns to when the pointer hovers over
-# it; a named colour kept in one place so it is not written down in the button
-# itself, and the same red in light and dark mode
-_CLOSE_HOVER_ICON_COLOR = QColor("red")
+# the size the clip icon is rendered at: the geometry is laid out for the 18
+# unit grid and 16 px fits the row line height, so it stays square at 16 px
+# with the same 2.0 stroke as every other icon
+_ROW_ICON_SIZE = 16
 
 
 def _device_scale() -> int:
@@ -283,24 +283,28 @@ def _draw_filter(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(7.5, 15.5), QPointF(10.5, 13.5))
 
 
-def _stroked_icon(color: QColor, draw: Callable[[QPainter, QRectF], None]) -> QIcon:
-    """Renders a stroked icon on a transparent image.
+def _stroked_icon_at(
+    color: QColor, draw: Callable[[QPainter, QRectF], None], size: int
+) -> QIcon:
+    """Renders a stroked icon at a given size through the shared pen.
 
     Drawing them in code keeps the package free of image files, so nothing has to
     be collected for a frozen build. The image is drawn at the device pixel ratio
     of the screen, so the strokes stay sharp on a HiDPI display.
 
     Args:
-        color: colour of the strokes.
+        color: colour of the strokes, read from a palette colour token so it
+            follows light and dark mode.
         draw: painting function, given a painter and the box to draw in.
+        size: width and height of the icon, in logical pixels.
 
     Returns:
         The rendered icon.
     """
     scale = _device_scale()
     image = QImage(
-        _ICON_SIZE * scale,
-        _ICON_SIZE * scale,
+        size * scale,
+        size * scale,
         QImage.Format.Format_ARGB32_Premultiplied,
     )
     image.setDevicePixelRatio(scale)
@@ -309,10 +313,23 @@ def _stroked_icon(color: QColor, draw: Callable[[QPainter, QRectF], None]) -> QI
     painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(_icon_pen(color))
-    draw(painter, QRectF(0, 0, _ICON_SIZE, _ICON_SIZE))
+    draw(painter, QRectF(0, 0, size, size))
     painter.end()
 
     return QIcon(QPixmap.fromImage(image))
+
+
+def _stroked_icon(color: QColor, draw: Callable[[QPainter, QRectF], None]) -> QIcon:
+    """Renders a stroked icon on the standard 18 px icon grid.
+
+    Args:
+        color: colour of the strokes.
+        draw: painting function, given a painter and the box to draw in.
+
+    Returns:
+        The rendered icon.
+    """
+    return _stroked_icon_at(color, draw, _ICON_SIZE)
 
 
 class _IconButton(QToolButton):
