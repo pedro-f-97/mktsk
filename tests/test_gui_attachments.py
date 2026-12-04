@@ -82,7 +82,7 @@ def test_the_clip_column_shows_a_paperclip(window, tmp_path, make_task):
     assert _clip_ink(image, clip) > 0
 
 
-def _titles(window, title="All"):
+def _titles(window, title="Active"):
     """The titles of the task rows of a tab, in order."""
     listing = task_listing(window, title)
     return [

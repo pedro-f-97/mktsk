@@ -69,6 +69,9 @@ _STATE_ROLE = Qt.ItemDataRole.UserRole + 4
 # the category a heading stands for, carried by the `All` headings alone: an
 # archive heading lists no folder that a new task could land in, so it has none
 _CATEGORY_ROLE = Qt.ItemDataRole.UserRole + 5
+# the number of tasks of the group a heading stands for in the current tab,
+# painted at paint time and never stored in the item text
+_GROUP_COUNT_ROLE = Qt.ItemDataRole.UserRole + 6
 
 # the clip column has no heading: the paperclip says it
 _HEADINGS = ("Date", "Task", "", "State", "Interventions", "Last activity")
@@ -169,20 +172,25 @@ def _hairline_colour() -> QColor:
     return current_tokens().color("hairline")
 
 
-def _group_hairline(rect: QRect, title_width: int, has_dot: bool) -> QRect:
+def _group_hairline(rect: QRect, title_width: int, count_width: int, has_dot: bool) -> QRect:
     """Returns the hairline that runs from a group title to the row's right end.
 
-    The line stops short of the destination dot when the group carries one.
+    The line starts after the title and its count, and stops short of the
+    destination dot when the group carries one.
 
     Args:
         rect: the group row.
         title_width: the width of the painted title.
+        count_width: the width of the painted group count.
         has_dot: whether the destination dot is shown at the row's right end.
 
     Returns:
-        The one-pixel hairline beside the title.
+        The one-pixel hairline beside the title and its count.
     """
     left = rect.left() + _GROUP_TITLE_PADDING + title_width + _GROUP_TITLE_GAP
+    if count_width:
+        # the hairline starts after the count and the gap that follows it
+        left += count_width + _GROUP_TITLE_GAP
     right = rect.right()
     if has_dot:
         right -= _MARKER_INSET + int(_MARKER_RADIUS) + _GROUP_TITLE_GAP
@@ -542,6 +550,8 @@ class _TaskDelegate(QStyledItemDelegate):
         font = _group_title_font(QApplication.font())
         metrics = QFontMetrics(font)
         text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        count = index.data(_GROUP_COUNT_ROLE)
+        count_text = str(count) if count is not None else ""
         left = option.rect.left() + _GROUP_TITLE_PADDING
         right = option.rect.right() - _GROUP_TITLE_PADDING
         if has_dot:
@@ -566,8 +576,27 @@ class _TaskDelegate(QStyledItemDelegate):
         )
         painter.restore()
 
+        # the count of the group's tasks in the current tab, in the muted
+        # token and the same font as the title, to its right and before the
+        # hairline; empty groups show 0
+        count_x = left + width + _GROUP_TITLE_GAP
+        count_metrics = QFontMetrics(font)
+        count_width = count_metrics.horizontalAdvance(count_text)
+        painter.save()
+        painter.setFont(font)
+        painter.setPen(current_tokens().color("text_muted"))
+        painter.drawText(
+            QRect(
+                count_x, option.rect.top(), count_width, option.rect.height()
+            ),
+            _CELL_ALIGNMENT,
+            count_text,
+        )
+        painter.restore()
+
         painter.fillRect(
-            _group_hairline(option.rect, width, has_dot), _hairline_colour()
+            _group_hairline(option.rect, width, count_width, has_dot),
+            _hairline_colour(),
         )
 
     def paint(

@@ -4,6 +4,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QHeaderView, QToolButton
 
+from mktsk import tasks
 from mktsk.gui.search import _SearchResults
 from mktsk.gui.tree import _PATH_ROLE
 from tests.gui_helpers import (
@@ -117,13 +118,12 @@ def test_clicking_a_result_selects_it_in_the_table(window, tmp_path, make_task, 
     file = make_task(tmp_path / "Veritas", "260925", "SocietyEcho")
     make_task(tmp_path / "Veritas", "260918", "NaiveBjork")
     window.navigate_to(tmp_path)
-    select_tab(window, "Veritas")
     qtbot.keyClicks(window.search_panel.search_input, "society")
 
     _click_result(window, qtbot, _results(window)[0])
 
-    assert window.tabs.tabText(window.tabs.currentIndex()) == "Veritas"
-    assert task_listing(window, "Veritas").selected_entry().file == file
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
+    assert task_listing(window).selected_entry().file == file
 
 
 def test_clicking_a_result_switches_to_the_tab_holding_it(
@@ -131,14 +131,16 @@ def test_clicking_a_result_switches_to_the_tab_holding_it(
 ):
     file = make_task(tmp_path, "260918", "SocietyLaunch")
     make_task(tmp_path / "Veritas", "260925", "NaiveBjork")
+    closed = make_task(tmp_path / "Archive", "260924", "Old")
+    tasks.close_task(closed.parent, "Old")
     window.navigate_to(tmp_path)
-    select_tab(window, "Veritas")
+    select_tab(window, "Closed")
     qtbot.keyClicks(window.search_panel.search_input, "society")
 
     _click_result(window, qtbot, _results(window)[0])
 
-    # the row is not in the Veritas tab, so another tab had to take over
-    assert window.tabs.tabText(window.tabs.currentIndex()) != "Veritas"
+    # the row is not in the Closed tab, so the Active tab had to take over
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
     assert window.tabs.currentWidget().listing.selected_entry().file == file
     assert task_listing(window).selected_entry().file == file
 

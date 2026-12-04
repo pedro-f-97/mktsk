@@ -88,6 +88,7 @@ from .taskrow import (
     _CATEGORY_ROLE,
     _COUNT_ROLE,
     _ENTRY_ROLE,
+    _GROUP_COUNT_ROLE,
     _STATE_ROLE,
     _relative_age,
     _state_column_min_width,
@@ -103,7 +104,7 @@ from .tree import (
 from .windows_frame import apply_native_frame
 from .windows_snap import enable_snap_styles, handle_native_event
 
-_ALL_TAB = "All"
+_ACTIVE_TAB = "Active"
 _CLOSED_TAB = "Closed"
 
 # column index of the State cell in the task row header (taskrow._HEADINGS)
@@ -1224,58 +1225,50 @@ class MainWindow(QMainWindow):
 
         self.tabs.clear()
 
-        every = self._new_listing(_ALL_TAB)
+        active_listing = self._new_listing(_ACTIVE_TAB)
         shut = self._new_listing(_CLOSED_TAB)
         closed_here = False
-        dividers: list[tuple[str, Path | None]] = []
+        populated: list[tuple[str, Path | None, list[listing.TaskEntry]]] = []
+        empty: list[tuple[str, Path | None]] = []
 
         for title, group in sections:
             standing = [entry for entry in group.entries if entry.state != "closed"]
             archived = [entry for entry in group.entries if entry.state == "closed"]
 
             if standing:
-                # the heading of the base folder carries the directory itself,
-                # so a click on it clears the destination instead of picking one
-                self._add_heading(
-                    every, title, group.category or self.current_directory
+                populated.append(
+                    (title, group.category or self.current_directory, standing)
                 )
-                for entry in standing:
-                    self._add_task(every, entry, today)
             elif group.divider:
-                # a category that holds no task that stands stands as a heading
-                # of its own, so a task can be dropped on it and a new one can
-                # land there; it carries no task to order by, so it goes last
-                # among the headings
-                dividers.append((title, group.category))
+                # a category that holds no standing task stands as a heading
+                # of its own, with no task under it
+                empty.append((title, group.category))
 
             if archived:
-                self._add_heading(shut, title)
+                self._add_heading(shut, title, None, len(archived))
                 for entry in archived:
                     self._add_task(shut, entry, today)
                 closed_here = True
 
-        for title, category in dividers:
-            self._add_heading(every, title, category)
-
-        self._add_tab(_ALL_TAB, every)
-
-        for title, group in sections:
-            standing = [entry for entry in group.entries if entry.state != "closed"]
-            if not standing:
-                continue
-
-            tab = self._new_listing(title, group.category or self.current_directory)
+        # the groups that hold tasks come first, in the order the sections
+        # give them; the empty ones follow, in alphabetical order between
+        # themselves
+        for title, category, standing in populated:
+            self._add_heading(active_listing, title, category, len(standing))
             for entry in standing:
-                self._add_task(tab, entry, today)
-            self._add_tab(title, tab)
+                self._add_task(active_listing, entry, today)
+
+        for title, category in empty:
+            self._add_heading(active_listing, title, category, 0)
+
+        self._add_tab(_ACTIVE_TAB, active_listing)
 
         if closed_here:
             self._add_tab(_CLOSED_TAB, shut)
 
         self._select_tab(active)
         panel = self.tabs.currentWidget()
-        if panel is not None:
-            self._connect_state_filter_header(cast(TaskPanel, panel).listing.header)
+        self._connect_state_filter_header(cast(TaskPanel, panel).listing.header)
         self._place_state_filter_button()
         self._reload_search([
             (entry, title) for title, group in sections for entry in group.entries
@@ -1436,17 +1429,23 @@ class MainWindow(QMainWindow):
         self.tabs.setCurrentIndex(0)
 
     def _add_heading(
-        self, tab: QListWidget, text: str, category: Path | None = None
+        self,
+        tab: QListWidget,
+        text: str,
+        category: Path | None = None,
+        count: int = 0,
     ) -> None:
         item = QListWidgetItem(text)
         # the title is painted in the delegate's mono uppercase style, so the
-        # item keeps normal weight and its text exactly as written
+        # item keeps normal weight and its text exactly as written; the count
+        # is kept out of the text and painted from a data role at paint time
         item.setFlags(Qt.ItemFlag.NoItemFlags)
         # only a heading that stands for a live category is worth storing: an
         # archive heading names no folder a new task could land in, so clicking
         # one cannot pick a destination
         if category is not None:
             item.setData(_CATEGORY_ROLE, str(category))
+        item.setData(_GROUP_COUNT_ROLE, count)
         tab.addItem(item)
 
     def _add_task(

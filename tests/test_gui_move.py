@@ -130,7 +130,7 @@ def test_dropping_a_task_on_a_category_moves_it(window, tmp_path, make_task):
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     _drop(listing, _heading(listing, "Work"), foo.parent)
 
     assert (tmp_path / "Work" / "260918 - Foo").is_dir()
@@ -142,7 +142,7 @@ def test_dropping_a_task_on_an_empty_category_moves_it(window, tmp_path, make_ta
     (tmp_path / "Work").mkdir()
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     _drop(listing, _heading(listing, "Work"), foo.parent)
 
     assert (tmp_path / "Work" / "260918 - Foo").is_dir()
@@ -156,8 +156,8 @@ def test_dropping_a_task_on_a_task_of_another_category_moves_it(
     bar = make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
-    _drop(listing, find_task(window, bar, "All"), foo.parent)
+    listing = task_listing(window)
+    _drop(listing, find_task(window, bar), foo.parent)
 
     assert (tmp_path / "Work" / "260918 - Foo").is_dir()
     assert not (tmp_path / "260918 - Foo").exists()
@@ -168,9 +168,8 @@ def test_dropping_a_task_in_a_tab_of_a_category_moves_it(window, tmp_path, make_
     bar = make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    select_tab(window, "Work")
-    listing = task_listing(window, "Work")
-    _drop(listing, find_task(window, bar, "Work"), foo.parent)
+    listing = task_listing(window)
+    _drop(listing, find_task(window, bar), foo.parent)
 
     assert (tmp_path / "Work" / "260918 - Foo").is_dir()
     assert not (tmp_path / "260918 - Foo").exists()
@@ -183,7 +182,7 @@ def test_dropping_a_task_on_its_own_category_does_nothing(
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     moved = []
     listing.move_requested.connect(
         lambda folder, category: moved.append((folder, category))
@@ -203,8 +202,8 @@ def test_dropping_a_task_on_a_task_of_its_own_category_does_nothing(
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
-    rows = [find_task(window, foo, "All"), find_task(window, baz, "All")]
+    listing = task_listing(window)
+    rows = [find_task(window, foo), find_task(window, baz)]
     # the lower of the two, so the category above it is looked for past the
     # other task
     target = max(rows, key=listing.row)
@@ -220,7 +219,7 @@ def test_dropping_a_task_on_the_empty_area_does_nothing(window, tmp_path, make_t
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     last = listing.item(listing.count() - 1)
     below = QPoint(5, listing.visualItemRect(last).bottom() + 5)
     mime = _mime(foo.parent)
@@ -257,7 +256,7 @@ def test_dropping_something_else_moves_nothing(window, tmp_path, make_task):
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     mime = QMimeData()
     event = QDropEvent(
         QPointF(_centre(listing, _heading(listing, "Work"))),
@@ -277,7 +276,7 @@ def test_the_base_folder_is_a_category_of_its_own(window, tmp_path, make_task):
     bar = make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     _drop(listing, _heading(listing, tmp_path.name), bar.parent)
 
     assert (tmp_path / "260919 - Bar").is_dir()
@@ -289,10 +288,10 @@ def test_the_moved_task_stays_selected(window, tmp_path, make_task):
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     _drop(listing, _heading(listing, "Work"), foo.parent)
 
-    entry = task_listing(window, "All").selected_entry()
+    entry = task_listing(window).selected_entry()
     assert entry is not None
     assert entry.file == tmp_path / "Work" / "260918 - Foo" / "Foo.md"
 
@@ -304,7 +303,7 @@ def test_a_task_of_the_same_title_in_the_category_is_refused(
     make_task(tmp_path / "Work", "260919", "Foo")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     _drop(listing, _heading(listing, "Work"), foo.parent)
 
     assert len(fake_messages["critical"]) == 1
@@ -316,7 +315,7 @@ def test_an_open_task_is_dragged_and_a_closed_one_is_not(window, tmp_path, make_
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
 
-    assert find_task(window, file, "All").flags() & Qt.ItemFlag.ItemIsDragEnabled
+    assert find_task(window, file).flags() & Qt.ItemFlag.ItemIsDragEnabled
 
     close_task(file.parent, "Foo")
     window.refresh()
@@ -330,7 +329,7 @@ def test_a_heading_is_not_dragged(window, tmp_path, make_task):
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     assert not (_heading(listing, tmp_path.name).flags() & Qt.ItemFlag.ItemIsDragEnabled)
 
 
@@ -341,8 +340,8 @@ def test_the_drag_carries_the_folder_of_the_task(
     window.navigate_to(tmp_path)
     drags = _fake_drag(monkeypatch)
 
-    listing = task_listing(window, "All")
-    listing.setCurrentItem(find_task(window, foo, "All"))
+    listing = task_listing(window)
+    listing.setCurrentItem(find_task(window, foo))
     listing.startDrag(Qt.DropAction.MoveAction)
 
     assert len(drags) == 1
@@ -370,7 +369,7 @@ def test_nothing_carries_no_drag(window, tmp_path, make_task, monkeypatch):
     window.navigate_to(tmp_path)
     drags = _fake_drag(monkeypatch)
 
-    task_listing(window, "All").startDrag(Qt.DropAction.MoveAction)
+    task_listing(window).startDrag(Qt.DropAction.MoveAction)
 
     assert drags == []
 
@@ -380,7 +379,7 @@ def test_a_drag_over_a_category_marks_it(window, tmp_path, make_task):
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     heading = _heading(listing, "Work")
     event = _drag_move(listing, heading, foo.parent)
 
@@ -393,9 +392,9 @@ def test_a_drag_over_a_task_marks_the_category_above_it(window, tmp_path, make_t
     bar = make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     heading = _heading(listing, "Work")
-    _drag_move(listing, find_task(window, bar, "All"), foo.parent)
+    _drag_move(listing, find_task(window, bar), foo.parent)
 
     assert listing.delegate.drop_row == listing.row(heading)
 
@@ -405,7 +404,7 @@ def test_a_drag_over_the_own_category_marks_nothing(window, tmp_path, make_task)
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     event = _drag_move(listing, _heading(listing, tmp_path.name), foo.parent)
 
     assert event.isAccepted() is False
@@ -417,7 +416,7 @@ def test_the_mark_goes_when_the_drag_leaves(window, tmp_path, make_task):
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     _drag_move(listing, _heading(listing, "Work"), foo.parent)
     listing.dragLeaveEvent(QDragLeaveEvent())
 
@@ -429,7 +428,7 @@ def test_the_mark_goes_when_the_task_is_dropped(window, tmp_path, make_task):
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     _drag_move(listing, _heading(listing, "Work"), foo.parent)
     _drop(listing, _heading(listing, "Work"), foo.parent)
 
@@ -441,7 +440,7 @@ def test_a_drag_of_a_task_is_taken_in(window, tmp_path, make_task):
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     event = _drag_enter(listing, _heading(listing, "Work"), foo.parent)
 
     assert event.isAccepted() is True
@@ -451,7 +450,7 @@ def test_a_drag_of_something_else_is_refused(window, tmp_path, make_task):
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
 
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     mime = QMimeData()
     mime.setText("something else")
     event = QDragEnterEvent(
@@ -508,9 +507,9 @@ def test_an_open_row_still_starts_the_drag(window, tmp_path, make_task, monkeypa
     window.navigate_to(tmp_path)
     drags = _fake_drag(monkeypatch)
 
-    listing = task_listing(window, "All")
-    first = find_task(window, foo, "All")
-    second = find_task(window, tmp_path / "260919 - Bar" / "Bar.md", "All")
+    listing = task_listing(window)
+    first = find_task(window, foo)
+    second = find_task(window, tmp_path / "260919 - Bar" / "Bar.md")
 
     _press(listing, first)
     _move(listing, second)

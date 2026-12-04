@@ -10,7 +10,6 @@ from mktsk.config import BaseFolder, BaseFolderState
 from mktsk.gui import MainWindow
 from tests.gui_helpers import (
     select_directory,
-    select_tab,
     tab_labels,
     tab_titles,
     tree_root,
@@ -43,7 +42,7 @@ def test_create_task(qtbot, window, tmp_path, fake_open):
     )
     assert fake_open == [file]
     assert window.title_input.text() == ""
-    assert "28/09/2026  Test Task" in tab_labels(window, tmp_path.name)
+    assert "28/09/2026  Test Task" in tab_labels(window)
 
 
 def test_create_task_empty_title(window, tmp_path, fake_messages):
@@ -142,7 +141,12 @@ def test_create_task_lands_in_the_base_folder_tab(window, tmp_path, fake_open, m
 
     assert (tmp_path / "260930 - TestTask" / "TestTask.md").is_file()
     assert not (tmp_path / "Veritas" / "260930 - TestTask").exists()
-    assert tab_labels(window, tmp_path.name) == ["30/09/2026  Test Task"]
+    assert tab_labels(window) == [
+        tmp_path.name,
+        "30/09/2026  Test Task",
+        "Veritas",
+        "18/09/2026  Other",
+    ]
 
 
 @freeze_time("2026-09-28")
@@ -224,14 +228,19 @@ def test_create_task_in_a_category_keeps_the_active_tab(window, tmp_path, fake_o
     make_task(tmp_path / "Veritas", "260918", "Other")
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
-    select_tab(window, tmp_path.name)
     select_directory(window, (tmp_path / "Veritas").resolve())
     window.title_input.setText("Test Task")
 
     window.create_task()
 
-    assert window.tabs.tabText(window.tabs.currentIndex()) == tmp_path.name
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Foo"]
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
+    assert tab_labels(window) == [
+        tmp_path.name,
+        "18/09/2026  Foo",
+        "Veritas",
+        "30/09/2026  Test Task",
+        "18/09/2026  Other",
+    ]
 
 
 # The creation bar sits above the task table in the right pane.
@@ -459,11 +468,10 @@ def test_selecting_a_category_does_not_change_the_active_tab(window, tmp_path, m
     make_task(tmp_path / "Veritas", "260925", "Bar")
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
-    select_tab(window, tmp_path.name)
 
     select_directory(window, (tmp_path / "Veritas").resolve())
 
-    assert window.tabs.tabText(window.tabs.currentIndex()) == tmp_path.name
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
 
 
 def test_selecting_a_category_does_not_reload_the_tabs(window, tmp_path, make_task):

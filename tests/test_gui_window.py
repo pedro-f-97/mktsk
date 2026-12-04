@@ -1,10 +1,10 @@
-import shutil
 from unittest.mock import Mock
 
 from PySide6.QtCore import QEvent, QMargins, QPoint, QPointF, QSettings, Qt
 from PySide6.QtGui import QColor, QMouseEvent, QPalette
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 
+from mktsk import tasks
 from mktsk.gui import MainWindow
 from mktsk.gui import main as gui_main
 from mktsk.gui.titlebar import TITLEBAR_HEIGHT
@@ -55,28 +55,33 @@ def test_refresh_button_reloads(window, tmp_path, qtbot, make_task):
 
     qtbot.mouseClick(window.refresh_button, Qt.MouseButton.LeftButton)
 
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Foo"]
+    assert tab_labels(window) == [tmp_path.name, "18/09/2026  Foo"]
 
 
 def test_refresh_keeps_the_active_tab(window, tmp_path, make_task):
-    make_task(tmp_path / "Veritas", "260925", "Foo")
+    make_task(tmp_path, "260918", "Foo")
+    make_task(tmp_path / "Veritas", "260925", "Bar")
+    closed = make_task(tmp_path / "Archive", "260924", "Old")
+    tasks.close_task(closed.parent, "Old")
     window.navigate_to(tmp_path)
-    select_tab(window, "Veritas")
+    select_tab(window, "Closed")
 
     window.refresh()
 
-    assert window.tabs.tabText(window.tabs.currentIndex()) == "Veritas"
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Closed"
 
 
-def test_refresh_falls_back_to_all_when_the_tab_is_gone(window, tmp_path, make_task):
-    make_task(tmp_path / "Veritas", "260925", "Foo")
+def test_refresh_falls_back_to_active_when_the_closed_tab_is_gone(
+    window, tmp_path, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    tasks.close_task(file.parent, "Foo")
     window.navigate_to(tmp_path)
-    select_tab(window, "Veritas")
-    shutil.rmtree(tmp_path / "Veritas")
-
+    select_tab(window, "Closed")
+    tasks.reopen_task(tmp_path, "Foo")
     window.refresh()
 
-    assert window.tabs.tabText(window.tabs.currentIndex()) == "All"
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
 
 
 def test_refresh_missing_directory(window, tmp_path):

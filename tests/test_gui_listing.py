@@ -35,7 +35,7 @@ def test_navigate_to_without_tasks_leaves_one_tab(window, tmp_path):
 
     window.navigate_to(tmp_path)
 
-    assert tab_titles(window) == ["All"]
+    assert tab_titles(window) == ["Active"]
     # the category without tasks stands as a divider of its own
     assert tab_labels(window) == ["Veritas"]
     assert tree_child_labels(window) == ["Veritas"]
@@ -61,14 +61,14 @@ def test_navigate_to_lists_a_subdirectory_task_under_a_heading(
     assert tab_labels(window) == ["Veritas", "25/09/2026  F Society"]
 
 
-def test_tabs_are_all_then_base_then_subdirectories(window, tmp_path, make_task):
+def test_without_closed_tasks_there_is_only_the_active_tab(window, tmp_path, make_task):
     make_task(tmp_path, "260918", "Foo")
     make_task(tmp_path / "Veritas", "260925", "Bar")
     make_task(tmp_path / "Able", "260924", "Baz")
 
     window.navigate_to(tmp_path)
 
-    assert tab_titles(window) == ["All", tmp_path.name, "Able", "Veritas"]
+    assert tab_titles(window) == ["Active"]
 
 
 def test_base_folder_is_a_category_of_its_own(window, tmp_path, make_task):
@@ -76,8 +76,8 @@ def test_base_folder_is_a_category_of_its_own(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Its Alive"]
-    assert find_task(window, file, tmp_path.name) is not None
+    assert tab_labels(window) == [tmp_path.name, "18/09/2026  Its Alive"]
+    assert find_task(window, file) is not None
 
 
 def test_category_tab_holds_only_its_own_tasks(window, tmp_path, make_task):
@@ -86,7 +86,12 @@ def test_category_tab_holds_only_its_own_tasks(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert tab_labels(window, "Veritas") == ["25/09/2026  F Society"]
+    assert tab_labels(window) == [
+        tmp_path.name,
+        "18/09/2026  Its Alive",
+        "Veritas",
+        "25/09/2026  F Society",
+    ]
 
 
 def test_all_tab_holds_every_task_under_a_heading(window, tmp_path, make_task):
@@ -109,7 +114,7 @@ def test_subdirectory_without_tasks_gets_no_tab(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert tab_titles(window) == ["All", tmp_path.name]
+    assert tab_titles(window) == ["Active"]
 
 
 def test_an_empty_category_stands_as_a_divider_in_the_all_tab(
@@ -123,7 +128,7 @@ def test_an_empty_category_stands_as_a_divider_in_the_all_tab(
     # the category stands as a divider in the All tab, and gets no tab of its
     # own and nothing in the Closed tab
     assert tab_labels(window) == [tmp_path.name, "18/09/2026  Foo", "Veritas"]
-    assert tab_titles(window) == ["All", tmp_path.name]
+    assert tab_titles(window) == ["Active"]
 
 
 def test_an_empty_category_stands_last_among_the_other_dividers(
@@ -157,7 +162,7 @@ def test_a_category_of_only_closed_tasks_stands_as_a_divider_in_the_all_tab(
     # the category stands as a divider in the All tab, and gets no tab of its
     # own; its archive is in the Closed tab
     assert tab_labels(window) == ["Veritas"]
-    assert tab_titles(window) == ["All", "Closed"]
+    assert tab_titles(window) == ["Active", "Closed"]
     assert tab_labels(window, "Closed") == ["Veritas", "25/09/2026  Foo"]
 
 
@@ -173,7 +178,7 @@ def test_a_category_with_an_open_task_and_a_closed_one_is_listed_once(
     # the category is listed once, under its heading with the task that still
     # stands, and it keeps a tab of its own
     assert tab_labels(window) == ["Veritas", "25/09/2026  Open"]
-    assert tab_titles(window) == ["All", "Veritas", "Closed"]
+    assert tab_titles(window) == ["Active", "Closed"]
 
 
 def test_a_working_folder_of_only_closed_tasks_is_not_listed_in_the_all_tab(
@@ -196,7 +201,7 @@ def test_navigate_to_sorts_tasks_newest_first(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert tab_labels(window, tmp_path.name) == ["30/09/2026  Bar", "18/09/2026  Foo"]
+    assert tab_labels(window) == [tmp_path.name, "30/09/2026  Bar", "18/09/2026  Foo"]
 
 
 def test_navigate_to_invalid_date_prefix_is_not_a_task(window, tmp_path):
@@ -248,7 +253,7 @@ def test_task_label_splits_every_capital(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  F Society Everbind"]
+    assert tab_labels(window) == [tmp_path.name, "18/09/2026  F Society Everbind"]
 
 
 def test_task_label_splits_on_a_digit(window, tmp_path, make_task):
@@ -256,7 +261,7 @@ def test_task_label_splits_on_a_digit(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Task 2"]
+    assert tab_labels(window) == [tmp_path.name, "18/09/2026  Task 2"]
 
 
 def test_task_tooltip_is_the_full_path(window, tmp_path, make_task):
@@ -373,7 +378,11 @@ def _three_tasks(tmp_path, make_task):
 def _order(window, title):
     """The standardized titles of the task rows of a tab, in order."""
     rows = task_listing(window, title)
-    return [rows.item(index).data(_ENTRY_ROLE).title for index in range(rows.count())]
+    return [
+        rows.item(index).data(_ENTRY_ROLE).title
+        for index in range(rows.count())
+        if rows.item(index).data(_ENTRY_ROLE) is not None
+    ]
 
 
 def test_clicking_each_heading_sorts_ascending_then_descending(
@@ -381,7 +390,7 @@ def test_clicking_each_heading_sorts_ascending_then_descending(
 ):
     _three_tasks(tmp_path, make_task)
     window.navigate_to(tmp_path)
-    title = tmp_path.name
+    title = "Active"
     ascending = {
         0: ["Alpha", "Charlie", "Bravo"],
         1: ["Alpha", "Bravo", "Charlie"],
@@ -413,7 +422,7 @@ def test_ties_keep_the_default_order(window, tmp_path, make_task):
         1,
     )
     window.navigate_to(tmp_path)
-    title = tmp_path.name
+    title = "Active"
 
     click_heading(window, 0, title)
 
@@ -459,7 +468,7 @@ def test_task_is_case_insensitive(window, tmp_path, make_task):
     fill_task(make_task(tmp_path, "260901", "Ab"), datetime.date(2026, 9, 1), "open", 1)
     fill_task(make_task(tmp_path, "260902", "AZ"), datetime.date(2026, 9, 2), "open", 1)
     window.navigate_to(tmp_path)
-    title = tmp_path.name
+    title = "Active"
 
     click_heading(window, 1, title)
 
@@ -474,7 +483,7 @@ def test_interventions_is_numeric(window, tmp_path, make_task):
         make_task(tmp_path, "260902", "Ten"), datetime.date(2026, 9, 2), "open", 10
     )
     window.navigate_to(tmp_path)
-    title = tmp_path.name
+    title = "Active"
 
     click_heading(window, 4, title)
 
@@ -510,7 +519,7 @@ def test_normal_folders_keep_their_position(window, tmp_path, make_task):
 def test_the_sort_indicator_follows_the_heading(window, tmp_path, make_task):
     make_task(tmp_path, "260901", "Foo")
     window.navigate_to(tmp_path)
-    title = tmp_path.name
+    title = "Active"
     header = task_panel(window, title).header
 
     click_heading(window, 0, title)
@@ -530,7 +539,7 @@ def test_the_sort_indicator_follows_the_heading(window, tmp_path, make_task):
 def test_dragging_a_separator_resizes_without_sorting(window, tmp_path, make_task):
     _three_tasks(tmp_path, make_task)
     window.navigate_to(tmp_path)
-    title = tmp_path.name
+    title = "Active"
     click_heading(window, 0, title)
     before = _order(window, title)
     header = task_panel(window, title).header
@@ -545,7 +554,7 @@ def test_dragging_a_separator_resizes_without_sorting(window, tmp_path, make_tas
 def test_refresh_keeps_the_order(window, tmp_path, make_task):
     _three_tasks(tmp_path, make_task)
     window.navigate_to(tmp_path)
-    title = tmp_path.name
+    title = "Active"
     click_heading(window, 1, title)
     before = _order(window, title)
 
@@ -557,7 +566,7 @@ def test_refresh_keeps_the_order(window, tmp_path, make_task):
 def test_the_selected_task_stays_selected_after_a_resort(window, tmp_path, make_task):
     _three_tasks(tmp_path, make_task)
     window.navigate_to(tmp_path)
-    title = tmp_path.name
+    title = "Active"
     select_tab(window, title)
     file = tmp_path / "260901 - Alpha" / "Alpha.md"
     listing_ = select_task(window, file, title)
@@ -577,22 +586,23 @@ def test_two_tabs_keep_independent_sorting(window, tmp_path, make_task):
     fill_task(
         make_task(tmp_path, "260902", "Alpha"), datetime.date(2026, 9, 2), "open", 1
     )
-    make_task(tmp_path / "Veritas", "260903", "Charlie")
-    make_task(tmp_path / "Veritas", "260904", "Delta")
+    closed = make_task(tmp_path / "Veritas", "260903", "Charlie")
+    close_task(closed.parent, "Charlie")
     window.navigate_to(tmp_path)
 
-    click_heading(window, 0, tmp_path.name)
-    click_heading(window, 1, "Veritas")
-    window.refresh()
+    click_heading(window, 0, "Active")
+    assert _order(window, "Active") == ["Zulu", "Alpha"]
+    assert _order(window, "Closed") == ["Charlie"]
 
-    assert _order(window, tmp_path.name) == ["Zulu", "Alpha"]
-    assert _order(window, "Veritas") == ["Charlie", "Delta"]
+    click_heading(window, 0, "Active")
+    assert _order(window, "Active") == ["Alpha", "Zulu"]
+    assert _order(window, "Closed") == ["Charlie"]
 
 
 # The order of the categories when a column heading is clicked.
 
 
-def _categories(window, title="All"):
+def _categories(window, title="Active"):
     """The heading and the standardized task titles of every category, in order."""
     rows = task_listing(window, title)
     result = []
@@ -606,7 +616,7 @@ def _categories(window, title="All"):
     return result
 
 
-def _headings(window, title="All"):
+def _headings(window, title="Active"):
     """The heading of every category of a tab, in order."""
     return [heading for heading, _ in _categories(window, title)]
 
@@ -748,7 +758,7 @@ def test_tied_categories_keep_the_order_they_had(window, tmp_path, make_task):
     assert _headings(window) == ["Alpha", "Beta"]
 
 
-def _visible_labels(window, title="All"):
+def _visible_labels(window, title="Active"):
     listing = task_listing(window, title)
     return [
         listing.item(index).text()

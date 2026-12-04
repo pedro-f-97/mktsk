@@ -87,13 +87,12 @@ def test_the_action_changes_the_state_and_the_list(window, tmp_path, make_task):
 def test_the_action_keeps_the_active_tab(window, tmp_path, make_task):
     file = make_task(tmp_path / "Veritas", "260918", "Foo")
     window.navigate_to(tmp_path)
-    select_tab(window, "Veritas")
-    bar = action_bar(window, file, "Veritas")
+    bar = action_bar(window, file)
 
     bar.state_button.menu().actions()[2].trigger()
 
-    assert window.tabs.tabText(window.tabs.currentIndex()) == "Veritas"
-    assert find_task(window, file, "Veritas").data(_STATE_ROLE) == "waiting"
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
+    assert find_task(window, file).data(_STATE_ROLE) == "waiting"
 
 
 def test_the_action_without_a_selection_changes_nothing(
@@ -188,7 +187,7 @@ def test_closing_moves_the_task_to_the_closed_tab(window, tmp_path, make_task):
 
     action_bar(window, file).close_button.click()
 
-    assert tab_titles(window) == ["All", "Closed"]
+    assert tab_titles(window) == ["Active", "Closed"]
     assert tab_labels(window) == []
     assert tab_labels(window, "Closed") == [tmp_path.name, "18/09/2026  Foo"]
     assert task_listing(window, "Closed").item(1).data(_STATE_ROLE) == "closed"
@@ -203,7 +202,6 @@ def test_closed_tasks_are_hidden_from_the_other_tabs(window, tmp_path, make_task
 
     open_rows = [tmp_path.name, "17/09/2026  Still Open"]
     assert tab_labels(window) == open_rows
-    assert tab_labels(window, tmp_path.name) == ["17/09/2026  Still Open"]
     assert tab_labels(window, "Closed") == [tmp_path.name, "18/09/2026  Foo"]
 
 
@@ -213,16 +211,15 @@ def test_a_category_of_only_closed_tasks_leaves_the_other_tabs_alone(
     make_task(tmp_path, "260917", "Root")
     file = make_task(tmp_path / "Veritas", "260918", "Foo")
     window.navigate_to(tmp_path)
-    select_tab(window, "Veritas")
 
-    action_bar(window, file, "Veritas").close_button.click()
+    action_bar(window, file).close_button.click()
 
-    # the category stands as a divider in All, it gets no tab of its own, and
-    # the selection falls back to All now that the tab it was on is gone
-    assert tab_titles(window) == ["All", tmp_path.name, "Closed"]
+    # the category stands as a divider in Active, it gets no tab of its own,
+    # and the selection falls back to Active now that the tab it was on is gone
+    assert tab_titles(window) == ["Active", "Closed"]
     assert tab_labels(window) == [tmp_path.name, "17/09/2026  Root", "Veritas"]
     assert tab_labels(window, "Closed") == ["Veritas", "18/09/2026  Foo"]
-    assert window.tabs.tabText(window.tabs.currentIndex()) == "All"
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
 
 
 def test_there_is_no_closed_tab_without_closed_tasks(window, tmp_path, make_task):
@@ -230,7 +227,7 @@ def test_there_is_no_closed_tab_without_closed_tasks(window, tmp_path, make_task
 
     window.navigate_to(tmp_path)
 
-    assert tab_titles(window) == ["All", tmp_path.name]
+    assert tab_titles(window) == ["Active"]
 
 
 def test_a_closed_row_offers_only_the_resume_action(window, tmp_path, make_task):
@@ -273,7 +270,7 @@ def test_resuming_a_closed_task_reopens_it(window, tmp_path, make_task, fake_ope
     close_task(file.parent, "Foo")
     window.refresh()
 
-    assert tab_titles(window) == ["All", "Closed"]
+    assert tab_titles(window) == ["Active", "Closed"]
 
     select_tab(window, "Closed")
     bar = action_bar(window, tmp_path / "260918 - Foo.zip", "Closed")
@@ -292,10 +289,9 @@ def test_resuming_a_closed_task_reopens_it(window, tmp_path, make_task, fake_ope
     assert folder.is_dir()
     assert not (tmp_path / "260918 - Foo.zip").exists()
     # the task is back among the open ones and its .md is opened
-    assert tab_titles(window) == ["All", tmp_path.name]
+    assert tab_titles(window) == ["Active"]
     assert fake_open == [folder / "Foo.md"]
-    row = task_listing(window, tmp_path.name).item(0)
-    assert row.data(_STATE_ROLE) == "in-progress"
+    assert find_task(window, folder / "Foo.md").data(_STATE_ROLE) == "in-progress"
 
 
 def test_resuming_a_closed_task_reports_a_failure(
@@ -459,7 +455,7 @@ def test_switching_to_the_closed_tab_shows_the_archived_preview(
     select_task(window, tmp_path / "260919 - Bar.zip", "Closed")
     assert window.preview_area.isHidden() is False
 
-    select_tab(window, "All")
+    select_tab(window, "Active")
     select_task(window, active)
     assert window.preview_area.isHidden() is False
 
@@ -498,7 +494,7 @@ def test_selecting_an_active_task_restores_the_title(
     select_task(window, tmp_path / "260919 - Bar.zip", "Closed")
     assert window.preview_area.isHidden() is False
 
-    select_tab(window, "All")
+    select_tab(window, "Active")
     select_task(window, active)
 
     assert window.preview_area.isHidden() is False
@@ -574,7 +570,7 @@ def test_search_result_selects_low_open_task_and_shows_it(
     qtbot.keyClicks(window.search_panel.search_input, "Low Open")
     qtbot.waitUntil(lambda: window.search_panel.search_results.topLevelItemCount() > 0)
     from tests.gui_helpers import task_listing
-    listing = task_listing(window, "All")
+    listing = task_listing(window)
     item = window.search_panel.search_results.topLevelItem(0)
     assert item is not None
     window.search_panel.search_results.setCurrentItem(item)

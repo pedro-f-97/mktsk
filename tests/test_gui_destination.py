@@ -168,7 +168,7 @@ def test_clicking_a_category_separator_selects_it_in_the_tree(
     # and the heading now carries the marker of the destination
     assert _marker_pixels(listing, separated) > 0
     # and the tab in front stays the one it was
-    assert window.tabs.tabText(window.tabs.currentIndex()) == "All"
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
 
 
 def test_the_marker_follows_the_tree_selection(window, tmp_path, make_task):

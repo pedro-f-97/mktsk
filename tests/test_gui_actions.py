@@ -187,9 +187,8 @@ def test_open_button_reveals_a_task_from_a_category_tab(
 ):
     file = make_task(tmp_path / "Veritas", "260925", "FSociety")
     window.navigate_to(tmp_path)
-    select_tab(window, "Veritas")
 
-    action_bar(window, file, "Veritas").open_button.click()
+    action_bar(window, file).open_button.click()
 
     assert fake_open == [file.parent]
 
@@ -237,9 +236,9 @@ def test_resume_button_resumes_a_task_outside_the_current_directory(
 ):
     file = make_task(tmp_path / "Veritas", "260918", "FSociety")
     window.navigate_to(tmp_path)
-    listing = task_listing(window, "Veritas")
+    listing = task_listing(window)
 
-    listing.setCurrentItem(find_task(window, file, "Veritas"))
+    listing.setCurrentItem(find_task(window, file))
     listing.action_bar.resume_button.click()
 
     assert "# 30/09/2026" in file.read_text(encoding="utf-8")
@@ -283,14 +282,13 @@ def test_rename_button_keeps_the_active_tab(
 ):
     file = make_task(tmp_path / "Veritas", "260918", "FSociety")
     window.navigate_to(tmp_path)
-    select_tab(window, "Veritas")
     monkeypatch.setattr(
         "mktsk.gui.window.QInputDialog.getText", lambda *args: ("F Society Everbind", True)
     )
 
-    action_bar(window, file, "Veritas").rename_button.click()
+    action_bar(window, file).rename_button.click()
 
-    assert window.tabs.tabText(window.tabs.currentIndex()) == "Veritas"
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
 
 
 def test_cancelling_the_rename_changes_nothing(
@@ -736,7 +734,7 @@ def test_f5_performs_the_same_operation_as_the_refresh_button(
     window.title_input.setFocus()
     qtbot.keyClick(window.title_input, Qt.Key.Key_F5)
 
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Foo"]
+    assert tab_labels(window) == [tmp_path.name, "18/09/2026  Foo"]
 
 
 def test_f5_triggers_refresh_exactly_once(qtbot, window, tmp_path, make_task):
