@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
 )
 
 from .icons import (
-    _CLOSE_HOVER_ICON_COLOR,
     _draw_maximize,
     _draw_menu,
     _draw_minimize,
@@ -37,6 +36,7 @@ from .icons import (
 from .theme import (
     ThemeMode,
     apply_theme_mode,
+    current_tokens,
     save_theme_mode,
     stored_theme_mode,
 )
@@ -129,7 +129,7 @@ class TitleBar(QWidget):
             "Close",
             _draw_window_close,
             "titlebar-close",
-            hover_color=_CLOSE_HOVER_ICON_COLOR,
+            hover_color=current_tokens().color("danger"),
         )
         self.close_button.setObjectName("titlebar-close")
         self.close_button.clicked.connect(window.close)

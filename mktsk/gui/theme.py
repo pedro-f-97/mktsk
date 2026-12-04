@@ -64,7 +64,8 @@ class Tokens:
 
     The values live in :data:`_TOKENS`, which is the one place to edit a
     colour. `state_in_progress` is the accent and `state_closed` the muted
-    text, so the state colours stay in step with them.
+    text, so the state colours stay in step with them. `danger` is the
+    hover colour of the close button, drawn red-like in both schemes.
     """
 
     bg: str
@@ -75,6 +76,7 @@ class Tokens:
     text_secondary: str
     text_muted: str
     accent: str
+    danger: str
     state_open: str
     state_in_progress: str
     state_waiting: str
@@ -102,6 +104,7 @@ _TOKENS = {
         text_secondary="#48524C",
         text_muted="#5E6A63",
         accent="#1F6B45",
+        danger="#B3261E",
         state_open="#56707F",
         state_in_progress="#1F6B45",
         state_waiting="#7A6590",
@@ -117,6 +120,7 @@ _TOKENS = {
         text_secondary="#A9B5AD",
         text_muted="#84928A",
         accent="#7FD6A0",
+        danger="#E5383B",
         state_open="#8FA7B8",
         state_in_progress="#7FD6A0",
         state_waiting="#B2A0CC",
@@ -302,6 +306,10 @@ def build_palette(tokens: Tokens) -> QPalette:
     palette.setColor(disabled, QPalette.ColorRole.Highlight, selection)
 
     palette.setColor(QPalette.ColorRole.Accent, accent)
+    # the two-arg call above fills every group, including Disabled, but only
+    # disabled, checked controls read the disabled Accent, so it stays muted
+    # instead of flashing the accent colour
+    palette.setColor(disabled, QPalette.ColorRole.Accent, text_muted)
     return palette
 
 
