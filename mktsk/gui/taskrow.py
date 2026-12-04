@@ -52,7 +52,13 @@ from .selection import (
     _colour_group,
     _paint_selection,
 )
-from .theme import GROUP_TITLE_LETTER_SPACING, current_tokens, mono_font
+from .theme import (
+    GROUP_TITLE_LETTER_SPACING,
+    TEXT_SIZE_DELTA_PT,
+    current_tokens,
+    mono_font,
+    text_font,
+)
 
 _ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
 _COUNT_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -125,7 +131,8 @@ def _group_title_font(app_font: QFont) -> QFont:
     """Returns the font a group title is painted in.
 
     The bundled mono family at normal weight, uppercased at paint time, with
-    the theme's absolute letter spacing.
+    the theme's absolute letter spacing. Its point size is the mono base plus
+    `TEXT_SIZE_DELTA_PT`, so it grows with the task text.
 
     Args:
         app_font: the application font to size the mono font against.
@@ -134,6 +141,7 @@ def _group_title_font(app_font: QFont) -> QFont:
         The font of a group title.
     """
     font = mono_font(app_font)
+    font.setPointSizeF(font.pointSizeF() + TEXT_SIZE_DELTA_PT)
     font.setWeight(QFont.Weight.Normal)
     font.setCapitalization(QFont.Capitalization.AllUppercase)
     font.setLetterSpacing(
@@ -636,9 +644,12 @@ class _TaskDelegate(QStyledItemDelegate):
         pen_colour = _cell_pen(option)
         painter.setPen(pen_colour)
         # the date, state, interventions and last activity cells are painted in
-        # the mono metadata font; the task title keeps the application font
+        # the mono metadata font; the task title keeps the application font,
+        # grown by `TEXT_SIZE_DELTA_PT`
         mono = mono_font(QApplication.font())
         mono_metrics = QFontMetrics(mono)
+        task = text_font(QApplication.font())
+        task_metrics = QFontMetrics(task)
 
         date_cell = self.content_rect(cells, 0)
         # keep the first glyph clear of the selection rail
@@ -654,16 +665,19 @@ class _TaskDelegate(QStyledItemDelegate):
         )
 
         task_cell = self.content_rect(cells, 1)
-        task_text = option.fontMetrics.elidedText(
+        task_text = task_metrics.elidedText(
             helpers.readable_title(entry.title),
             Qt.TextElideMode.ElideRight,
             task_cell.width(),
         )
+        painter.save()
+        painter.setFont(task)
         painter.drawText(
             task_cell,
             _CELL_ALIGNMENT,
             task_text,
         )
+        painter.restore()
 
         # the paperclip and the count, only when the task has attachments
         clip_cell = self.content_rect(cells, 2)
@@ -750,7 +764,11 @@ class _TaskDelegate(QStyledItemDelegate):
     def sizeHint(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
-        size = super().sizeHint(option, index)
+        # measure the row with the task text font, so the style's padding
+        # follows the larger text and the height never clips it
+        sized = QStyleOptionViewItem(option)
+        sized.font = text_font(QApplication.font())
+        size = super().sizeHint(sized, index)
         size.setWidth(self.header.length())
         height = max(size.height(), self.min_height)
         if (

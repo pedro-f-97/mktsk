@@ -26,6 +26,9 @@ _MONO_FAMILY: str | None = None
 # how small the metadata text is next to the application font
 MONO_SIZE_FACTOR = 0.9
 
+# how much larger the task text and the group titles are than their base font
+TEXT_SIZE_DELTA_PT = 1.0
+
 # the absolute letter spacing of the uppercase mono group titles, in pixels
 GROUP_TITLE_LETTER_SPACING = 1.4
 
@@ -186,6 +189,29 @@ def mono_font(app_font: QFont) -> QFont:
         point = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).pointSize()
     font.setPointSizeF(point * MONO_SIZE_FACTOR)
     font.setWeight(QFont.Weight.Normal)
+    return font
+
+
+def text_font(app_font: QFont) -> QFont:
+    """Returns the font a task title is painted in.
+
+    It carries the application font at its point size plus
+    :data:`TEXT_SIZE_DELTA_PT`, so the task text grows without changing the
+    application font itself.
+
+    Args:
+        app_font: the application font to size the task text against.
+
+    Returns:
+        A QFont of the application font's family, larger by the delta.
+    """
+    font = QFont(app_font)
+    point = app_font.pointSizeF()
+    if point <= 0:
+        point = QFontDatabase.systemFont(
+            QFontDatabase.SystemFont.GeneralFont
+        ).pointSizeF()
+    font.setPointSizeF(point + TEXT_SIZE_DELTA_PT)
     return font
 
 
