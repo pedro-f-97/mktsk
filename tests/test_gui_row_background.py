@@ -23,6 +23,7 @@ from mktsk.gui.taskrow import (
     _GROUP_TITLE_PADDING,
     _MARKER_INSET,
     _MARKER_RADIUS,
+    _group_chevron_cell,
     _group_hairline,
     _group_title_colour,
     _group_title_font,
@@ -358,7 +359,14 @@ def test_a_group_hairline_stops_before_the_destination_dot():
     line = _group_hairline(rect, 40, 0, True)
     dot_left = rect.right() - _MARKER_INSET - int(_MARKER_RADIUS)
 
-    assert line.left() == rect.left() + _GROUP_TITLE_PADDING + 40 + _GROUP_TITLE_GAP
+    assert line.left() == (
+        rect.left()
+        + _GROUP_TITLE_PADDING
+        + _group_chevron_cell(rect).width()
+        + _GROUP_TITLE_GAP
+        + 40
+        + _GROUP_TITLE_GAP
+    )
     assert line.right() < dot_left
     assert line.height() == 1
 
@@ -368,7 +376,14 @@ def test_a_group_hairline_runs_to_the_edge_without_a_destination_dot():
 
     line = _group_hairline(rect, 40, 0, False)
 
-    assert line.left() == rect.left() + _GROUP_TITLE_PADDING + 40 + _GROUP_TITLE_GAP
+    assert line.left() == (
+        rect.left()
+        + _GROUP_TITLE_PADDING
+        + _group_chevron_cell(rect).width()
+        + _GROUP_TITLE_GAP
+        + 40
+        + _GROUP_TITLE_GAP
+    )
     assert line.right() == rect.right()
     assert line.height() == 1
 

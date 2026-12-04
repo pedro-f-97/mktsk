@@ -86,6 +86,7 @@ from .tasklist import TaskListing, TaskPanel
 from .taskrow import (
     _AGE_ROLE,
     _CATEGORY_ROLE,
+    _COLLAPSED_ROLE,
     _COUNT_ROLE,
     _ENTRY_ROLE,
     _GROUP_COUNT_ROLE,
@@ -93,7 +94,14 @@ from .taskrow import (
     _relative_age,
     _state_column_min_width,
 )
-from .theme import apply_theme_mode, current_tokens, stored_theme_mode
+from .theme import (
+    COLLAPSED_GROUPS_KEY,
+    apply_theme_mode,
+    current_tokens,
+    save_collapsed_groups,
+    stored_collapsed_groups,
+    stored_theme_mode,
+)
 from .titlebar import TITLEBAR_HEIGHT, TitleBar
 from .tray import TrayController
 from .tree import (
@@ -296,6 +304,9 @@ class MainWindow(QMainWindow):
         # the button on its last pixel column, and it never forces the hover
         # off while it is False, so a hover Qt sets itself is never cancelled
         self._close_hover_forced = False
+        # the destination paths of the collapsed groups, shared by the Active
+        # and Closed tabs and persisted between sessions
+        self._collapsed_groups: set[str] = set(stored_collapsed_groups(self.settings))
         # the reminder scheduler, created with the tray; set from the entry
         # point once the window exists
         self.reminder_scheduler: ReminderScheduler | None = None
@@ -589,7 +600,7 @@ class MainWindow(QMainWindow):
         self.directory_tree.bell_button.toggled.connect(self._toggle_reminders)
         self.title_input.returnPressed.connect(self.create_task)
         self.create_button.clicked.connect(self.create_task)
-        self.search_panel.task_activated.connect(self._select_task)
+        self.search_panel.task_activated.connect(self._reveal_task)
         self.toggle_button.clicked.connect(self.toggle_left_pane)
         # Ctrl+N starts a new task and Ctrl+F searches, wherever the focus is
         self.new_task_action = QAction("Start a new task", self)
@@ -835,11 +846,16 @@ class MainWindow(QMainWindow):
                 splitter.restoreState(state)
 
     def _save_state(self) -> None:
-        """Saves the size of the window and of every splitter for the next run."""
+        """Saves the size of the window and of every splitter for the next run,
+        together with the collapsed groups."""
         self.settings.setValue(_GEOMETRY_KEY, self.saveGeometry())
 
         for key, splitter in self._splitters().items():
             self.settings.setValue(key, splitter.saveState())
+
+        self.settings.setValue(
+            COLLAPSED_GROUPS_KEY, sorted(self._collapsed_groups)
+        )
 
     def attach_reminder_scheduler(self, scheduler: ReminderScheduler) -> None:
         """Takes the scheduler and adds the reminders panel behind the bell.
@@ -929,7 +945,7 @@ class MainWindow(QMainWindow):
         """
         path = self._resolve_reminder_task(task)
         if path is not None:
-            self._select_task(path)
+            self._reveal_task(path)
 
     def _align_header(self) -> None:
         """Gives every panel title the height of the tab bar, so they read as one
@@ -1245,7 +1261,7 @@ class MainWindow(QMainWindow):
                 empty.append((title, group.category))
 
             if archived:
-                self._add_heading(shut, title, None, len(archived))
+                self._add_heading(shut, title, group.category, len(archived))
                 for entry in archived:
                     self._add_task(shut, entry, today)
                 closed_here = True
@@ -1270,6 +1286,7 @@ class MainWindow(QMainWindow):
         panel = self.tabs.currentWidget()
         self._connect_state_filter_header(cast(TaskPanel, panel).listing.header)
         self._place_state_filter_button()
+        self._apply_collapse_to_listings()
         self._reload_search([
             (entry, title) for title, group in sections for entry in group.entries
         ])
@@ -1402,6 +1419,7 @@ class MainWindow(QMainWindow):
             )
         )
         tab.destination_requested.connect(self.select_destination)
+        tab.collapse_toggled.connect(self._on_collapse_toggled)
         # the preview follows the selection through the same path the action
         # bar takes, so nothing of it needs a special case for `Esc` or a click
         # on a category heading
@@ -1428,6 +1446,74 @@ class MainWindow(QMainWindow):
 
         self.tabs.setCurrentIndex(0)
 
+    def _apply_collapse_to_listings(self) -> None:
+        """Applies the shared collapsed state to every task listing.
+
+        Headings keep their chevron direction and the task rows of a collapsed
+        group are hidden; the heading itself stays visible.
+        """
+        for index in range(self.tabs.count()):
+            panel = cast(TaskPanel, self.tabs.widget(index))
+            listing = panel.listing
+            listing._base_path = str(self.current_directory)
+            listing.set_collapsed_paths(self._collapsed_groups)
+
+    def _on_collapse_toggled(self, path: str, collapsed: bool) -> None:
+        """Keeps the shared collapsed set in step with a toggle, persists it,
+        and re-applies the visibility to every tab.
+
+        Args:
+            path: the destination path of the group that was toggled.
+            collapsed: whether the group is now collapsed.
+        """
+        if collapsed:
+            self._collapsed_groups.add(path)
+        else:
+            self._collapsed_groups.discard(path)
+        save_collapsed_groups(self.settings, sorted(self._collapsed_groups))
+        self._apply_collapse_to_listings()
+
+    def _expand_group(self, key: str) -> None:
+        """Expands a group and persists the expansion.
+
+        Args:
+            key: the destination path of the group to expand.
+        """
+        if key in self._collapsed_groups:
+            self._collapsed_groups.discard(key)
+            save_collapsed_groups(self.settings, sorted(self._collapsed_groups))
+            self._apply_collapse_to_listings()
+
+    def _group_key_of(self, path: Path) -> str:
+        """Returns the destination path key of the group a task file stands in.
+
+        A task .md lives inside its dated folder, whose parent is the group
+        (the base directory or a category). A closed task stands as an
+        archive directly inside its group.
+
+        Args:
+            path: the .md of the task, or the archive that holds it.
+
+        Returns:
+            The absolute destination path of the group.
+        """
+        if standards.is_task_archive(path.name):
+            return str(path.parent)
+        return str(path.parent.parent)
+
+    def _reveal_task(self, path: Path) -> None:
+        """Expands the task's group first, then selects and scrolls to it.
+
+        Used wherever a task is selected or revealed: a search result, a
+        created or moved task, a reminder, a resume. Expanding a collapsed
+        group this way is persisted too.
+
+        Args:
+            path: the .md of the task, or the archive that holds it.
+        """
+        self._expand_group(self._group_key_of(path))
+        self._select_task(path)
+
     def _add_heading(
         self,
         tab: QListWidget,
@@ -1440,11 +1526,17 @@ class MainWindow(QMainWindow):
         # item keeps normal weight and its text exactly as written; the count
         # is kept out of the text and painted from a data role at paint time
         item.setFlags(Qt.ItemFlag.NoItemFlags)
+        # the destination path a group stands for: the category folder, or the
+        # base directory for the base group; it is the collapse-state key
+        key = str(category) if category is not None else str(self.current_directory)
         # only a heading that stands for a live category is worth storing: an
         # archive heading names no folder a new task could land in, so clicking
         # one cannot pick a destination
         if category is not None:
-            item.setData(_CATEGORY_ROLE, str(category))
+            item.setData(_CATEGORY_ROLE, key)
+        item.setData(
+            _COLLAPSED_ROLE, key in self._collapsed_groups
+        )
         item.setData(_GROUP_COUNT_ROLE, count)
         tab.addItem(item)
 
@@ -1532,6 +1624,7 @@ class MainWindow(QMainWindow):
             return
 
         self.refresh()
+        self._reveal_task(result.file)
         self.open_with_default_app(result.file)
 
     def rename_task(self, entry: listing.TaskEntry) -> None:
@@ -1614,7 +1707,7 @@ class MainWindow(QMainWindow):
 
         self.refresh()
         title = standards.task_folder_title(moved.name) or moved.name
-        self._select_task(moved / f"{title}.md")
+        self._reveal_task(moved / f"{title}.md")
 
     def open_with_default_app(self, path: Path) -> None:
         try:
@@ -1636,6 +1729,7 @@ class MainWindow(QMainWindow):
 
         self.open_with_default_app(result.file)
         self.refresh()
+        self._reveal_task(result.file)
         self.title_input.clear()
 
     def _drop_entry(self) -> listing.TaskEntry | None:
@@ -1703,7 +1797,7 @@ class MainWindow(QMainWindow):
         result = files.move_into_task(paths, entry.file.parent)
 
         self.refresh()
-        self._select_task(entry.file)
+        self._reveal_task(entry.file)
 
         if result.skipped:
             self._warn_skipped(result.skipped)

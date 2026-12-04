@@ -178,6 +178,39 @@
   stored on the group item is left as written (it is the destination key for new
   tasks), and the count is kept in an item data role, so it is recounted on refresh,
   tab switch, sort and task creation, closing or reopening
+- Every group row reserves a cell at its left for a collapse chevron, painted in the
+  `text_muted` token at the small icon size: it points right when the group is
+  collapsed and down when expanded. The glyph sits in a 12 px box centred within 0.5 px
+  on both axes, with at least 1 px of its ink free on every side, so the 2.0 stroke is
+  never cut. The cell around it is a square the height of the row minus a 2 px margin
+  at its top and its bottom (21 px in a 25 px row), so the hover box stays fully inside
+  the row, and the glyph is centred in it. Every title starts after that cell plus the
+  `_GROUP_TITLE_GAP` that separates it from its count and its hairline, whether the
+  group is collapsed or expanded, so the chevron never touches the title and the
+  titles stay aligned. The chevron itself is painted
+  only for groups that hold at least one task in the current tab; empty groups show no
+  chevron and cannot collapse, though they keep the reserved cell. While the pointer is
+  over the chevron cell of a group
+  that has one, the cell paints the same hover panel as the icon buttons of the window,
+  from the style's own primitive with no colour written down, and the pointer takes the
+  hand cursor of the other inline buttons; the rest of the row and an empty group's
+  cell are not marked, and the mark goes when the pointer leaves the viewport or the
+  row is rebuilt. A click on the chevron cell, which is the whole hover box, toggles the
+  group and does nothing else;
+  a click anywhere else on the row chooses the destination exactly as today. Group rows
+  stay non-selectable.
+- Collapsing hides the group's task rows and expanding shows them again; the header
+  count keeps showing the number of tasks of the group in the tab. Sorting, refresh,
+  tab switch and task creation, closing or reopening keep the collapsed state. The
+  state is shared by the Active and Closed tabs and is kept per group, keyed by the
+  group's absolute destination path.
+- Anything that selects or reveals a task (a search result, creating a task, moving a
+  task by drop, resuming a task, restoring the selection on refresh) expands the
+  task's group first; expanding this way is persisted too.
+- The collapsed groups are persisted in the GUI settings as the list of their
+  destination paths, under `groups/collapsed`. At start-up the state is applied;
+  entries whose group no longer exists are ignored. Nothing else in the settings is
+  touched.
 - A category without tasks stands as a heading of its own in `Active`, with no task
   under it: it gets nothing in `Closed`. A category that holds nothing but closed
   tasks stands as a heading of its own as well, empty in `Active`, for the same
@@ -440,17 +473,18 @@
   them, each with the reason it was left out, and the rest are counted in a line of
   their own
 - `QSettings` keeps only the visual state: the base folder is in the shared config file,
-  and the window and the panel sizes are the only things saved between sessions. On
-  `closeEvent` the window writes `saveGeometry()` under `window/geometry`, and
-  `saveState()` of each `QSplitter` of the window under `window/main_splitter` (the two
-  panes), `window/directory_splitter` (Directory over Search), `window/table_splitter`
-  (table over preview) and `window/preview_splitter` (Details beside Attachments). They
-  are read back once the widgets exist, and a value that is missing or does not read
-  back is ignored, so the window opens with the defaults it always had. The saved sizes
-  never override the rules of the content: a preview split saved with both panels in
-  view still hides Attachments when the task has none, leaving Details the full width,
-  and a Directory pane collapsed through the rail comes back collapsed, with the rail
-  reading `Show panel` and its chevron pointing right
+  and the window, the panel sizes and the collapsed groups are the only things saved
+  between sessions. On `closeEvent` the window writes `saveGeometry()` under
+  `window/geometry`, `saveState()` of each `QSplitter` of the window under
+  `window/main_splitter` (the two panes), `window/directory_splitter` (Directory over
+  Search), `window/table_splitter` (table over preview) and `window/preview_splitter`
+  (Details beside Attachments), and the collapsed groups as their destination paths
+  under `groups/collapsed`. They are read back once the widgets exist, and a value that
+  is missing or does not read back is ignored, so the window opens with the defaults it
+  always had. The saved sizes never override the rules of the content: a preview split
+  saved with both panels in view still hides Attachments when the task has none,
+  leaving Details the full width, and a Directory pane collapsed through the rail comes
+  back collapsed, with the rail reading `Show panel` and its chevron pointing right
 - Show `TaskError` in a `QMessageBox`; if opening the file fails, warn but never delete
   what was created; the warning carries the error as it is, `helpers.open_file` already
   words it, so the path is never hidden behind a duplicated prefix

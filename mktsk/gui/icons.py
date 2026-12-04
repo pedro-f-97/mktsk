@@ -261,6 +261,18 @@ def _draw_create(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(5, 9), QPointF(7, 11))
 
 
+def _draw_chevron_right(painter: QPainter, box: QRectF) -> None:
+    """Draws a chevron pointing right, for a collapsed group."""
+    painter.drawLine(QPointF(4, 3), QPointF(8, 6))
+    painter.drawLine(QPointF(8, 6), QPointF(4, 9))
+
+
+def _draw_chevron_down(painter: QPainter, box: QRectF) -> None:
+    """Draws a chevron pointing down, for an expanded group."""
+    painter.drawLine(QPointF(3, 4), QPointF(6, 8))
+    painter.drawLine(QPointF(6, 8), QPointF(9, 4))
+
+
 def _draw_content(painter: QPainter, box: QRectF) -> None:
     """Draws a document with two text lines, for searching inside tasks."""
     painter.drawLine(QPointF(2, 2), QPointF(14, 2))

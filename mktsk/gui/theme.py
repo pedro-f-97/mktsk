@@ -18,6 +18,10 @@ from PySide6.QtWidgets import QApplication
 
 THEME_MODE_KEY = "theme/mode"
 
+# the destination paths of the groups the user collapsed, shared by the
+# Active and Closed tabs and kept between sessions
+COLLAPSED_GROUPS_KEY = "groups/collapsed"
+
 # the bundled monospace fonts, shipped with the application
 _FONT_DIR = Path(__file__).resolve().parent / "fonts"
 _FONT_FILE = _FONT_DIR / "CommitMono-400-Regular.otf"
@@ -448,3 +452,33 @@ def save_theme_mode(settings: QSettings, mode: ThemeMode) -> None:
         mode: the mode to store.
     """
     settings.setValue(THEME_MODE_KEY, mode.value)
+
+
+def stored_collapsed_groups(settings: QSettings) -> list[str]:
+    """Returns the destination paths of the collapsed groups.
+
+    Entries whose group no longer exists are left here; the window drops them
+    when it applies the state at start-up.
+
+    Args:
+        settings: the settings the GUI already uses.
+
+    Returns:
+        The stored destination paths, or an empty list when none is stored.
+    """
+    value = settings.value(COLLAPSED_GROUPS_KEY)
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value]
+    return [str(path) for path in value]
+
+
+def save_collapsed_groups(settings: QSettings, paths: list[str]) -> None:
+    """Stores the destination paths of the collapsed groups.
+
+    Args:
+        settings: the settings the GUI already uses.
+        paths: the destination paths of the groups that are collapsed.
+    """
+    settings.setValue(COLLAPSED_GROUPS_KEY, paths)

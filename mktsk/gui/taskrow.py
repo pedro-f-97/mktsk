@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QStyledItemDelegate,
     QStyleFactory,
     QStyleOption,
+    QStyleOptionToolButton,
     QStyleOptionViewItem,
     QWidget,
 )
@@ -40,6 +41,9 @@ from mktsk import helpers, listing, parsing, standards
 from .icons import (
     _ICON_SIZE,
     _ROW_ICON_SIZE,
+    _SMALL_ICON_SIZE,
+    _draw_chevron_down,
+    _draw_chevron_right,
     _draw_clip,
     _stroked_icon_at,
 )
@@ -72,6 +76,9 @@ _CATEGORY_ROLE = Qt.ItemDataRole.UserRole + 5
 # the number of tasks of the group a heading stands for in the current tab,
 # painted at paint time and never stored in the item text
 _GROUP_COUNT_ROLE = Qt.ItemDataRole.UserRole + 6
+# whether a heading's group is collapsed, keyed by the group's destination
+# path; shared by the Active and Closed tabs
+_COLLAPSED_ROLE = Qt.ItemDataRole.UserRole + 7
 
 # the clip column has no heading: the paperclip says it
 _HEADINGS = ("Date", "Task", "", "State", "Interventions", "Last activity")
@@ -95,12 +102,77 @@ _MARKER_INSET = 12
 # the room a group title keeps at its left and the gap between it and its line
 _GROUP_TITLE_PADDING = _COLUMN_PADDING
 _GROUP_TITLE_GAP = 8
+# the chevron glyph keeps the beside-text size; the cell and the hover box
+# around it grow with the row, so the style frame stays inside the row
+_GROUP_CHEVRON_CELL = _SMALL_ICON_SIZE
+# the free room the square cell keeps above and below it inside the row
+_GROUP_CHEVRON_MARGIN = 2
 
 # the height of the hairline under a column header
 _HEADER_LINE_HEIGHT = 1
 
 _CELL_ALIGNMENT = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 _COUNT_ALIGNMENT = int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+
+
+def _group_chevron_cell(row: QRect) -> QRect:
+    """Returns the square cell reserved at the left of a group row.
+
+    The cell is the click area and the hover box, and it keeps the same margin
+    above and below it inside the row, so the style frame never touches the row
+    boundaries. It is the one geometry the click, the hover and the glyph share.
+
+    Args:
+        row: the group row.
+
+    Returns:
+        The square cell reserved for the collapse chevron.
+    """
+    side = row.height() - 2 * _GROUP_CHEVRON_MARGIN
+    return QRect(
+        row.left() + _GROUP_TITLE_PADDING,
+        row.top() + _GROUP_CHEVRON_MARGIN,
+        side,
+        side,
+    )
+
+
+def _group_chevron_box(row: QRect) -> QRect:
+    """Returns the square the chevron glyph is painted in.
+
+    It sits inside the reserved cell, centred on both axes, so the glyph never
+    leaves the room its cell keeps.
+
+    Args:
+        row: the group row.
+
+    Returns:
+        The box of the chevron glyph, inside its cell.
+    """
+    cell = _group_chevron_cell(row)
+    offset = (cell.width() - _GROUP_CHEVRON_CELL) // 2
+    return QRect(
+        cell.left() + offset,
+        cell.top() + offset,
+        _GROUP_CHEVRON_CELL,
+        _GROUP_CHEVRON_CELL,
+    )
+
+
+def _group_title_left(row: QRect) -> int:
+    """Returns the x a group title starts at.
+
+    The title starts after the reserved chevron cell and the same gap that
+    separates it from its count and from the hairline, so the chevron never
+    touches it, whether the group is collapsed or expanded.
+
+    Args:
+        row: the group row.
+
+    Returns:
+        The left edge of the title.
+    """
+    return _group_chevron_cell(row).right() + 1 + _GROUP_TITLE_GAP
 
 
 def _row_background(
@@ -187,7 +259,7 @@ def _group_hairline(rect: QRect, title_width: int, count_width: int, has_dot: bo
     Returns:
         The one-pixel hairline beside the title and its count.
     """
-    left = rect.left() + _GROUP_TITLE_PADDING + title_width + _GROUP_TITLE_GAP
+    left = _group_title_left(rect) + title_width + _GROUP_TITLE_GAP
     if count_width:
         # the hairline starts after the count and the gap that follows it
         left += count_width + _GROUP_TITLE_GAP
@@ -451,6 +523,9 @@ class _TaskDelegate(QStyledItemDelegate):
         # the row of the heading that stands for the category a drop would move
         # a task into, or -1 while no category is marked
         self.drop_row = -1
+        # the row of the heading whose chevron cell the pointer is over, or -1
+        # while the pointer is anywhere else
+        self.hover_row = -1
 
     def column_rect(self, row: QRect, column: int) -> QRect:
         """Returns the rectangle of a column within a row, from the header
@@ -552,7 +627,7 @@ class _TaskDelegate(QStyledItemDelegate):
         text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
         count = index.data(_GROUP_COUNT_ROLE)
         count_text = str(count) if count is not None else ""
-        left = option.rect.left() + _GROUP_TITLE_PADDING
+        left = _group_title_left(option.rect)
         right = option.rect.right() - _GROUP_TITLE_PADDING
         if has_dot:
             right = (
@@ -565,6 +640,12 @@ class _TaskDelegate(QStyledItemDelegate):
             text.upper(), Qt.TextElideMode.ElideRight, max(right - left + 1, 0)
         )
         width = metrics.horizontalAdvance(title)
+
+        collapsed = bool(index.data(_COLLAPSED_ROLE))
+        if count is not None and count > 0:
+            # the chevron, painted only when the group holds at least one task;
+            # empty groups keep the reserved cell but show no glyph
+            self._paint_chevron(painter, option.rect, collapsed)
 
         painter.save()
         painter.setFont(font)
@@ -598,6 +679,63 @@ class _TaskDelegate(QStyledItemDelegate):
             _group_hairline(option.rect, width, count_width, has_dot),
             _hairline_colour(),
         )
+
+    def _paint_chevron_hover(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        """Paints the hover panel of a chevron cell, as the icon buttons do.
+
+        The panel comes from the same primitive the style paints for the icon
+        buttons of the window, with the same palette, so its shape, radius,
+        line and colours are the style's own and no colour is written down.
+
+        Args:
+            painter: the painter the row is being drawn with.
+            option: what the row is painted from, holding its rect, state and
+                palette.
+            index: the group row whose chevron cell is hovered.
+        """
+        panel = QStyleOptionToolButton()
+        panel.rect = _group_chevron_cell(option.rect)
+        panel.state = (
+            QStyle.StateFlag.State_Enabled
+            | QStyle.StateFlag.State_MouseOver
+            | QStyle.StateFlag.State_Raised
+        )
+        panel.palette = option.palette
+        widget = option.widget
+        style = widget.style() if widget is not None else QApplication.style()
+        style.drawPrimitive(
+            QStyle.PrimitiveElement.PE_PanelButtonTool,
+            panel,
+            painter,
+            widget,
+        )
+
+    def _paint_chevron(
+        self,
+        painter: QPainter,
+        rect: QRect,
+        collapsed: bool,
+    ) -> None:
+        """Paints the collapse chevron at the left of a group row.
+
+        It points right when the group is collapsed and down when it is
+        expanded, coloured from the `text_muted` token at the small icon size.
+
+        Args:
+            painter: the painter the row is being drawn with.
+            rect: the group row rectangle.
+            collapsed: whether the group is collapsed.
+        """
+        draw = _draw_chevron_right if collapsed else _draw_chevron_down
+        color = current_tokens().color("text_muted")
+        icon = _stroked_icon_at(color, draw, _SMALL_ICON_SIZE)
+        pixmap = icon.pixmap(QSize(_SMALL_ICON_SIZE, _SMALL_ICON_SIZE))
+        painter.drawPixmap(_group_chevron_box(rect), pixmap)
 
     def paint(
         self,
@@ -649,6 +787,14 @@ class _TaskDelegate(QStyledItemDelegate):
             has_dot = self.destination is not None and (
                 index.data(_CATEGORY_ROLE) == self.destination
             )
+            group_count = index.data(_GROUP_COUNT_ROLE)
+            if (
+                index.row() == self.hover_row
+                and group_count is not None
+                and group_count > 0
+            ):
+                # the cell of a group that carries a chevron, under the pointer
+                self._paint_chevron_hover(painter, separator_option, index)
             self._paint_group_title(painter, option, index, has_dot)
             if has_dot:
                 # the destination marker, in the colour of the header icons
