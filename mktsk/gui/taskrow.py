@@ -588,10 +588,18 @@ class _TaskDelegate(QStyledItemDelegate):
                         _DROP_TINT_WEIGHT,
                     ),
                 )
-            # the style draws only the row: the title is painted here in the
-            # mono uppercase style, with the hairline that follows it
+            # the base paint refills the text from the display role, so the
+            # style is asked to paint the row directly: it draws no text, and
+            # the title is painted here once in the mono uppercase style
             separator_option.text = ""
-            super().paint(painter, separator_option, index)
+            widget = option.widget
+            style = widget.style() if widget is not None else QApplication.style()
+            style.drawControl(
+                QStyle.ControlElement.CE_ItemViewItem,
+                separator_option,
+                painter,
+                widget,
+            )
             has_dot = self.destination is not None and (
                 index.data(_CATEGORY_ROLE) == self.destination
             )
