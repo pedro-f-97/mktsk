@@ -31,9 +31,10 @@ from mktsk.gui.taskrow import (
 )
 from mktsk.gui.theme import (
     GROUP_TITLE_LETTER_SPACING,
+    GROUP_TITLE_WEIGHT,
     ThemeMode,
     apply_theme_mode,
-    mono_font,
+    group_title_family,
 )
 from tests.gui_helpers import (
     find_task,
@@ -338,12 +339,12 @@ def test_the_group_row_keeps_the_task_text_and_paints_no_band(
     assert heading.text() == "Veritas"
 
 
-def test_a_group_title_is_painted_in_mono_uppercase_without_bold():
+def test_a_group_title_is_painted_in_mono_uppercase_and_semibold():
     font = _group_title_font(QApplication.font())
 
-    assert font.family() == mono_font(QApplication.font()).family()
+    assert font.family() == group_title_family()
     assert font.capitalization() == QFont.Capitalization.AllUppercase
-    assert font.weight() == QFont.Weight.Normal
+    assert font.weight() == GROUP_TITLE_WEIGHT
     assert font.letterSpacingType() == QFont.SpacingType.AbsoluteSpacing
     # Qt stores the spacing in fixed point, so the value comes back rounded
     assert font.letterSpacing() == pytest.approx(

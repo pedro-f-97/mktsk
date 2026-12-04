@@ -16,6 +16,7 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
+    QFontDatabase,
     QFontMetrics,
     QPainter,
     QPalette,
@@ -54,8 +55,10 @@ from .selection import (
 )
 from .theme import (
     GROUP_TITLE_LETTER_SPACING,
-    TEXT_SIZE_DELTA_PT,
+    GROUP_TITLE_SIZE_DELTA_PT,
+    GROUP_TITLE_WEIGHT,
     current_tokens,
+    group_title_family,
     mono_font,
     text_font,
 )
@@ -130,19 +133,26 @@ def _header_hairline(rect: QRect) -> QRect:
 def _group_title_font(app_font: QFont) -> QFont:
     """Returns the font a group title is painted in.
 
-    The bundled mono family at normal weight, uppercased at paint time, with
-    the theme's absolute letter spacing. Its point size is the mono base plus
-    `TEXT_SIZE_DELTA_PT`, so it grows with the task text.
+    The bundled IBM Plex Mono SemiBold family at :data:`GROUP_TITLE_WEIGHT`,
+    uppercased at paint time, with the theme's absolute letter spacing. Its
+    point size is the application font's size plus
+    :data:`GROUP_TITLE_SIZE_DELTA_PT`, so group titles are a bit bigger than
+    task titles and grow with the application font.
 
     Args:
-        app_font: the application font to size the mono font against.
+        app_font: the application font to size the group title against.
 
     Returns:
         The font of a group title.
     """
-    font = mono_font(app_font)
-    font.setPointSizeF(font.pointSizeF() + TEXT_SIZE_DELTA_PT)
-    font.setWeight(QFont.Weight.Normal)
+    font = QFont(group_title_family())
+    point = app_font.pointSize()
+    if point <= 0:
+        point = QFontDatabase.systemFont(
+            QFontDatabase.SystemFont.GeneralFont
+        ).pointSize()
+    font.setPointSizeF(point + GROUP_TITLE_SIZE_DELTA_PT)
+    font.setWeight(GROUP_TITLE_WEIGHT)
     font.setCapitalization(QFont.Capitalization.AllUppercase)
     font.setLetterSpacing(
         QFont.SpacingType.AbsoluteSpacing, GROUP_TITLE_LETTER_SPACING

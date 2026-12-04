@@ -595,6 +595,7 @@ def test_the_scheme_handler_does_nothing_without_an_application(qapp, monkeypatc
 
 def _reset_font_cache(monkeypatch):
     monkeypatch.setattr("mktsk.gui.theme._MONO_FAMILY", None)
+    monkeypatch.setattr("mktsk.gui.theme._IBM_PLEX_FAMILY", None)
 
 
 def test_load_fonts_returns_the_bundled_commit_mono_family(qapp, monkeypatch):
@@ -616,7 +617,7 @@ def test_load_fonts_returns_the_bundled_commit_mono_family(qapp, monkeypatch):
 
     assert load_fonts() == "CommitMono"
     assert load_fonts() == "CommitMono"
-    assert len(calls) == 1
+    assert len(calls) == 2
 
 
 def test_load_fonts_returns_the_system_fixed_pitch_family_when_the_file_is_missing(

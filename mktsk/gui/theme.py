@@ -18,19 +18,29 @@ from PySide6.QtWidgets import QApplication
 
 THEME_MODE_KEY = "theme/mode"
 
-# the bundled monospace font, shipped with the application
+# the bundled monospace fonts, shipped with the application
 _FONT_DIR = Path(__file__).resolve().parent / "fonts"
 _FONT_FILE = _FONT_DIR / "CommitMono-400-Regular.otf"
-# the family name the font registers under, once loaded
+_IBM_PLEX_FILE = _FONT_DIR / "IBMPlexMono-SemiBold.ttf"
+# the family names the fonts register under, once loaded
 _MONO_FAMILY: str | None = None
+_IBM_PLEX_FAMILY: str | None = None
 # how small the metadata text is next to the application font
 MONO_SIZE_FACTOR = 0.9
 
-# how much larger the task text and the group titles are than their base font
+# how much larger the task text is than the application font
 TEXT_SIZE_DELTA_PT = 1.0
+
+# how much larger a group title is than the application font; group titles are
+# painted a bit bigger than task titles
+GROUP_TITLE_SIZE_DELTA_PT = 1.5
 
 # the absolute letter spacing of the uppercase mono group titles, in pixels
 GROUP_TITLE_LETTER_SPACING = 1.4
+
+# the weight of the uppercase mono group titles; the bundled IBM Plex Mono
+# SemiBold face resolves to this weight without synthesis
+GROUP_TITLE_WEIGHT = QFont.Weight.DemiBold
 
 
 class ThemeMode(enum.StrEnum):
@@ -148,27 +158,46 @@ def _fallback_family() -> str:
 
 
 def load_fonts() -> str:
-    """Registers the bundled Commit Mono font and returns its family name.
+    """Registers the bundled fonts and returns the Commit Mono family name.
 
-    The font is loaded once; a second call is a no-op. If the file is missing
-    or fails to load, returns the system fixed-pitch family and never raises.
+    The fonts are loaded once; a second call is a no-op. If a file is missing
+    or fails to load, returns the system fixed-pitch family for Commit Mono
+    and never raises.
     """
-    global _MONO_FAMILY
-    if _MONO_FAMILY is not None:
-        return _MONO_FAMILY
-    if not _FONT_FILE.exists():
-        _MONO_FAMILY = _fallback_family()
-        return _MONO_FAMILY
-    font_id = QFontDatabase.addApplicationFont(str(_FONT_FILE))
-    if font_id == -1:
-        _MONO_FAMILY = _fallback_family()
-        return _MONO_FAMILY
-    families = QFontDatabase.applicationFontFamilies(font_id)
-    if families:
-        _MONO_FAMILY = families[0]
-        return _MONO_FAMILY
-    _MONO_FAMILY = _fallback_family()
+    global _MONO_FAMILY, _IBM_PLEX_FAMILY
+    if _MONO_FAMILY is None:
+        if not _FONT_FILE.exists():
+            _MONO_FAMILY = _fallback_family()
+        else:
+            font_id = QFontDatabase.addApplicationFont(str(_FONT_FILE))
+            if font_id == -1:
+                _MONO_FAMILY = _fallback_family()
+            else:
+                families = QFontDatabase.applicationFontFamilies(font_id)
+                _MONO_FAMILY = families[0] if families else _fallback_family()
+    if _IBM_PLEX_FAMILY is None and _IBM_PLEX_FILE.exists():
+        ibm_id = QFontDatabase.addApplicationFont(str(_IBM_PLEX_FILE))
+        if ibm_id != -1:
+            ibm_families = QFontDatabase.applicationFontFamilies(ibm_id)
+            if ibm_families:
+                _IBM_PLEX_FAMILY = ibm_families[0]
     return _MONO_FAMILY
+
+
+def group_title_family() -> str:
+    """Returns the family name of the bundled IBM Plex Mono SemiBold face.
+
+    The name is taken from what :func:`addApplicationFont` returned for the
+    bundled TTF, so it always matches the real registered face. If the font
+    could not be loaded, falls back to the Commit Mono family.
+
+    Returns:
+        The IBM Plex Mono family name, or the Commit Mono family as fallback.
+    """
+    load_fonts()
+    if _IBM_PLEX_FAMILY is not None:
+        return _IBM_PLEX_FAMILY
+    return load_fonts()
 
 
 def mono_font(app_font: QFont) -> QFont:
