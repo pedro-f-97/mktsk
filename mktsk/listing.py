@@ -1,5 +1,6 @@
 import datetime
 import os
+import re
 import stat
 import zipfile
 from pathlib import Path
@@ -684,6 +685,11 @@ class ContentHit(NamedTuple):
         category: the category path or None for the base directory.
         task_path: the path to the task file or archive.
         excerpt: a short excerpt around the match.
+        spans: the spans of the matched text inside `excerpt`, as
+            `(start, end)` character pairs, computed with the same match rule
+            the search uses.
+        section_date: the date of the section the match stands in, or None
+            when the text carries no dated section before it.
     """
 
     date: datetime.date
@@ -691,6 +697,8 @@ class ContentHit(NamedTuple):
     category: Path | None
     task_path: Path
     excerpt: str
+    spans: list[tuple[int, int]]
+    section_date: datetime.date | None
 
 
 def _read_task_content_for_search(entry: TaskEntry) -> str:
@@ -715,13 +723,24 @@ def _read_task_content_for_search(entry: TaskEntry) -> str:
             return ""
 
 
-def _make_excerpt(text: str, query_words_folded: list[str], context_words: int) -> str:
-    """Builds an excerpt around the first word containing any query word."""
-    words = text.split()
-    if not words:
-        return ""
+def _word_spans(text: str) -> list[tuple[str, int, int]]:
+    """Returns each non-whitespace run of `text` with its character span."""
+    return [(match.group(), match.start(), match.end()) for match in re.finditer(r"\S+", text)]
 
-    folded_words = [_folded(word) for word in words]
+
+def _make_excerpt(
+    text: str, query_words_folded: list[str], context_words: int
+) -> tuple[str, list[tuple[int, int]], int]:
+    """Builds an excerpt around the first word containing any query word.
+
+    Returns the excerpt, the spans of the matched words inside it as
+    `(start, end)` character pairs, and the index of the first matched word.
+    """
+    words = _word_spans(text)
+    if not words:
+        return "", [], -1
+
+    folded_words = [_folded(word) for word, _start, _end in words]
     first_index = -1
     for i, folded_word in enumerate(folded_words):
         for query_word in query_words_folded:
@@ -732,20 +751,55 @@ def _make_excerpt(text: str, query_words_folded: list[str], context_words: int) 
             break
 
     if first_index == -1:
-        return ""
+        return "", [], -1
 
     start = max(0, first_index - context_words)
     end = min(len(words), first_index + context_words + 1)
 
-    excerpt_words = words[start:end]
-    result = " ".join(excerpt_words)
-
+    parts: list[str] = []
+    pos = 0
+    spans: list[tuple[int, int]] = []
     if start > 0:
-        result = "…" + result
+        parts.append("…")
+        pos += 1
+    for index in range(start, end):
+        word, _word_start, _word_end = words[index]
+        if index > start:
+            parts.append(" ")
+            pos += 1
+        folded = folded_words[index]
+        is_match = any(
+            query_word and query_word in folded for query_word in query_words_folded
+        )
+        parts.append(word)
+        if is_match:
+            spans.append((pos, pos + len(word)))
+        pos += len(word)
     if end < len(words):
-        result = result + "…"
+        parts.append("…")
+        pos += 1
 
-    return result
+    return "".join(parts), spans, first_index
+
+
+def _line_of(text: str, offset: int) -> int:
+    """Returns the line number, counting from 1, that holds `offset`."""
+    return text.count("\n", 0, offset) + 1
+
+
+def _section_date_at(text: str, line: int) -> datetime.date | None:
+    """Returns the date of the section that holds `line`, or None.
+
+    The section is the last dated level-1 heading at or before `line`.
+    """
+    parsed = parsing.parse_task(text)
+    date: datetime.date | None = None
+    for intervention in parsed.interventions:
+        if intervention.line <= line:
+            date = intervention.date
+        else:
+            break
+    return date
 
 
 def search_task_contents(
@@ -775,7 +829,13 @@ def search_task_contents(
             if not all(word in folded_text for word in query_words_folded):
                 continue
 
-            excerpt = _make_excerpt(text, query_words_folded, context_words)
+            excerpt, spans, first_index = _make_excerpt(
+                text, query_words_folded, context_words
+            )
+            # the search only reaches the excerpt when a word matched, so
+            # `first_index` always points at a matched word here
+            first_match_offset = _word_spans(text)[first_index][1]
+            section_date = _section_date_at(text, _line_of(text, first_match_offset))
             hits.append(
                 ContentHit(
                     date=entry.date,
@@ -783,6 +843,8 @@ def search_task_contents(
                     category=group.category,
                     task_path=entry.file,
                     excerpt=excerpt,
+                    spans=spans,
+                    section_date=section_date,
                 )
             )
 
