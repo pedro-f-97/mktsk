@@ -23,6 +23,7 @@ from mktsk.gui.taskrow import (
     _GROUP_TITLE_PADDING,
     _MARKER_INSET,
     _MARKER_RADIUS,
+    _group_chevron_cell,
     _group_hairline,
     _group_title_colour,
     _group_title_font,
@@ -252,14 +253,14 @@ def test_even_and_odd_task_rows_paint_no_background(window, tmp_path, make_task)
     make_task(tmp_path / "Veritas", "260918", "Foo")
     make_task(tmp_path / "Veritas", "260919", "Bar")
     window.navigate_to(tmp_path)
-    listing = task_listing(window, "Veritas")
+    listing = task_listing(window)
 
     brushes = [
         _row_background(listing.indexFromItem(listing.item(index)))
         for index in range(listing.count())
     ]
 
-    assert len(brushes) == 2
+    assert len(brushes) == 3
     assert all(brush.style() == Qt.BrushStyle.NoBrush for brush in brushes)
 
 
@@ -298,7 +299,7 @@ def test_a_selected_row_is_tinted(
     make_task(tmp_path, "260918", "Foo")
     make_task(tmp_path, "260919", "Bar")
     window.navigate_to(tmp_path)
-    listing = task_listing(window, tmp_path.name)
+    listing = task_listing(window)
     item = listing.item(1)
     base = listing.viewport().palette().color(QPalette.ColorRole.Base)
     group = _colour_group(_SELECTED)
@@ -355,10 +356,17 @@ def test_a_group_title_is_painted_in_mono_uppercase_and_semibold():
 def test_a_group_hairline_stops_before_the_destination_dot():
     rect = QRect(0, 0, 200, 30)
 
-    line = _group_hairline(rect, 40, True)
+    line = _group_hairline(rect, 40, 0, True)
     dot_left = rect.right() - _MARKER_INSET - int(_MARKER_RADIUS)
 
-    assert line.left() == rect.left() + _GROUP_TITLE_PADDING + 40 + _GROUP_TITLE_GAP
+    assert line.left() == (
+        rect.left()
+        + _GROUP_TITLE_PADDING
+        + _group_chevron_cell(rect).width()
+        + _GROUP_TITLE_GAP
+        + 40
+        + _GROUP_TITLE_GAP
+    )
     assert line.right() < dot_left
     assert line.height() == 1
 
@@ -366,9 +374,16 @@ def test_a_group_hairline_stops_before_the_destination_dot():
 def test_a_group_hairline_runs_to_the_edge_without_a_destination_dot():
     rect = QRect(0, 0, 200, 30)
 
-    line = _group_hairline(rect, 40, False)
+    line = _group_hairline(rect, 40, 0, False)
 
-    assert line.left() == rect.left() + _GROUP_TITLE_PADDING + 40 + _GROUP_TITLE_GAP
+    assert line.left() == (
+        rect.left()
+        + _GROUP_TITLE_PADDING
+        + _group_chevron_cell(rect).width()
+        + _GROUP_TITLE_GAP
+        + 40
+        + _GROUP_TITLE_GAP
+    )
     assert line.right() == rect.right()
     assert line.height() == 1
 

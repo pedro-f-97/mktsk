@@ -145,7 +145,7 @@ def test_refresh_reloads_both_the_tree_and_the_lists(window, tmp_path, make_task
     window.refresh_button.click()
 
     assert tree_child_labels(window) == ["Veritas"]
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Foo"]
+    assert tab_labels(window) == [tmp_path.name, "18/09/2026  Foo", "Veritas"]
 
 
 def test_the_bottom_bar_stays_in_the_right_panel(window):
@@ -459,7 +459,7 @@ def test_refresh_still_reloads_the_listing(window, tmp_path, make_task):
 
     window.refresh_button.click()
 
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Foo"]
+    assert tab_labels(window) == [tmp_path.name, "18/09/2026  Foo", "Veritas"]
 
 
 def test_the_rail_width_does_not_change_when_the_window_is_resized(window):
@@ -561,4 +561,4 @@ def test_refresh_stays_visible_and_works_with_the_pane_collapsed(
 
     assert window.splitter.sizes()[0] == 0
     assert window.refresh_button.isVisible()
-    assert tab_labels(window, tmp_path.name) == ["18/09/2026  Foo"]
+    assert tab_labels(window) == [tmp_path.name, "18/09/2026  Foo"]

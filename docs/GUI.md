@@ -156,7 +156,7 @@
   drawn like the other icons, in the colour the Directory header buttons carry,
   smaller than their icons, out of the tab order and top-aligned in the row, so
   the bar keeps its height and its line with the Directory header
-- Clicking a category heading in `All` picks that folder as the destination just as
+- Clicking a category heading in `Active` picks that folder as the destination just as
   clicking it in the tree does, so the label names it and the next task lands there; the
   heading drops the selected task first, through the same path `Esc` takes. A task row
   never changes the destination, and a `Closed` heading stands for no folder a task could
@@ -168,23 +168,58 @@
 - Clicking the heading of the base folder clears the destination, like the `x` on the
   label: the tree selection drops, the line, the `x` and the marker go with it, and the
   next task lands in the base folder
-- The task list comes from `find_task_groups`: one tab per category, the current
-  directory being a category named after itself, plus an `All` tab first; only
-  categories that hold tasks get a tab
-- `All` lists every task under a heading per category, headings in the mono uppercase
-  style and not selectable; a category tab lists just its own tasks, with no heading. Neither shows a
-  closed task: a category whose tasks are all closed gets no tab of its own, and a
-  `Closed` tab last holds every archive under a heading per category, appearing only
-  when there is at least one
-- A category without tasks stands as a heading of its own in `All`, with no task under
-  it: it gets no tab of its own and nothing in `Closed`. A category that holds nothing
-  but closed tasks stands as a heading of its own as well, for the same reason: its
-  tasks are gone into their archives, so what is left of them is the folder. Clicking
-  it picks it as the destination and a task can be dropped on it, so a category can be
-  filled without entering it. It goes last among the headings, in alphabetical order
-  with the other empty ones, whether the tab is ordered by a column or not, because it
-  carries no task to order by
-- The active tab survives a refresh or a new task; when its category is gone, `All`
+- The task list comes from `find_task_groups` and holds exactly two tabs: `Active`
+  first, listing every task that is not closed under a heading per group, and `Closed`
+  last, listing the closed tasks under a heading per group, appearing only when there
+  is at least one; per-category tabs no longer exist
+- Every group header shows the number of tasks of that group in the current tab,
+  painted at paint time in the `text_muted` token, in the same font as the title, to
+  the right of the title and before the hairline; empty groups show `0`. The text
+  stored on the group item is left as written (it is the destination key for new
+  tasks), and the count is kept in an item data role, so it is recounted on refresh,
+  tab switch, sort and task creation, closing or reopening
+- Every group row reserves a cell at its left for a collapse chevron, painted in the
+  `text_muted` token at the small icon size: it points right when the group is
+  collapsed and down when expanded. The glyph sits in a 12 px box centred within 0.5 px
+  on both axes, with at least 1 px of its ink free on every side, so the 2.0 stroke is
+  never cut. The cell around it is a square the height of the row minus a 2 px margin
+  at its top and its bottom (21 px in a 25 px row), so the hover box stays fully inside
+  the row, and the glyph is centred in it. Every title starts after that cell plus the
+  `_GROUP_TITLE_GAP` that separates it from its count and its hairline, whether the
+  group is collapsed or expanded, so the chevron never touches the title and the
+  titles stay aligned. The chevron itself is painted
+  only for groups that hold at least one task in the current tab; empty groups show no
+  chevron and cannot collapse, though they keep the reserved cell. While the pointer is
+  over the chevron cell of a group
+  that has one, the cell paints the same hover panel as the icon buttons of the window,
+  from the style's own primitive with no colour written down, and the pointer takes the
+  hand cursor of the other inline buttons; the rest of the row and an empty group's
+  cell are not marked, and the mark goes when the pointer leaves the viewport or the
+  row is rebuilt. A click on the chevron cell, which is the whole hover box, toggles the
+  group and does nothing else;
+  a click anywhere else on the row chooses the destination exactly as today. Group rows
+  stay non-selectable.
+- Collapsing hides the group's task rows and expanding shows them again; the header
+  count keeps showing the number of tasks of the group in the tab. Sorting, refresh,
+  tab switch and task creation, closing or reopening keep the collapsed state. The
+  state is shared by the Active and Closed tabs and is kept per group, keyed by the
+  group's absolute destination path.
+- Anything that selects or reveals a task (a search result, creating a task, moving a
+  task by drop, resuming a task, restoring the selection on refresh) expands the
+  task's group first; expanding this way is persisted too.
+- The collapsed groups are persisted in the GUI settings as the list of their
+  destination paths, under `groups/collapsed`. At start-up the state is applied;
+  entries whose group no longer exists are ignored. Nothing else in the settings is
+  touched.
+- A category without tasks stands as a heading of its own in `Active`, with no task
+  under it: it gets nothing in `Closed`. A category that holds nothing but closed
+  tasks stands as a heading of its own as well, empty in `Active`, for the same
+  reason: its tasks are gone into their archives, so what is left of them is the
+  folder. Clicking it picks it as the destination and a task can be dropped on it, so
+  a category can be filled without entering it. It goes last among the headings, in
+  alphabetical order with the other empty ones, whether the tab is ordered by a
+  column or not, because it carries no task to order by
+- The active tab survives a refresh or a new task; when its category is gone, `Active`
   takes over again
 - Within a category, by last activity, newest first, alphabetical for tasks of the same
   last activity. The date column shows the date of the folder and the last activity column
@@ -195,7 +230,7 @@
   and no click ever returns to the default order by itself; the clip heading carries no name
   and orders nothing when clicked. Each tab keeps the column and
   the direction it was last sorted by while it is open, and a refresh re-applies it. The
-  tasks of a category reorder among themselves, and the categories of the `All` and
+  tasks of a category reorder among themselves, and the categories of the `Active` and
   `Closed` tabs then reorder with them, by the first task under each heading, so the
   category holding the first record leads and two categories whose first tasks tie keep the
   order they had; a heading always stays above its own tasks. Ties keep the default order, the date is
@@ -274,9 +309,13 @@
   `QFont.setCapitalization(AllUppercase)` at paint time, at normal weight and in the
   `text` token, with `GROUP_TITLE_LETTER_SPACING` as absolute letter spacing; the text
   stored on the item is left as written, because clicking the row still selects its
-  category through the stored category role. A 1 px `hairline` runs from the end of the
-  title to the right edge of the row, stopping before the destination dot when that dot
-  is shown. The dot, the row height, the non-selectable behaviour and the drop tint are
+  category through the stored category role. The group's task count in the current tab
+  is painted at paint time in the `text_muted` token, in the same font as the title,
+  to the right of the title and before the hairline; empty groups show `0`. The count
+  is kept in an item data role, never in the stored text. A 1 px `hairline` runs from
+  the end of the count to the right edge of the row, stopping before the destination
+  dot when that dot is shown. The dot, the row height, the non-selectable behaviour
+  and the drop tint are
   unchanged. A separator is painted as an enabled row, so its text
   keeps the `Text` of a task row rather than the grey a non-selectable row would be drawn
   in; the enabled state alone does not carry a style that reads the disabled group the view
@@ -399,12 +438,11 @@
 - A press on a row that carries no drag moves nothing: the mouse moving with the button
   down leaves the selection and the action bar that belongs to it where the press put
   them, so a closed task keeps the bar it was given
-- A category is the target of a drop in two ways: the heading of the category in `All`,
-  and any task row under it, which stands for the category it is in. A tab of a category
-  holds no heading, so a task row there stands for the category of the tab. The base
-  folder is a category of its own, with a heading in `All` like any other and a tab of
-  its own. A category without tasks has no task row under its heading, so the heading
-  alone is the target
+- A category is the target of a drop in two ways: the heading of the category in `Active`,
+  and any task row under it, which stands for the category it is in. `Active` holds no
+  per-category tabs, so a task row there stands for the category of its group. The base
+  folder is a category of its own, with a heading in `Active` like any other. A category
+  without tasks has no task row under its heading, so the heading alone is the target
 - The empty area below the rows and the category the task already stands in are not
   targets, and a drop there is refused, so the cursor says the task cannot go there. The
   drag is taken in wherever it enters, because a drag starts over the task it carries
@@ -435,17 +473,18 @@
   them, each with the reason it was left out, and the rest are counted in a line of
   their own
 - `QSettings` keeps only the visual state: the base folder is in the shared config file,
-  and the window and the panel sizes are the only things saved between sessions. On
-  `closeEvent` the window writes `saveGeometry()` under `window/geometry`, and
-  `saveState()` of each `QSplitter` of the window under `window/main_splitter` (the two
-  panes), `window/directory_splitter` (Directory over Search), `window/table_splitter`
-  (table over preview) and `window/preview_splitter` (Details beside Attachments). They
-  are read back once the widgets exist, and a value that is missing or does not read
-  back is ignored, so the window opens with the defaults it always had. The saved sizes
-  never override the rules of the content: a preview split saved with both panels in
-  view still hides Attachments when the task has none, leaving Details the full width,
-  and a Directory pane collapsed through the rail comes back collapsed, with the rail
-  reading `Show panel` and its chevron pointing right
+  and the window, the panel sizes and the collapsed groups are the only things saved
+  between sessions. On `closeEvent` the window writes `saveGeometry()` under
+  `window/geometry`, `saveState()` of each `QSplitter` of the window under
+  `window/main_splitter` (the two panes), `window/directory_splitter` (Directory over
+  Search), `window/table_splitter` (table over preview) and `window/preview_splitter`
+  (Details beside Attachments), and the collapsed groups as their destination paths
+  under `groups/collapsed`. They are read back once the widgets exist, and a value that
+  is missing or does not read back is ignored, so the window opens with the defaults it
+  always had. The saved sizes never override the rules of the content: a preview split
+  saved with both panels in view still hides Attachments when the task has none,
+  leaving Details the full width, and a Directory pane collapsed through the rail comes
+  back collapsed, with the rail reading `Show panel` and its chevron pointing right
 - Show `TaskError` in a `QMessageBox`; if opening the file fails, warn but never delete
   what was created; the warning carries the error as it is, `helpers.open_file` already
   words it, so the path is never hidden behind a duplicated prefix

@@ -70,7 +70,7 @@ def _drop(window, paths):
 def test_a_drag_is_taken_in_with_an_open_task_selected(window, tmp_path, make_task):
     foo = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
-    select_task(window, foo, "All")
+    select_task(window, foo)
 
     event = _drag_enter(window, [tmp_path / "note.txt"])
 
@@ -104,7 +104,7 @@ def test_a_drag_is_refused_with_a_closed_task_selected(window, tmp_path, make_ta
 def test_a_drag_of_something_that_is_not_local_is_refused(window, tmp_path, make_task):
     foo = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
-    select_task(window, foo, "All")
+    select_task(window, foo)
 
     event = _drag_enter_mime(
         window, _mime_with_urls([QUrl("https://example.com/note.txt")])
@@ -116,7 +116,7 @@ def test_a_drag_of_something_that_is_not_local_is_refused(window, tmp_path, make
 def test_a_drag_that_carries_no_file_is_refused(window, tmp_path, make_task):
     foo = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
-    select_task(window, foo, "All")
+    select_task(window, foo)
 
     event = _drag_enter_mime(window, _text_mime())
 
@@ -135,7 +135,7 @@ def test_a_drag_is_refused_when_the_window_shows_no_task(window, tmp_path):
 def test_a_drop_moves_the_files_and_counts_them(window, tmp_path, make_task):
     foo = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
-    select_task(window, foo, "All")
+    select_task(window, foo)
     note = tmp_path / "note.txt"
     note.write_text("a note", encoding="utf-8")
 
@@ -146,7 +146,7 @@ def test_a_drop_moves_the_files_and_counts_them(window, tmp_path, make_task):
     assert not note.exists()
 
     # the row counts the attachment the drop brought, and the panel names it
-    row = find_task(window, foo, "All")
+    row = find_task(window, foo)
     assert row.data(_ENTRY_ROLE).attachments == 1
     assert window.preview_area.preview_list.item(0).text() == "note.txt"
 
@@ -169,7 +169,7 @@ def test_a_drop_with_skipped_files_warns_once(window, tmp_path, make_task, monke
     outside = tmp_path / "note.txt"
     outside.write_text("outside", encoding="utf-8")
     window.navigate_to(tmp_path)
-    select_task(window, foo, "All")
+    select_task(window, foo)
 
     warned = []
     monkeypatch.setattr(window, "_warn_skipped", warned.append)
@@ -189,7 +189,7 @@ def test_the_warning_names_the_files_it_left_out(
     outside = tmp_path / "note.txt"
     outside.write_text("outside", encoding="utf-8")
     window.navigate_to(tmp_path)
-    select_task(window, foo, "All")
+    select_task(window, foo)
 
     _drop(window, [outside])
 

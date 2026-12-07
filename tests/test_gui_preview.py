@@ -312,7 +312,7 @@ def test_an_open_task_after_a_closed_one_restores_the_title(
     select_tab(window, "Closed")
     select_task(window, archive, "Closed")
 
-    select_tab(window, "All")
+    select_tab(window, "Active")
     select_task(window, file)
 
     assert title_text(window.preview_area.preview_text_header) == "Details"

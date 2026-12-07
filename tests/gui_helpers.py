@@ -56,15 +56,15 @@ def tab_titles(window):
     return [window.tabs.tabText(index) for index in range(window.tabs.count())]
 
 
-def task_panel(window, title="All"):
+def task_panel(window, title="Active"):
     return window.tabs.widget(tab_index(window, title))
 
 
-def task_listing(window, title="All"):
+def task_listing(window, title="Active"):
     return task_panel(window, title).listing
 
 
-def header_labels(window, title="All"):
+def header_labels(window, title="Active"):
     """The names of the columns above a tab of tasks."""
     header = task_panel(window, title).header
     model = header.model()
@@ -76,7 +76,7 @@ def header_labels(window, title="All"):
     ]
 
 
-def tab_labels(window, title="All"):
+def tab_labels(window, title="Active"):
     listing = task_listing(window, title)
     return [listing.item(index).text() for index in range(listing.count())]
 
@@ -85,12 +85,12 @@ def select_tab(window, title):
     window.tabs.setCurrentIndex(tab_index(window, title))
 
 
-def click_heading(window, column, title="All"):
+def click_heading(window, column, title="Active"):
     """Clicks a column heading, which is what asks for that order."""
     task_panel(window, title).header.sectionClicked.emit(column)
 
 
-def find_task(window, path, title="All"):
+def find_task(window, path, title="Active"):
     listing = task_listing(window, title)
     for index in range(listing.count()):
         item = listing.item(index)
@@ -144,7 +144,7 @@ def answer_dialog(monkeypatch, answer):
     monkeypatch.setattr("mktsk.gui.window.QInputDialog.getText", lambda *args: answer)
 
 
-def select_task(window, path, title="All"):
+def select_task(window, path, title="Active"):
     """Selects a task row, which is what brings its action bar up."""
     listing = task_listing(window, title)
     item = find_task(window, path, title)
@@ -152,7 +152,7 @@ def select_task(window, path, title="All"):
     return listing
 
 
-def action_bar(window, path, title="All"):
+def action_bar(window, path, title="Active"):
     return select_task(window, path, title).action_bar
 
 

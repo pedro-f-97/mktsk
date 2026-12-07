@@ -241,8 +241,9 @@ def test_a_row_that_is_not_a_task_gets_no_date_cell(
     texts = [text for _, _, text, _ in row_texts(painted_texts(monkeypatch, rows), row)]
 
     assert heading.data(_COUNT_ROLE) is None
-    # the group title is painted; the row still carries no date cell
-    assert texts == [heading.text().upper()]
+    # the group title is painted, followed by the group's task count; the row
+    # still carries no date cell
+    assert texts == [heading.text().upper(), "1"]
 
 
 def test_the_date_heading_and_the_date_value_share_one_padding(
@@ -604,7 +605,7 @@ def test_the_list_scrolls_the_header_with_it(window, tmp_path, make_task):
     assert header.offset() == scrollbar.value()
 
 
-def _painter_row(window, row, title="All"):
+def _painter_row(window, row, title="Active"):
     """Paints one row of a tab on its own, as wide as the header."""
     rows = task_listing(window, title)
     delegate = rows.delegate

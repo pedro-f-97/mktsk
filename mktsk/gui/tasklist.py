@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import (
+    QEvent,
     QMimeData,
     QPoint,
     QRect,
@@ -43,10 +44,13 @@ from .selection import (
 )
 from .taskrow import (
     _CATEGORY_ROLE,
+    _COLLAPSED_ROLE,
     _COLUMN_PADDING,
     _COUNT_ROLE,
     _ENTRY_ROLE,
+    _GROUP_COUNT_ROLE,
     _ColumnHeader,
+    _group_chevron_cell,
     _order_key,
     _TaskDelegate,
 )
@@ -76,6 +80,7 @@ class TaskListing(QListWidget):
     order_changed = Signal(int, bool)
     destination_requested = Signal(str)
     move_requested = Signal(object, object)
+    collapse_toggled = Signal(str, bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -99,6 +104,17 @@ class TaskListing(QListWidget):
         # the category the tasks of this listing stand in, for a tab of a
         # category, which holds no heading to say it
         self._category: Path | None = None
+        # the base directory, used as the collapse key of the base group whose
+        # heading carries no category
+        self._base_path: str | None = None
+        # the destination paths of the groups collapsed in this listing, kept
+        # in step with the window's shared set
+        self._collapsed: set[str] = set()
+        self._click_pos = QPoint()
+        # the row of the group whose chevron cell the pointer is over, or -1
+        self._hover_row = -1
+        # moves without a button reach the chevron cell as well
+        self.viewport().setMouseTracking(True)
         self.setItemDelegate(self.delegate)
         self.header.sectionResized.connect(self._columns_changed)
         self.header.sectionClicked.connect(self._click_section)
@@ -303,14 +319,79 @@ class TaskListing(QListWidget):
         )
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
-        """Keeps the selection on a pressed row that cannot be dragged.
+        """Keeps the selection on a pressed row that cannot be dragged, and
+        marks the chevron cell the pointer is over.
 
         Otherwise Qt turns the move into a drag-selection that moves it.
         """
+        self._sync_hover(self._hover_row_at(event.position().toPoint()))
         if event.buttons() and not self._can_drag():
             return
 
         super().mouseMoveEvent(event)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Remembers where the press happened, so a click on a group row can
+        tell whether it landed on the reserved chevron cell."""
+        self._click_pos = event.position().toPoint()
+        super().mousePressEvent(event)
+
+    def viewportEvent(self, event: QEvent) -> bool:
+        """Clears the hover of a chevron cell when the pointer leaves the
+        viewport."""
+        if event.type() == QEvent.Type.Leave:
+            self._sync_hover(-1)
+
+        return super().viewportEvent(event)
+
+    def _hover_row_at(self, pos: QPoint) -> int:
+        """Returns the group row whose chevron cell holds a point.
+
+        Only a group that carries a chevron has a cell to hover: an empty group
+        shows no chevron and cannot collapse.
+
+        Args:
+            pos: the position of the pointer, in the viewport.
+
+        Returns:
+            The row of the hovered group, or -1 when the point is anywhere else.
+        """
+        item = self.itemAt(pos)
+        if item is None:
+            return -1
+
+        count = item.data(_GROUP_COUNT_ROLE)
+        if count is None or count <= 0:
+            return -1
+
+        row = self.row(item)
+        if not _group_chevron_cell(self.visualItemRect(item)).contains(pos):
+            return -1
+
+        return row
+
+    def _sync_hover(self, row: int) -> None:
+        """Marks the chevron cell under the pointer and repaints the two rows
+        whose state changed.
+
+        Args:
+            row: the row of the hovered group, or -1 for none.
+        """
+        if row == self._hover_row:
+            return
+
+        previous = self._hover_row
+        self._hover_row = row
+        self.delegate.hover_row = row
+        if row >= 0:
+            self.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
+        else:
+            self.viewport().unsetCursor()
+
+        for changed in (previous, row):
+            item = self.item(changed) if changed >= 0 else None
+            if item is not None:
+                self.viewport().update(self.visualItemRect(item))
 
     def _drag_source(self, event: QDropEvent) -> Path | None:
         """Returns the folder a drag carries, or None when it carries none.
@@ -536,7 +617,13 @@ class TaskListing(QListWidget):
             self._sync_action_bar()
         # rows taken out and put back lose their hidden flag
         self.set_state_filter(self._state_filter)
+        # re-hide the task rows of collapsed groups, which set_state_filter
+        # would otherwise show again
+        self._apply_collapse()
         self.fit_task_column()
+        # the rows were taken out and put back, so a marked row is not the one
+        # the pointer was over any more
+        self._sync_hover(-1)
 
     def set_state_filter(self, state: str | None) -> None:
         """Shows only the tasks in a state, or every task for None.
@@ -549,20 +636,29 @@ class TaskListing(QListWidget):
         """
         self._state_filter = state
         heading: QListWidgetItem | None = None
+        heading_collapsed = False
         heading_visible = False
         for index in range(self.count()):
             item = self.item(index)
             entry = item.data(_ENTRY_ROLE)
             if entry is None:
+                # a heading: hide it when a state is filtered and none of its
+                # tasks is visible (whether by state or by collapsing)
                 if heading is not None:
                     heading.setHidden(state is not None and not heading_visible)
                 heading, heading_visible = item, False
+                heading_collapsed = bool(item.data(_COLLAPSED_ROLE))
                 continue
-            hidden = state is not None and entry.state != state
+            state_hidden = state is not None and entry.state != state
+            hidden = state_hidden or heading_collapsed
             item.setHidden(hidden)
             heading_visible = heading_visible or not hidden
         if heading is not None:
             heading.setHidden(state is not None and not heading_visible)
+
+        # a filter that hides the hovered heading takes the hover with it
+        if self._hover_row >= 0 and self.item(self._hover_row).isHidden():
+            self._sync_hover(-1)
 
         current = self.currentItem()
         if current is not None and current.isHidden():
@@ -709,7 +805,8 @@ class TaskListing(QListWidget):
 
     def _click_separator(self, item: QListWidgetItem) -> None:
         """Makes a clicked category heading the destination and drops the selected
-        task.
+        task, unless the click landed on the reserved chevron cell, which toggles
+        the group and does nothing else.
 
         Args:
             item: the row that was clicked.
@@ -718,8 +815,82 @@ class TaskListing(QListWidget):
         if category is None:
             return
 
+        if self._is_chevron_click(item):
+            # empty groups show no chevron and cannot collapse
+            count = item.data(_GROUP_COUNT_ROLE)
+            if count is None or count <= 0:
+                return
+            self._toggle_collapse(item)
+            return
+
         self._deselect()
         self.destination_requested.emit(category)
+
+    def _is_chevron_click(self, item: QListWidgetItem) -> bool:
+        """Tells whether the last click landed on the reserved chevron cell of
+        a group row.
+
+        Args:
+            item: the group row that was clicked.
+
+        Returns:
+            True when the click position is inside the chevron cell.
+        """
+        rect = self.visualItemRect(item)
+        return _group_chevron_cell(rect).contains(self._click_pos)
+
+    def set_collapsed_paths(self, paths: set[str]) -> None:
+        """Records which groups are collapsed and re-applies the visibility and
+        the chevron direction of every heading.
+
+        Args:
+            paths: the destination paths of the collapsed groups.
+        """
+        self._collapsed = set(paths)
+        self._apply_collapse()
+
+    def _apply_collapse(self) -> None:
+        """Hides the task rows of collapsed groups and marks the headings so the
+        delegate paints the right chevron direction."""
+        collapsed = self._collapsed
+        heading_path: str | None = None
+        for index in range(self.count()):
+            item = self.item(index)
+            if item.data(_COUNT_ROLE) is None:
+                # a heading: record its collapse state; its visibility is
+                # managed by the state filter, not by collapsing
+                path = item.data(_CATEGORY_ROLE)
+                if path is None:
+                    # the base group: its destination key is the base directory
+                    path = self._base_path
+                item.setData(_COLLAPSED_ROLE, str(path) in collapsed)
+                heading_path = str(path) if path is not None else None
+                continue
+            # a task row: hidden when filtered by state or when its group is
+            # collapsed
+            entry = item.data(_ENTRY_ROLE)
+            state_hidden = (
+                self._state_filter is not None and entry.state != self._state_filter
+            )
+            item.setHidden(
+                state_hidden or (heading_path is not None and heading_path in collapsed)
+            )
+
+    def _toggle_collapse(self, item: QListWidgetItem) -> None:
+        """Toggles the group a heading stands for and reports it to the window,
+        which keeps the shared state and persists it.
+
+        Args:
+            item: the heading whose group is toggled.
+        """
+        path = str(item.data(_CATEGORY_ROLE))
+        collapsed = path not in self._collapsed
+        if collapsed:
+            self._collapsed.add(path)
+        else:
+            self._collapsed.discard(path)
+        self._apply_collapse()
+        self.collapse_toggled.emit(path, collapsed)
 
     def _sync_action_bar(self) -> None:
         entry = self.selected_entry()
