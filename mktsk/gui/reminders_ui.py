@@ -236,28 +236,39 @@ class AddReminderDialog(QDialog):
 
 
 class RemindersDialog(QDialog):
-    """The reminders of one task, in a modal popup.
+    """The reminders of one task, or of every task, in a popup window.
+
+    With a `task` it is a modal popup for that task; with `task` set to None it
+    is a modeless window listing every reminder ("all reminders" mode), with a
+    `Task` column and a resolver that turns a reminder's task into the task it
+    still reaches so rows can be clicked and gone tasks dimmed.
 
     Args:
         scheduler: the scheduler the reminders are read from and removed
             through.
-        task: the task folder name whose reminders are listed.
+        task: the task folder name whose reminders are listed, or None for
+            every reminder.
         task_title: the readable title of the task, used in the dialog title.
         parent: the widget the dialog is shown over.
+        resolver: maps a task folder name to the task it still reaches, or
+            None when no dimming or task selection is needed.
     """
 
     def __init__(
         self,
         scheduler: ReminderScheduler,
-        task: str,
-        task_title: str,
+        task: str | None = None,
+        task_title: str = "",
         parent: QWidget | None = None,
+        resolver: Callable[[str], Path | None] | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"Reminders - {task_title}")
-        self.setModal(True)
+        self.setWindowTitle(
+            f"Reminders - {task_title}" if task_title else "Reminders"
+        )
+        self.setModal(task is not None)
 
-        self.reminders_list = RemindersList(scheduler, task, self)
+        self.reminders_list = RemindersList(scheduler, task, self, resolver=resolver)
         self.close_button = QPushButton("Close")
 
         layout = QVBoxLayout(self)

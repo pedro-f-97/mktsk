@@ -145,7 +145,7 @@ def test_titlebar_settings_menu_opens_on_click(qapp, qtbot):
     assert bar.settings_menu.isVisible()
 
     texts = [action.text() for action in bar.settings_menu.actions()]
-    assert texts == ["Directory", "Keyboard shortcuts..."]
+    assert texts == ["Directory", "Reminders...", "Keyboard shortcuts..."]
 
 
 def test_titlebar_settings_menu_can_hold_future_entries(qapp, qtbot):
@@ -162,7 +162,7 @@ def test_titlebar_settings_menu_can_hold_future_entries(qapp, qtbot):
     assert bar.settings_menu.isVisible()
 
     texts = [action.text() for action in bar.settings_menu.actions()]
-    assert texts == ["Directory", "Keyboard shortcuts...", "Appearance..."]
+    assert texts == ["Directory", "Reminders...", "Keyboard shortcuts...", "Appearance..."]
 
 
 def test_titlebar_fixed_height(qapp, qtbot):

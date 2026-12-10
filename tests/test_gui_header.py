@@ -1,54 +1,9 @@
 from freezegun import freeze_time
-from PySide6.QtWidgets import QApplication
 
-from tests.gui_helpers import answer_dialog, directory_header, tree_child_labels
-
-
-def _set_pane_width(window, width):
-    """Sizes the left pane to the width, letting it go below its own minimum."""
-    window.directory_tree.setMinimumWidth(0)
-    QApplication.processEvents()
-    window.splitter.setSizes([width, window.splitter.width() - width])
-    QApplication.processEvents()
+from tests.gui_helpers import answer_dialog, tree_child_labels
 
 
 def test_the_header_label_shows_when_there_is_room(window):
-    assert window.directory_tree.headerItem().text(0) == "Directory"
-
-
-def test_the_header_label_hides_when_it_does_not_fit(window):
-    window.directory_tree.show_bell()
-    _set_pane_width(window, 40)
-    header = directory_header(window)
-    bell = window.directory_tree.bell_button
-
-    assert window.directory_tree.headerItem().text(0) == ""
-    assert bell.isVisible()
-    assert bell.x() >= 0
-    assert bell.x() + bell.width() <= header.width()
-
-
-def test_the_header_label_stays_clear_at_the_narrowest_pane(window):
-    window.directory_tree.show_bell()
-    window.splitter.setSizes([1, window.splitter.width()])
-    QApplication.processEvents()
-    tree = window.directory_tree
-    text = tree.headerItem().text(0)
-
-    assert text == "Directory"
-    text_right = tree.header_text_indent() + tree.header_view.fontMetrics().horizontalAdvance(
-        text
-    )
-    assert text_right <= tree.bell_button.x()
-
-
-def test_the_header_label_returns_when_the_room_does(window):
-    window.directory_tree.show_bell()
-    _set_pane_width(window, 40)
-    assert window.directory_tree.headerItem().text(0) == ""
-
-    _set_pane_width(window, 300)
-
     assert window.directory_tree.headerItem().text(0) == "Directory"
 
 

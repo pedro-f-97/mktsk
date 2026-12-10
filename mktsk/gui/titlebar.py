@@ -51,7 +51,7 @@ class TitleBar(QWidget):
     The bar has a fixed height. The settings button sits at the far left, the
     minimize, maximize and close buttons at the far right, and the window icon
     is centered over the full width of the bar. The settings menu carries the
-    Directory submenu first, then Keyboard shortcuts and Theme.
+    Directory submenu first, then Reminders, then Keyboard shortcuts and Theme.
 
     Args:
         window: the top-level window whose icon the bar shows.
@@ -87,8 +87,8 @@ class TitleBar(QWidget):
         self.settings_menu = QMenu(self.settings_button)
         self.directory_menu = self.settings_menu.addMenu("Directory")
         self.base_folder_action = self.directory_menu.addAction("Base folder...")
-        self.up_action = self.directory_menu.addAction("Up one level")
         self.new_category_action = self.directory_menu.addAction("New category...")
+        self.reminders_action = self.settings_menu.addAction("Reminders...")
         self.shortcuts_action = self.settings_menu.addAction("Keyboard shortcuts...")
         self.theme_menu: QMenu | None = None
         self.theme_actions: dict[ThemeMode, QAction] = {}

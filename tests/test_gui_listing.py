@@ -313,25 +313,6 @@ def test_navigate_to_invalid_directory_falls_back(window, tmp_path):
     assert window.current_directory == Path.cwd().resolve()
 
 
-def test_go_up(window, tmp_path):
-    sub = tmp_path / "sub"
-    sub.mkdir()
-    window.navigate_to(sub)
-
-    window.go_up()
-
-    assert window.current_directory == tmp_path.resolve()
-
-
-def test_go_up_at_root_stays(window):
-    root = Path(Path.cwd().anchor)
-    window.navigate_to(root)
-
-    window.go_up()
-
-    assert window.current_directory == root
-
-
 def test_double_click_enters_directory(qtbot, window, tmp_path):
     sub = tmp_path / "Veritas"
     sub.mkdir()

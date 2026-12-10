@@ -23,12 +23,9 @@
   to the room it has, and indented by the same padding the header gives its title, so the
   path and the title line up as one column
 - The path label uses the `Base` background, like the tree, so the two share one fill
-- The `Directory` header carries its title and, once a reminder scheduler is attached,
-  the bell at its right end; no other buttons sit in it. The base folder, walking to the
-  parent directory and creating a category are in the `Directory` submenu of the
-  Settings menu (see Window frame and title bar). The bell shares the header, so the
-  tree's minimum width is the label plus the room that button needs, and the label never
-  runs under it
+- The `Directory` header carries its title; no other buttons sit in it. The base folder
+  and creating a category are in the `Directory` submenu of the Settings menu (see Window
+  frame and title bar).
 - The base folder lives in the config file the CLI also reads, never in `QSettings`, so
   a folder chosen in the GUI is the folder the CLI works in and the other way around
 - Before the window opens, the first-run flow settles that folder through
@@ -545,7 +542,7 @@
 - The window has no native frame: `MainWindow` sets `FramelessWindowHint` on Windows and Linux alike, with no macOS support and no per-platform branch
 - The central widget is a container whose `QVBoxLayout` holds the title bar above the splitter: `TitleBar` (`mktsk/gui/titlebar.py`) first, then the `QSplitter` of the two panes, with no margins or spacing between them
 - `TitleBar` has a fixed height, the `TITLEBAR_HEIGHT` constant (32 pixels), not the platform title-bar height
-- A settings button with a three-bar icon sits at the far left of the bar. It is styled like the window buttons (flat `_FlatIconButton`, full bar height, palette-coloured hover fill) and opens a dropdown menu. The menu holds a `Directory` submenu first, with `Base folder...`, `Up one level` and `New category...` in that order: `Base folder...` opens the native dialog (`choose_directory`), saves the folder it picks to the shared config file and navigates there; `Up one level` walks to the parent directory (`go_up`), enabled whenever the current directory has a parent, a state refreshed whenever the Settings menu or the submenu is about to show; `New category...` asks for a name and creates the category in the current directory (`new_category`), leaving it selected. After the submenu the menu holds `Keyboard shortcuts...`, which opens the existing `ShortcutsDialog` with the window's `ShortcutRegistry`; changes are applied only on confirmation. It also holds a `Theme` submenu with `System`, `Light` and `Dark`, the current mode checked.
+- A settings button with a three-bar icon sits at the far left of the bar. It is styled like the window buttons (flat `_FlatIconButton`, full bar height, palette-coloured hover fill) and opens a dropdown menu. The menu holds a `Directory` submenu first, with `Base folder...` and `New category...` in that order: `Base folder...` opens the native dialog (`choose_directory`), saves the folder it picks to the shared config file and navigates there; `New category...` asks for a name and creates the category in the current directory (`new_category`), leaving it selected. Next comes `Reminders…`, which opens a window with the full list of all reminders (the same list as the per-task `Reminders…` popup, in "all reminders" mode): it shows the current reminders each time it opens, staying current while open, and clicking a reminder selects its task in the table. Then `Keyboard shortcuts...`, which opens the existing `ShortcutsDialog` with the window's `ShortcutRegistry`; changes are applied only on confirmation. It also holds a `Theme` submenu with `System`, `Light` and `Dark`, the current mode checked.
 - The window icon, a 16×16 pixmap of the app icon, is centered over the full width of the bar, vertically centered in it. It is placed by the bar's `resizeEvent` rather than by the layout, because equal stretches on either side would center it in the room left between the settings button and the window buttons, which is not the middle of the window when the two ends differ in width; the window title is not shown in the bar.
 - An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close. The buttons span the full bar height and are flush with the window's top and right edges, so the extreme top-right corner of the monitor (window maximized) is still over a button.
 - The buttons are flat: on hover and while pressed the fill covers the whole button, with no rounding, no inset and no gap between neighbours.
@@ -607,27 +604,17 @@
   tooltip is `Delete`. Rows are sorted by due. A click on the `×` removes that reminder at
   once through `scheduler.remove`; a click on any other cell does nothing. The list follows
   `scheduler.changed`, and an empty list is simply empty.
-- The `Directory` header carries a `Reminders` bell button at its right end, drawn with
-  the same bell and sized like the header icons, with the tooltip `Reminders`. It stays
-  hidden until a reminder scheduler is attached (`attach_reminder_scheduler`), so a run
-  without a tray offers no bell. The bell is checkable.
-- Clicking the bell swaps the left panel between the Directory tree and a reminders panel.
-  The header stays in place: only its title changes. Checked shows the reminders panel and
-  sets the header title to `Reminders`; the bell stays visible. Unchecked shows the tree
-  and restores the title to `Directory`. The tree is only hidden, never destroyed, so its
-  selection and the destination a new task lands in are untouched by the toggle. The search
-  panel below stays visible in both modes. The app always starts in Directory mode and the
-  mode is not saved in `QSettings`; collapsing and restoring the left panel through the rail
-  keeps the current mode.
-- The reminders panel holds an unfiltered `RemindersList` (all reminders, with the `Task`
-  column and the `Message` column stretching). It refreshes on `scheduler.changed` and
-  every time the panel is shown.
-- A click on a reminder cell other than `×` selects its task in the right panel through the
-  same path a search result uses: it switches to the tab that holds the task, selects the
-  row and scrolls it into view, without changing the new-task destination. It works for
-  open tasks and for archived ones (switching to the `Closed` tab). The task is resolved
-  from the reminder's folder name: the folder name for a task that stands, the zip stem for
-  an archived one, the first match when several share a name, and `None` when there is none.
-- A reminder whose task can no longer be reached is shown dimmed (the palette's
-  `PlaceholderText` colour, the same one the search `Category` column uses) and does not
-  select anything when clicked. Without a resolver nothing is dimmed and every row selects.
+- `Reminders…` in the Settings menu (first-level entry, right after `Directory`) opens a
+  window with the full list of all reminders: the same `RemindersList` the per-task popup
+  uses, in "all reminders" mode, with a `Task` column and the `Message` column stretching.
+  It shows the current reminders each time it opens and stays current while open; opening
+  it twice shows one window, not two. A click on a reminder cell other than `×` selects
+  its task in the table through the same path a search result uses: it switches to the tab
+  that holds the task, selects the row and scrolls it into view, without changing the
+  new-task destination. It works for open tasks and for archived ones (switching to the
+  `Closed` tab). The task is resolved from the reminder's folder name: the folder name for
+  a task that stands, the zip stem for an archived one, the first match when several share
+  a name, and `None` when there is none. A reminder whose task can no longer be reached is
+  shown dimmed (the palette's `PlaceholderText` colour, the same one the search `Category`
+  column uses) and does not select anything when clicked. Without a resolver nothing is
+  dimmed and every row selects.

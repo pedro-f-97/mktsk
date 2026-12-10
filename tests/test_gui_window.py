@@ -39,16 +39,6 @@ def test_base_folder_action_cancelled(window, monkeypatch):
     assert window.current_directory == before
 
 
-def test_up_action_navigates_up(window, tmp_path):
-    sub = tmp_path / "sub"
-    sub.mkdir()
-    window.navigate_to(sub)
-
-    window.title_bar.up_action.trigger()
-
-    assert window.current_directory == tmp_path.resolve()
-
-
 def test_refresh_button_reloads(window, tmp_path, qtbot, make_task):
     window.navigate_to(tmp_path)
     make_task(tmp_path, "260918", "Foo")

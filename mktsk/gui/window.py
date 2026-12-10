@@ -50,7 +50,6 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QSizePolicy,
     QSplitter,
-    QStackedLayout,
     QStyleFactory,
     QTabWidget,
     QTreeWidgetItem,
@@ -74,7 +73,7 @@ from .icons import (
 from .panetoggle import PaneToggle
 from .preview import PreviewPanel
 from .reminders_scheduler import ReminderScheduler
-from .reminders_ui import RemindersList
+from .reminders_ui import RemindersDialog
 from .resize_grips import ResizeGrips
 from .search import SearchPanel
 from .selection import _DirectorySelectionStyle, _UnifiedSelectionDelegate
@@ -121,10 +120,6 @@ _STATE_FILTER_MARGIN = 6
 # the title of the left Directory header, kept in one place so the tree can hide
 # it when the header is too narrow to hold it before the buttons
 _DIRECTORY_HEADER = "Directory"
-
-# the title the same header carries while the reminders panel takes the place
-# of the tree
-_REMINDERS_HEADER = "Reminders"
 
 # the outer margin the left Directory header, the tab bar and the bottom bar
 # share, so the two panes line up on a single grid
@@ -308,9 +303,8 @@ class MainWindow(QMainWindow):
         # the reminder scheduler, created with the tray; set from the entry
         # point once the window exists
         self.reminder_scheduler: ReminderScheduler | None = None
-        # the reminders panel and its list, built when a scheduler is attached
-        self.reminders_panel: QWidget | None = None
-        self.reminders_list: RemindersList | None = None
+        # the reminders window opened from the Settings menu, built on demand
+        self.reminders_window: RemindersDialog | None = None
         # the folder the first-run flow resolved lives in the shared config
         # file, so it is handed in rather than read from QSettings
         self.current_directory = base_folder or Path.cwd()
@@ -467,16 +461,7 @@ class MainWindow(QMainWindow):
         left_layout.setSpacing(0)
         left_layout.addWidget(self.directory_tree.header_view)
         left_layout.addWidget(self.path_row)
-        # the tree and the reminders panel take turns under the shared header,
-        # which stays outside the stack; the tree is only hidden, never rebuilt,
-        # so its selection and the creation target survive a swap
-        self.directory_stack = QStackedLayout()
-        self.directory_stack.setContentsMargins(0, 0, 0, 0)
-        self.directory_stack.setSpacing(0)
-        left_layout.addLayout(self.directory_stack)
-        self.directory_stack.addWidget(self.directory_tree)
-
-        self.directory_panel = self.left_panel
+        left_layout.addWidget(self.directory_tree)
 
         self.left_splitter = QSplitter(Qt.Orientation.Vertical)
         self.left_splitter.setChildrenCollapsible(False)
@@ -574,11 +559,9 @@ class MainWindow(QMainWindow):
             self._open_shortcuts_dialog
         )
         self.title_bar.base_folder_action.triggered.connect(self.choose_directory)
-        self.title_bar.up_action.triggered.connect(self.go_up)
         self.title_bar.new_category_action.triggered.connect(self.new_category)
-        self.title_bar.settings_menu.aboutToShow.connect(self._sync_directory_actions)
-        self.title_bar.directory_menu.aboutToShow.connect(
-            self._sync_directory_actions
+        self.title_bar.reminders_action.triggered.connect(
+            self._open_reminders_window
         )
         container_layout.addWidget(self.title_bar)
         container_layout.addWidget(self.splitter, 1)
@@ -591,7 +574,6 @@ class MainWindow(QMainWindow):
         self.clear_target_button.clicked.connect(self.directory_tree.clear_subdirectory)
         self.directory_tree.itemDoubleClicked.connect(self.open_directory)
         self.directory_tree.itemSelectionChanged.connect(self._sync_creation_target)
-        self.directory_tree.bell_button.toggled.connect(self._toggle_reminders)
         self.title_input.returnPressed.connect(self.create_task)
         self.create_button.clicked.connect(self.create_task)
         self.search_panel.task_activated.connect(self._reveal_task)
@@ -850,55 +832,39 @@ class MainWindow(QMainWindow):
         )
 
     def attach_reminder_scheduler(self, scheduler: ReminderScheduler) -> None:
-        """Takes the scheduler and adds the reminders panel behind the bell.
-
-        Without a scheduler there is no panel and the bell stays hidden.
+        """Takes the scheduler the reminders are read from and removed through.
 
         Args:
             scheduler: the scheduler the reminders are read from and removed
                 through.
         """
         self.reminder_scheduler = scheduler
-        self.reminders_list = RemindersList(
-            scheduler, resolver=self._resolve_reminder_task
-        )
-        self.reminders_panel = QWidget()
-        panel_layout = QVBoxLayout(self.reminders_panel)
-        panel_layout.setContentsMargins(0, 0, 0, 0)
-        panel_layout.setSpacing(0)
-        panel_layout.addWidget(self.reminders_list)
-        self.directory_stack.addWidget(self.reminders_panel)
-        # the panel is read again whenever it comes on show, so a reminder
-        # added while the tree stood there is there when the bell is clicked
-        self.directory_stack.currentChanged.connect(self._refresh_reminders_panel)
-        self.reminders_list.task_clicked.connect(self._select_reminder_task)
-        self.directory_tree.show_bell()
 
-    def _toggle_reminders(self, checked: bool) -> None:
-        """Swaps the left panel between the directory tree and the reminders.
+    def _open_reminders_window(self) -> None:
+        """Opens the window with the full list of all reminders.
 
-        Only the header title changes; the tree keeps its selection.
-
-        Args:
-            checked: whether the reminders panel takes the place of the tree.
+        The same `RemindersList` the per-task popup uses is shown in
+        "all reminders" mode. Opening it twice shows one window, not two.
         """
-        page = self.reminders_panel if checked else self.directory_tree
-        if page is None:
+        if self.reminder_scheduler is None:
             return
-
-        self.directory_tree.set_header_label(
-            _REMINDERS_HEADER if checked else _DIRECTORY_HEADER
-        )
-        self.directory_stack.setCurrentWidget(page)
-
-    def _refresh_reminders_panel(self, index: int) -> None:
-        """Reads the reminders again whenever the stack shows their panel."""
-        if (
-            self.reminders_panel is not None
-            and self.reminders_list is not None
-            and index == self.directory_stack.indexOf(self.reminders_panel)
-        ):
-            self.reminders_list.refresh()
+        if self.reminders_window is None:
+            self.reminders_window = RemindersDialog(
+                self.reminder_scheduler,
+                None,
+                "",
+                self,
+                resolver=self._resolve_reminder_task,
+            )
+            self.reminders_window.reminders_list.task_clicked.connect(
+                self._select_reminder_task
+            )
+            self.reminders_window.finished.connect(
+                lambda _result: setattr(self, "reminders_window", None)
+            )
+        self.reminders_window.show()
+        self.reminders_window.raise_()
+        self.reminders_window.activateWindow()
 
     def _resolve_reminder_task(self, task: str) -> Path | None:
         """Finds the task a reminder names among the entries of the last reload.
@@ -1542,12 +1508,6 @@ class MainWindow(QMainWindow):
             item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDragEnabled)
         tab.addItem(item)
 
-    def _sync_directory_actions(self) -> None:
-        """Enables Up one level only where the directory has a parent."""
-        self.title_bar.up_action.setEnabled(
-            self.current_directory.parent != self.current_directory
-        )
-
     def choose_directory(self) -> None:
         selected = QFileDialog.getExistingDirectory(
             self, "Choose directory", str(self.current_directory)
@@ -1558,11 +1518,6 @@ class MainWindow(QMainWindow):
             # the CLI works in the same folder from its next run
             config.save_config(folder)
             self.navigate_to(folder)
-
-    def go_up(self) -> None:
-        parent = self.current_directory.parent
-        if parent != self.current_directory:
-            self.navigate_to(parent)
 
     def open_directory(self, item: QTreeWidgetItem, _column: int) -> None:
         path = item.data(0, _PATH_ROLE)
