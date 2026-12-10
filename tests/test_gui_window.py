@@ -18,33 +18,33 @@ from mktsk.gui.window import (
 from tests.gui_helpers import select_tab, tab_labels, task_listing
 
 
-def test_choose_directory(window, tmp_path, monkeypatch, qtbot):
+def test_base_folder_action_chooses_directory(window, tmp_path, monkeypatch):
     monkeypatch.setattr(
         "PySide6.QtWidgets.QFileDialog.getExistingDirectory",
         lambda *args, **kwargs: str(tmp_path),
     )
-    qtbot.mouseClick(window.choose_button, Qt.MouseButton.LeftButton)
+    window.title_bar.base_folder_action.trigger()
 
     assert window.current_directory == tmp_path.resolve()
 
 
-def test_choose_directory_cancelled(window, monkeypatch, qtbot):
+def test_base_folder_action_cancelled(window, monkeypatch):
     monkeypatch.setattr(
         "PySide6.QtWidgets.QFileDialog.getExistingDirectory",
         lambda *args, **kwargs: "",
     )
     before = window.current_directory
-    qtbot.mouseClick(window.choose_button, Qt.MouseButton.LeftButton)
+    window.title_bar.base_folder_action.trigger()
 
     assert window.current_directory == before
 
 
-def test_up_button_navigates_up(window, tmp_path, qtbot):
+def test_up_action_navigates_up(window, tmp_path):
     sub = tmp_path / "sub"
     sub.mkdir()
     window.navigate_to(sub)
 
-    qtbot.mouseClick(window.up_button, Qt.MouseButton.LeftButton)
+    window.title_bar.up_action.trigger()
 
     assert window.current_directory == tmp_path.resolve()
 

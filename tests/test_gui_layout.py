@@ -9,7 +9,6 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionHeader
 
-from mktsk.gui.tree import _HEADER_BUTTON_MARGIN
 from mktsk.gui.window import _CREATE_BAR_PADDING, _MARGIN
 from tests.gui_helpers import (
     directory_header,
@@ -37,8 +36,6 @@ def _top(widget, ancestor):
 def _focus_order(window):
     """The focusable controls, in the order Tab walks them."""
     named = {
-        window.choose_button: "choose",
-        window.up_button: "up",
         window.refresh_button: "refresh",
         window.directory_tree: "tree",
         window.tabs: "tabs",
@@ -46,13 +43,13 @@ def _focus_order(window):
         window.create_button: "create",
     }
     order = []
-    node = window.choose_button
+    node = window.refresh_button
     while True:
-        node = node.nextInFocusChain()
-        if node is window.choose_button:
-            break
         if node in named:
             order.append(named[node])
+        node = node.nextInFocusChain()
+        if node is window.refresh_button:
+            break
     return order
 
 
@@ -69,42 +66,9 @@ def test_the_path_row_holds_only_the_path_label(window):
     assert window.path_label.parent() is window.path_row
 
 
-def test_the_header_holds_choose_and_up(window):
-    header = directory_header(window)
-
-    assert window.choose_button.parent() is header
-    assert window.up_button.parent() is header
-
-
-def test_choose_and_up_sit_to_the_left_of_the_category_button(window):
-    header = directory_header(window)
-    choose = window.choose_button
-    up = window.up_button
-
-    assert up.y() == choose.y()
-    assert _left(choose, header) < _left(up, header)
-    assert _right(choose, header) <= _left(up, header)
-
-
 def test_the_path_sits_above_the_tree(window):
     assert _left(window.path_row, window) == _left(window.directory_tree, window)
     assert window.path_row.geometry().bottom() < window.directory_tree.geometry().top()
-
-
-def test_the_header_buttons_stay_inside_a_narrow_header(window):
-    window.splitter.setSizes([1, window.splitter.width()])
-    header = directory_header(window)
-    text_width = header.fontMetrics().horizontalAdvance(
-        window.directory_tree.headerItem().text(0)
-    )
-
-    for button in (
-        window.choose_button,
-        window.up_button,
-        window.directory_tree.header_button,
-    ):
-        assert _left(button, header) >= text_width
-        assert _right(button, header) <= header.width()
 
 
 def test_the_path_is_elided_in_the_room_the_row_has(window, tmp_path):
@@ -169,25 +133,6 @@ def test_the_title_field_fills_the_bottom_bar(window):
     )
 
 
-def test_the_header_buttons_have_the_size_and_centre_of_the_category_button(window):
-    header = directory_header(window)
-    category = window.directory_tree.header_button
-
-    for button in (window.choose_button, window.up_button, category):
-        assert button.size() == category.size()
-        assert button.y() == (header.height() - button.height()) // 2
-
-
-def test_the_header_buttons_are_ordered_and_do_not_overlap(window):
-    header = directory_header(window)
-    choose = window.choose_button
-    up = window.up_button
-    category = window.directory_tree.header_button
-
-    assert _left(choose, header) < _right(choose, header) <= _left(up, header)
-    assert _left(up, header) < _right(up, header) <= _left(category, header)
-
-
 def test_the_path_label_fills_the_path_row(window):
     assert window.path_label.width() == window.path_row.width()
 
@@ -218,7 +163,6 @@ def test_the_panes_are_separated_by_the_handle_alone(window):
 
 def test_the_tab_order_is_unchanged(window):
     assert _focus_order(window) == [
-        "up",
         "refresh",
         "tree",
         "tabs",
@@ -318,41 +262,6 @@ def test_the_header_lines_up_with_the_creation_bar(window):
 
     assert _top(header, window) == _top(window.bottom_bar, window)
     assert header.height() == tab_bar.height()
-
-
-def test_the_three_buttons_sit_inside_the_header_in_order(window):
-    header = directory_header(window)
-    choose = window.choose_button
-    up = window.up_button
-    plus = window.directory_tree.header_button
-
-    for button in (choose, up, plus):
-        assert button.parent() is header
-    assert _left(choose, header) < _right(choose, header) <= _left(up, header)
-    assert _left(up, header) < _right(up, header) <= _left(plus, header)
-    assert plus.x() == max(choose.x(), up.x(), plus.x())
-
-
-def test_the_category_button_sits_at_the_right_end_of_the_header(window):
-    header = directory_header(window)
-    plus = window.directory_tree.header_button
-
-    assert header.width() - _right(plus, header) == _HEADER_BUTTON_MARGIN
-
-
-def test_the_header_buttons_stay_clear_at_a_narrow_width(window):
-    window.splitter.setSizes([1, window.splitter.width()])
-    QApplication.processEvents()
-    header = directory_header(window)
-    text_width = header.fontMetrics().horizontalAdvance("Directory")
-
-    for button in (
-        window.choose_button,
-        window.up_button,
-        window.directory_tree.header_button,
-    ):
-        assert _left(button, header) >= text_width
-        assert _right(button, header) <= header.width()
 
 
 def test_the_tree_has_no_visible_header(window):

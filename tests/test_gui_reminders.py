@@ -662,18 +662,12 @@ def test_toggle_shows_and_hides_reminders_panel(window, tmp_path, qtbot):
 
     assert window.directory_stack.currentWidget() is window.reminders_panel
     assert window.directory_tree.headerItem().text(0) == "Reminders"
-    assert window.choose_button.isVisible() is False
-    assert window.up_button.isVisible() is False
-    assert window.directory_tree.header_button.isVisible() is False
     assert bell.isVisible() is True
 
     qtbot.mouseClick(bell, Qt.MouseButton.LeftButton)
 
     assert window.directory_stack.currentWidget() is window.directory_tree
     assert window.directory_tree.headerItem().text(0) == "Directory"
-    assert window.choose_button.isVisible() is True
-    assert window.up_button.isVisible() is True
-    assert window.directory_tree.header_button.isVisible() is True
 
 
 def test_toggle_keeps_tree_selection_and_destination(window, tmp_path, qtbot):

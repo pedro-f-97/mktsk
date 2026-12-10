@@ -547,12 +547,7 @@ def test_toggle_is_a_checkable_tool_button_off_by_default(window):
 
 def test_toggle_matches_the_directory_header_buttons(window):
     toggle = _toggle(window)
-    header_buttons = (
-        window.choose_button,
-        window.up_button,
-        window.directory_tree.header_button,
-        window.directory_tree.bell_button,
-    )
+    header_buttons = (window.directory_tree.bell_button,)
     for button in header_buttons:
         assert toggle.iconSize() == button.iconSize()
         assert toggle.sizeHint() == button.sizeHint()

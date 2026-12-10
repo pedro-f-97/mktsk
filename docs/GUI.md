@@ -23,11 +23,12 @@
   to the room it has, and indented by the same padding the header gives its title, so the
   path and the title line up as one column
 - The path label uses the `Base` background, like the tree, so the two share one fill
-- `Choose...` and `Up` sit in the `Directory` header, to the left of `+` and in the same
-  size: `Choose...` opens the native dialog (`choose_directory`), saves the folder it
-  picks to the shared config file, and `Up` walks to the
-  parent directory (`go_up`). The three share the header, so the tree's minimum width is
-  the label plus the room they need, and the label never runs under them
+- The `Directory` header carries its title and, once a reminder scheduler is attached,
+  the bell at its right end; no other buttons sit in it. The base folder, walking to the
+  parent directory and creating a category are in the `Directory` submenu of the
+  Settings menu (see Window frame and title bar). The bell shares the header, so the
+  tree's minimum width is the label plus the room that button needs, and the label never
+  runs under it
 - The base folder lives in the config file the CLI also reads, never in `QSettings`, so
   a folder chosen in the GUI is the folder the CLI works in and the other way around
 - Before the window opens, the first-run flow settles that folder through
@@ -44,8 +45,8 @@
   everything validates; a `ValueError` or `OSError` shows its message in a small label,
   keeps the dialog open and leaves the saved config untouched. Cancelling writes nothing
 - The header title starts at the left padding the path is indented by, and the tree drops
-  the title when the header is too narrow to hold it before the buttons, restoring it as
-  soon as there is room again, so the buttons never sit over it
+  the title when the header is too narrow to hold it before the bell, restoring it as
+  soon as there is room again, so the bell never sits over it
 - A vertical splitter inside the left pane holds the Directory block (header, path row,
   and tree) in one container and the Search panel in the other, with stretch factors 3
   and 2 keeping the initial split and window-resize behaviour 3:2; `setChildrenCollapsible`
@@ -59,9 +60,9 @@
   tree's, with the other three sections hidden; both headers take the height of the tab
   bar, so they read as one set. A checkable icon toggle button labelled
   `Search in content` sits in the header row, right-aligned like the Directory
-  header buttons. Its icon is a small document with text lines drawn in code in
+  header bell. Its icon is a small document with text lines drawn in code in
   `gui/icons.py`, reusing the helper, size and stroke of the other header icons.
-  Default OFF; the checked state reuses the pressed look of the header buttons.
+  Default OFF; the checked state reuses the pressed look of the header bell.
   Toggling it clears the results list. The panel sits inside the pane and it
   collapses with the pane
 - In Content mode the results list shows an empty-state message, painted on the
@@ -127,12 +128,11 @@
   `_tasks_in` and `list_subdirectories` both return nothing for one and `find_task_groups`
   lists the categories it can read; this is why `refresh` in the GUI needs no `try` around
   `_reload_tree`, and it is also why a locked directory disappears instead of complaining
-- A `+` button sits at the right end of the `Directory` header row and creates a category
-  in the current directory (`create_category`); `Choose...` and `Up` sit beside it to the
-  left, and the tree places all three from the right end of the header by arithmetic
-  against the header size, because `QHeaderView.sectionViewportGeometry` is missing from
-  the PySide6 stubs
-- Every header button is squared off to the header height, so none overflows the row, and
+- The `Directory` header carries no button of its own beyond the bell: creating a
+  category is `New category...` in the `Directory` submenu of the Settings menu, and the
+  tree places the bell from the right end of the header by arithmetic against the header
+  size, because `QHeaderView.sectionViewportGeometry` is missing from the PySide6 stubs
+- The bell is squared off to the header height, so it does not overflow the row, and
   carries an icon and a tooltip like every other button in the window
 - A new category is left selected, so it becomes the creation target at once; a category
   that is already there is not an error, it is just selected
@@ -153,8 +153,8 @@
   the label is and hidden with it: clicking it clears the tree selection through
   the same path a selection change takes, so the line and the `x` go with it and
   the next task is created in the base folder. The `x` is two crossing strokes
-  drawn like the other icons, in the colour the Directory header buttons carry,
-  smaller than their icons, out of the tab order and top-aligned in the row, so
+  drawn like the other icons, in the colour the Directory header bell carries,
+  smaller than its icon, out of the tab order and top-aligned in the row, so
   the bar keeps its height and its line with the Directory header
 - Clicking a category heading in `Active` picks that folder as the destination just as
   clicking it in the tree does, so the label names it and the next task lands there; the
@@ -162,7 +162,7 @@
   never changes the destination, and a `Closed` heading stands for no folder a task could
   land in, so clicking one does nothing. The heading of the current destination carries a
   small dot at its right end, drawn by the delegate in the colour the Directory header
-  buttons carry, which follows the tree however the selection moves and goes with it; a
+  bell carries, which follows the tree however the selection moves and goes with it; a
   category with no heading to carry it, because its task still stands on disk though it is
   closed, shows no marker
 - Clicking the heading of the base folder clears the destination, like the `x` on the
@@ -379,8 +379,8 @@
 - The buttons carry an icon and a tooltip, never a text label; the icons are a folder for
   `Open`, a plus for `Resume`, a pencil for `Rename`, a ring with a dot for the state and
   an archive box for `Close`, all drawn with `QPainter` in `gui/icons.py`, so no image
-  file has to be collected for a frozen build. `Choose...`, `Up` and `Refresh` are drawn
-  the same way, and `_icon_button` also gives each icon a faded copy for the disabled
+  file has to be collected for a frozen build. `Refresh` is drawn the same way, and
+  `_icon_button` also gives each icon a faded copy for the disabled
   state and the tooltip as its accessible name
 - The window icon is drawn by `mktsk/gui/app_icon.py`, in code over the same 100-unit
   grid, with thicker strokes at small sizes so it stays legible, and centered on the
@@ -545,7 +545,7 @@
 - The window has no native frame: `MainWindow` sets `FramelessWindowHint` on Windows and Linux alike, with no macOS support and no per-platform branch
 - The central widget is a container whose `QVBoxLayout` holds the title bar above the splitter: `TitleBar` (`mktsk/gui/titlebar.py`) first, then the `QSplitter` of the two panes, with no margins or spacing between them
 - `TitleBar` has a fixed height, the `TITLEBAR_HEIGHT` constant (32 pixels), not the platform title-bar height
-- A settings button with a three-bar icon sits at the far left of the bar. It is styled like the window buttons (flat `_FlatIconButton`, full bar height, palette-coloured hover fill) and opens a dropdown menu. The menu holds `Keyboard shortcuts...`, which opens the existing `ShortcutsDialog` with the window's `ShortcutRegistry`; changes are applied only on confirmation. It also holds a `Theme` submenu with `System`, `Light` and `Dark`, the current mode checked.
+- A settings button with a three-bar icon sits at the far left of the bar. It is styled like the window buttons (flat `_FlatIconButton`, full bar height, palette-coloured hover fill) and opens a dropdown menu. The menu holds a `Directory` submenu first, with `Base folder...`, `Up one level` and `New category...` in that order: `Base folder...` opens the native dialog (`choose_directory`), saves the folder it picks to the shared config file and navigates there; `Up one level` walks to the parent directory (`go_up`), enabled whenever the current directory has a parent, a state refreshed whenever the Settings menu or the submenu is about to show; `New category...` asks for a name and creates the category in the current directory (`new_category`), leaving it selected. After the submenu the menu holds `Keyboard shortcuts...`, which opens the existing `ShortcutsDialog` with the window's `ShortcutRegistry`; changes are applied only on confirmation. It also holds a `Theme` submenu with `System`, `Light` and `Dark`, the current mode checked.
 - The window icon, a 16×16 pixmap of the app icon, is centered over the full width of the bar, vertically centered in it. It is placed by the bar's `resizeEvent` rather than by the layout, because equal stretches on either side would center it in the room left between the settings button and the window buttons, which is not the middle of the window when the two ends differ in width; the window title is not shown in the bar.
 - An expandable stretch pushes the three buttons to the right: minimize, maximize/restore and close. The buttons span the full bar height and are flush with the window's top and right edges, so the extreme top-right corner of the monitor (window maximized) is still over a button.
 - The buttons are flat: on hover and while pressed the fill covers the whole button, with no rounding, no inset and no gap between neighbours.
@@ -607,15 +607,14 @@
   tooltip is `Delete`. Rows are sorted by due. A click on the `×` removes that reminder at
   once through `scheduler.remove`; a click on any other cell does nothing. The list follows
   `scheduler.changed`, and an empty list is simply empty.
-- The `Directory` header carries a `Reminders` bell button beside the other header icons,
-  drawn with the same bell and sized like them, with the tooltip `Reminders`. It stays
+- The `Directory` header carries a `Reminders` bell button at its right end, drawn with
+  the same bell and sized like the header icons, with the tooltip `Reminders`. It stays
   hidden until a reminder scheduler is attached (`attach_reminder_scheduler`), so a run
   without a tray offers no bell. The bell is checkable.
 - Clicking the bell swaps the left panel between the Directory tree and a reminders panel.
-  The header stays in place: only its title and the buttons that act on the tree change.
-  Checked shows the reminders panel, sets the header title to `Reminders` and hides
-  `Choose...`, `Up` and `+`; the bell stays visible. Unchecked shows the tree, restores the
-  title to `Directory` and the buttons. The tree is only hidden, never destroyed, so its
+  The header stays in place: only its title changes. Checked shows the reminders panel and
+  sets the header title to `Reminders`; the bell stays visible. Unchecked shows the tree
+  and restores the title to `Directory`. The tree is only hidden, never destroyed, so its
   selection and the destination a new task lands in are untouched by the toggle. The search
   panel below stays visible in both modes. The app always starts in Directory mode and the
   mode is not saved in `QSettings`; collapsing and restoring the left panel through the rail

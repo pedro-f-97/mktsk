@@ -227,21 +227,6 @@ def _draw_bell(painter: QPainter, box: QRectF) -> None:
     painter.drawArc(QRectF(7.6, 12, 2.8, 2.8), 180 * 16, 180 * 16)
 
 
-def _draw_choose(painter: QPainter, box: QRectF) -> None:
-    """Draws a folder with an arrow, for choosing a directory with a dialog."""
-    _draw_folder(painter, box)
-    painter.drawLine(QPointF(7, 11), QPointF(12, 11))
-    painter.drawLine(QPointF(12, 11), QPointF(10, 9))
-    painter.drawLine(QPointF(12, 11), QPointF(10, 13))
-
-
-def _draw_up(painter: QPainter, box: QRectF) -> None:
-    """Draws an up arrow, for walking to the parent directory."""
-    painter.drawLine(QPointF(9, 14), QPointF(9, 5))
-    painter.drawLine(QPointF(9, 5), QPointF(5, 9))
-    painter.drawLine(QPointF(9, 5), QPointF(13, 9))
-
-
 def _draw_refresh(painter: QPainter, box: QRectF) -> None:
     """Draws a circular arrow turning clockwise, for reloading the listing."""
     painter.drawArc(QRectF(4, 4, 10, 10), 1440, -4320)

@@ -64,12 +64,10 @@ from .actionbar import _OFFERED_STATES
 from .app_icon import app_icon, set_app_identity
 from .icons import (
     _SMALL_ICON_SIZE,
-    _draw_choose,
     _draw_create,
     _draw_cross,
     _draw_filter,
     _draw_refresh,
-    _draw_up,
     _icon_button,
     _IconButton,
 )
@@ -402,12 +400,6 @@ class MainWindow(QMainWindow):
         self.table_splitter.setStretchFactor(0, 3)
         self.table_splitter.setStretchFactor(1, 2)
         self.rail = QWidget()
-        self.choose_button = _icon_button(
-            self.directory_tree.header_view, "Choose...", _draw_choose, "Choose"
-        )
-        self.up_button = _icon_button(
-            self.directory_tree.header_view, "Up", _draw_up, "Up"
-        )
         self.refresh_button = _icon_button(
             self.rail, "Refresh", _draw_refresh, "Refresh"
         )
@@ -459,8 +451,6 @@ class MainWindow(QMainWindow):
         title_layout.addStretch(1)
         title_layout.addWidget(self.create_button)
         self.title_input.setTextMargins(0, 0, _CREATE_BUTTON_WIDTH, 0)
-
-        self.directory_tree.set_navigation_buttons(self.choose_button, self.up_button)
 
         self.path_row = QWidget()
         path_layout = QHBoxLayout(self.path_row)
@@ -583,20 +573,24 @@ class MainWindow(QMainWindow):
         self.title_bar.shortcuts_action.triggered.connect(
             self._open_shortcuts_dialog
         )
+        self.title_bar.base_folder_action.triggered.connect(self.choose_directory)
+        self.title_bar.up_action.triggered.connect(self.go_up)
+        self.title_bar.new_category_action.triggered.connect(self.new_category)
+        self.title_bar.settings_menu.aboutToShow.connect(self._sync_directory_actions)
+        self.title_bar.directory_menu.aboutToShow.connect(
+            self._sync_directory_actions
+        )
         container_layout.addWidget(self.title_bar)
         container_layout.addWidget(self.splitter, 1)
         self.setCentralWidget(container)
         self.resize_grips = ResizeGrips(self, container, top_inset=TITLEBAR_HEIGHT)
 
-        self.choose_button.clicked.connect(self.choose_directory)
-        self.up_button.clicked.connect(self.go_up)
         self.refresh_button.clicked.connect(self.refresh)
         # clearing the selection is what hides the label and the button: it
         # fires itemSelectionChanged, the same signal any tree click fires
         self.clear_target_button.clicked.connect(self.directory_tree.clear_subdirectory)
         self.directory_tree.itemDoubleClicked.connect(self.open_directory)
         self.directory_tree.itemSelectionChanged.connect(self._sync_creation_target)
-        self.directory_tree.category_requested.connect(self.new_category)
         self.directory_tree.bell_button.toggled.connect(self._toggle_reminders)
         self.title_input.returnPressed.connect(self.create_task)
         self.create_button.clicked.connect(self.create_task)
@@ -676,8 +670,6 @@ class MainWindow(QMainWindow):
         # the old bar's focus order, kept by hand because the panels now hold
         # the same widgets in a different tree; the search panel sits between
         # the tree and the table, where it lives in the pane
-        self.setTabOrder(self.choose_button, self.up_button)
-        self.setTabOrder(self.up_button, self.refresh_button)
         self.setTabOrder(self.refresh_button, self.directory_tree)
         self.setTabOrder(self.directory_tree, self.search_panel.search_input)
         self.setTabOrder(
@@ -885,7 +877,7 @@ class MainWindow(QMainWindow):
     def _toggle_reminders(self, checked: bool) -> None:
         """Swaps the left panel between the directory tree and the reminders.
 
-        Only the header title and buttons change; the tree keeps its selection.
+        Only the header title changes; the tree keeps its selection.
 
         Args:
             checked: whether the reminders panel takes the place of the tree.
@@ -894,12 +886,6 @@ class MainWindow(QMainWindow):
         if page is None:
             return
 
-        for button in (
-            self.choose_button,
-            self.up_button,
-            self.directory_tree.header_button,
-        ):
-            button.setVisible(not checked)
         self.directory_tree.set_header_label(
             _REMINDERS_HEADER if checked else _DIRECTORY_HEADER
         )
@@ -1555,6 +1541,12 @@ class MainWindow(QMainWindow):
             # move, so its row is not dragged anywhere
             item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDragEnabled)
         tab.addItem(item)
+
+    def _sync_directory_actions(self) -> None:
+        """Enables Up one level only where the directory has a parent."""
+        self.title_bar.up_action.setEnabled(
+            self.current_directory.parent != self.current_directory
+        )
 
     def choose_directory(self) -> None:
         selected = QFileDialog.getExistingDirectory(
