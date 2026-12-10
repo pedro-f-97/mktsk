@@ -6,15 +6,22 @@ from PySide6.QtCore import QEvent, QSize, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QBrush,
+    QFont,
+    QFontMetrics,
     QPainter,
     QPaintEvent,
     QPalette,
+    QResizeEvent,
+    QShowEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHeaderView,
     QLineEdit,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -24,7 +31,8 @@ from PySide6.QtWidgets import (
 from mktsk import helpers, listing
 
 from .icons import _draw_content, _icon_button
-from .taskrow import _date_cell
+from .taskrow import _COLUMN_PADDING, _date_cell
+from .theme import current_tokens, mono_font
 from .tree import _HEADER_BUTTON_MARGIN, _HEADER_ICON_SIZE, _PATH_ROLE
 
 _TITLE_PLACEHOLDER = "Search tasks"
@@ -32,6 +40,36 @@ _CONTENT_PLACEHOLDER = "Type and press Enter to search content"
 
 _DIM_COLUMN = 3
 _DIM_ROLE = Qt.ItemDataRole.UserRole + 1
+
+# content search: longer excerpt wrapped to at most three lines
+SEARCH_CONTEXT_WORDS = 12
+SEARCH_EXCERPT_LINES = 3
+
+_EXCERPT_COLUMN = 2
+_SECTION_DATE_ROLE = Qt.ItemDataRole.UserRole + 10
+_SEGMENTS_ROLE = Qt.ItemDataRole.UserRole + 11
+_SEPARATOR = " · "
+
+
+def _excerpt_segments(
+    excerpt: str, spans: list[tuple[int, int]]
+) -> list[tuple[str, bool]]:
+    """Splits an excerpt into `(text, highlighted)` segments.
+
+    Pure and independent of painting, so the highlight rule can be tested
+    without painting. Matched spans come out highlighted; everything else is
+    normal. Spans are expected to be non-overlapping and in excerpt order.
+    """
+    segments: list[tuple[str, bool]] = []
+    pos = 0
+    for start, end in sorted(spans):
+        if start > pos:
+            segments.append((excerpt[pos:start], False))
+        segments.append((excerpt[start:end], True))
+        pos = end
+    if pos < len(excerpt):
+        segments.append((excerpt[pos:], False))
+    return segments
 
 
 class _SearchResults(QTreeWidget):
@@ -70,6 +108,16 @@ class _SearchResults(QTreeWidget):
         self._empty_message = text
         self.viewport().update()
 
+    def showEvent(self, event: QShowEvent) -> None:
+        """Re-measures the rows once the view has a width of its own."""
+        super().showEvent(event)
+        self.doItemsLayout()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Re-measures the rows when the view is resized."""
+        super().resizeEvent(event)
+        self.doItemsLayout()
+
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
         if self.topLevelItemCount() == 0 and self._empty_message:
@@ -82,6 +130,155 @@ class _SearchResults(QTreeWidget):
             painter.drawText(
                 rect, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, text
             )
+
+
+class _ExcerptDelegate(QStyledItemDelegate):
+    """Paints the Excerpt column of a content result row.
+
+    The section date, when there is one, is painted first in the mono font and
+    the `text_muted` token, followed by a separator. The rest of the excerpt is
+    wrapped to at most `SEARCH_EXCERPT_LINES` lines, with the matched text bold
+    in the `accent` token and the remainder in the `text` token. Colours come
+    from the theme tokens and follow a scheme change.
+    """
+
+    def paint(self, painter, option, index):
+        if index.column() == _EXCERPT_COLUMN:
+            # the base paint refills the text from the display role, so the
+            # style is asked to paint the row directly: it draws only the
+            # chrome, and the excerpt is painted here once
+            opt = QStyleOptionViewItem(option)
+            self.initStyleOption(opt, index)
+            opt.text = ""
+            widget = opt.widget
+            style = widget.style() if widget is not None else QApplication.style()
+            style.drawControl(
+                QStyle.ControlElement.CE_ItemViewItem,
+                opt,
+                painter,
+                widget,
+            )
+            self._paint_excerpt(painter, option, index)
+        else:
+            super().paint(painter, option, index)
+
+    def sizeHint(self, option, index):
+        if index.column() == _EXCERPT_COLUMN:
+            return self._excerpt_size(option, index)
+        return super().sizeHint(option, index)
+
+    def _excerpt_data(self, index):
+        date_text = index.data(_SECTION_DATE_ROLE)
+        segments = index.data(_SEGMENTS_ROLE) or []
+        return date_text, segments
+
+    def _excerpt_width(self, option):
+        widget = option.widget
+        if widget is not None:
+            return widget.header().sectionSize(_EXCERPT_COLUMN)
+        return option.rect.width()
+
+    def _paint_excerpt(self, painter, option, index):
+        date_text, segments = self._excerpt_data(index)
+        if not date_text and not segments:
+            return
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        normal = QApplication.font()
+        bold = QFont(normal)
+        bold.setBold(True)
+        mono = mono_font(QApplication.font())
+        tokens = current_tokens()
+        normal_color = (
+            option.palette.color(QPalette.ColorRole.HighlightedText)
+            if selected
+            else tokens.color("text")
+        )
+        runs = []
+        if date_text:
+            runs.extend(
+                [
+                    (date_text, mono, tokens.color("text_muted")),
+                    (_SEPARATOR, normal, normal_color),
+                ]
+            )
+        for text, highlighted in segments:
+            font = bold if highlighted else normal
+            color = tokens.color("accent") if highlighted else normal_color
+            runs.append((text, font, color))
+        lines = self._wrap_runs(runs, self._excerpt_width(option) - 2 * _COLUMN_PADDING)
+        if len(lines) > SEARCH_EXCERPT_LINES:
+            lines = lines[:SEARCH_EXCERPT_LINES]
+            lines[-1] = lines[-1] + [("…", normal, normal_color)]
+        x0 = option.rect.left() + _COLUMN_PADDING
+        line_height = QFontMetrics(normal).height()
+        y = option.rect.top() + line_height
+        for line in lines:
+            x = x0
+            for text, font, color in line:
+                painter.setFont(font)
+                painter.setPen(color)
+                painter.drawText(x, y, text)
+                x += QFontMetrics(font).horizontalAdvance(text)
+            y += line_height
+
+    def _wrap_runs(self, runs, width):
+        """Wraps runs into lines, each a list of `(text, font, color)`, keeping
+        whole words together and never splitting a run mid-word."""
+        lines = []
+        current = []
+        current_width = 0
+        space_width = QFontMetrics(QApplication.font()).horizontalAdvance(" ")
+        for text, font, color in runs:
+            metrics = QFontMetrics(font)
+            for i, word in enumerate(text.split(" ")):
+                if i > 0:
+                    if current_width and current_width + space_width > width:
+                        lines.append(current)
+                        current = []
+                        current_width = 0
+                    current.append((" ", font, color))
+                    current_width += space_width
+                if not word:
+                    continue
+                word_width = metrics.horizontalAdvance(word)
+                if current_width and current_width + word_width > width:
+                    lines.append(current)
+                    current = []
+                    current_width = 0
+                current.append((word, font, color))
+                current_width += word_width
+        if current:
+            lines.append(current)
+        return lines
+
+    def _excerpt_size(self, option, index):
+        date_text, segments = self._excerpt_data(index)
+        normal = QApplication.font()
+        bold = QFont(normal)
+        bold.setBold(True)
+        mono = mono_font(QApplication.font())
+        tokens = current_tokens()
+        normal_color = (
+            option.palette.color(QPalette.ColorRole.HighlightedText)
+            if option.state & QStyle.StateFlag.State_Selected
+            else tokens.color("text")
+        )
+        runs = []
+        if date_text:
+            runs.extend(
+                [
+                    (date_text, mono, tokens.color("text_muted")),
+                    (_SEPARATOR, normal, normal_color),
+                ]
+            )
+        for text, highlighted in segments:
+            font = bold if highlighted else normal
+            color = tokens.color("accent") if highlighted else normal_color
+            runs.append((text, font, color))
+        lines = self._wrap_runs(runs, self._excerpt_width(option) - 2 * _COLUMN_PADDING)
+        line_count = min(len(lines), SEARCH_EXCERPT_LINES)
+        height = line_count * QFontMetrics(normal).height() + 2 * _COLUMN_PADDING
+        return QSize(self._excerpt_width(option), height)
 
 
 class SearchPanel(QWidget):
@@ -128,6 +325,10 @@ class SearchPanel(QWidget):
         self.search_results.setColumnWidth(2, 200)
         self.search_results.setColumnWidth(3, 65)
         results_header.setMinimumSectionSize(40)
+        self.search_results.setItemDelegate(_ExcerptDelegate())
+        results_header.sectionResized.connect(
+            lambda _column, _old, _new: self.search_results.doItemsLayout()
+        )
 
         # the header shares the model of the results and shows only its first
         # section, renamed `Search`, so it looks like the `Directory` header
@@ -270,7 +471,9 @@ class SearchPanel(QWidget):
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            hits = listing.search_task_contents(self._directory, query)
+            hits = listing.search_task_contents(
+                self._directory, query, context_words=SEARCH_CONTEXT_WORDS
+            )
             self._content_hits = hits
             self._show_content_results(hits)
             self._refresh_content_message()
@@ -278,11 +481,24 @@ class SearchPanel(QWidget):
             QApplication.restoreOverrideCursor()
 
     def _add_result(
-        self, path: Path, date: str, title: str, excerpt: str, category: str
+        self,
+        path: Path,
+        date: str,
+        title: str,
+        excerpt: str,
+        category: str,
+        spans: list[tuple[int, int]] | None = None,
+        section_date: str | None = None,
     ) -> QTreeWidgetItem:
-        """Adds one result row: date, title, excerpt and a dimmed category."""
+        """Adds one result row: date, title, excerpt and a dimmed category.
+
+        The excerpt is stored as plain text for the model and painted by the
+        excerpt delegate, which wraps it and highlights the matched spans.
+        """
         row = QTreeWidgetItem([date, helpers.readable_title(title), excerpt, category])
         row.setData(0, _PATH_ROLE, str(path))
+        row.setData(_EXCERPT_COLUMN, _SECTION_DATE_ROLE, section_date)
+        row.setData(_EXCERPT_COLUMN, _SEGMENTS_ROLE, _excerpt_segments(excerpt, spans or []))
         dim = self.search_results.palette().color(QPalette.ColorRole.PlaceholderText)
         row.setData(_DIM_COLUMN, _DIM_ROLE, True)
         row.setForeground(_DIM_COLUMN, QBrush(dim))
@@ -304,12 +520,19 @@ class SearchPanel(QWidget):
 
         for hit in hits:
             category = hit.category.name if hit.category is not None else self._base_title
+            section_date = (
+                hit.section_date.strftime(helpers.DATE_FORMAT)
+                if hit.section_date is not None
+                else None
+            )
             self._add_result(
                 hit.task_path,
                 hit.date.strftime(helpers.DATE_FORMAT),
                 hit.title,
                 hit.excerpt,
                 category,
+                hit.spans,
+                section_date,
             )
 
     def _filter(self) -> None:
