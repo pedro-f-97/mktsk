@@ -1,7 +1,7 @@
 """The Directory actions in the Settings menu of the title bar."""
 
 from mktsk import config
-from tests.gui_helpers import answer_dialog, tree_child_labels
+from tests.gui_helpers import answer_dialog
 
 
 def test_the_directory_submenu_is_the_first_settings_entry(window):
@@ -56,7 +56,6 @@ def test_new_category_action_creates_and_selects_the_category(
 
     category = (tmp_path / "Veritas").resolve()
     assert category.is_dir()
-    assert tree_child_labels(window) == ["Veritas"]
     assert window.creation_directory() == category
 
 
@@ -67,10 +66,3 @@ def test_new_category_action_cancelled_creates_nothing(window, tmp_path, monkeyp
     window.title_bar.new_category_action.trigger()
 
     assert not (tmp_path / "Veritas").exists()
-
-
-def test_the_directory_header_has_no_action_buttons(window):
-    assert not hasattr(window, "choose_button")
-    assert not hasattr(window, "up_button")
-    assert not hasattr(window.directory_tree, "header_button")
-    assert window.directory_tree.headerItem().text(0) == "Directory"

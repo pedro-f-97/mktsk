@@ -1,9 +1,9 @@
-"""The destination of a new task: the tree, its label, the 'x' and the rows."""
+"""The destination of a new task: the label, the 'x' and the rows."""
 
 import datetime
 
 from freezegun import freeze_time
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QStyle
 
@@ -11,14 +11,12 @@ from mktsk.gui.taskrow import _ENTRY_ROLE
 from mktsk.gui.window import _CREATE_BAR_PADDING
 from tests.gui_helpers import (
     fill_task,
-    find_directory,
     find_task,
     render_row,
     select_directory,
     select_tab,
     select_task,
     task_listing,
-    tree_root,
 )
 
 # the room at the right end of a row that only a marker can ink: a category
@@ -82,17 +80,6 @@ def test_the_clear_button_is_shown_with_the_target_line(window, tmp_path):
     assert window.clear_target_button.isVisible() is True
 
 
-def test_the_clear_button_is_hidden_on_the_root(window, tmp_path):
-    (tmp_path / "Veritas").mkdir()
-    window.navigate_to(tmp_path)
-    select_directory(window, (tmp_path / "Veritas").resolve())
-
-    window.directory_tree.setCurrentItem(tree_root(window))
-
-    assert window.target_label.isVisible() is False
-    assert window.clear_target_button.isVisible() is False
-
-
 def test_the_clear_button_drops_the_destination(window, tmp_path):
     (tmp_path / "Veritas").mkdir()
     window.navigate_to(tmp_path)
@@ -100,7 +87,7 @@ def test_the_clear_button_drops_the_destination(window, tmp_path):
 
     window.clear_target_button.click()
 
-    assert window.directory_tree.currentItem() is None
+    assert window._selected_directory() is None
     assert window.creation_directory() == tmp_path.resolve()
     assert window.target_label.isVisible() is False
     assert window.clear_target_button.isVisible() is False
@@ -130,7 +117,6 @@ def test_the_clear_button_keeps_the_shape_of_the_creation_bar(window, tmp_path):
     select_directory(window, (tmp_path / "Veritas").resolve())
     bar = window.bottom_bar
     button = window.clear_target_button
-    header = window.directory_tree.header_view
 
     # small and flat at the top inner edge of the row (one bar padding down),
     # so the bar is still as tall as the title field (which now holds the
@@ -139,11 +125,9 @@ def test_the_clear_button_keeps_the_shape_of_the_creation_bar(window, tmp_path):
     assert bar.sizeHint().height() == (
         window.title_input.sizeHint().height() + 2 * _CREATE_BAR_PADDING
     )
-    # and the bar still starts on the line the Directory header starts on
-    assert bar.mapTo(window, QPoint(0, 0)).y() == header.mapTo(window, QPoint(0, 0)).y()
 
 
-def test_clicking_a_category_separator_selects_it_in_the_tree(
+def test_clicking_a_category_separator_selects_it_as_the_destination(
     window, tmp_path, make_task, qtbot
 ):
     make_task(tmp_path, "260918", "Foo")
@@ -156,9 +140,7 @@ def test_clicking_a_category_separator_selects_it_in_the_tree(
 
     _click_row(qtbot, listing, separated)
 
-    assert window.directory_tree.currentItem() == find_directory(
-        window, category.resolve()
-    )
+    assert window._selected_directory() == category.resolve()
     assert window.creation_directory() == category.resolve()
     assert window.target_label.isVisible() is True
     assert window.clear_target_button.isVisible() is True
@@ -171,7 +153,7 @@ def test_clicking_a_category_separator_selects_it_in_the_tree(
     assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
 
 
-def test_the_marker_follows_the_tree_selection(window, tmp_path, make_task):
+def test_the_marker_follows_the_destination(window, tmp_path, make_task):
     make_task(tmp_path, "260918", "Foo")
     category = tmp_path / "Veritas"
     make_task(category, "260925", "Bar")
@@ -248,9 +230,7 @@ def test_clicking_an_empty_category_picks_it_as_the_destination(
 
     _click_row(qtbot, listing, separated)
 
-    assert window.directory_tree.currentItem() == find_directory(
-        window, category.resolve()
-    )
+    assert window._selected_directory() == category.resolve()
     assert window.creation_directory() == category.resolve()
     assert window.target_label.isVisible() is True
     # the divider stands for the category, so it carries the marker
@@ -270,7 +250,7 @@ def test_clicking_a_task_row_keeps_the_destination(
 
     _click_row(qtbot, listing, task_row)
 
-    assert window.directory_tree.currentItem() == find_directory(window, category)
+    assert window._selected_directory() == category
     assert window.creation_directory() == category
     assert window.target_label.isVisible() is True
     assert listing.selected_entry() is not None
@@ -291,7 +271,7 @@ def test_clicking_an_archive_separator_changes_nothing(
 
     _click_row(qtbot, listing, heading)
 
-    assert window.directory_tree.currentItem() == find_directory(window, category)
+    assert window._selected_directory() == category
     assert window.creation_directory() == category
     assert window.target_label.isVisible() is True
 
@@ -336,7 +316,7 @@ def test_clicking_the_base_folder_heading_clears_the_destination(
 
     _click_row(qtbot, listing, base)
 
-    assert window.directory_tree.currentItem() is None
+    assert window._selected_directory() is None
     assert window.target_label.isVisible() is False
     assert window.clear_target_button.isVisible() is False
     assert _marker_pixels(listing, separated) == 0
@@ -362,7 +342,7 @@ def test_clicking_the_base_folder_heading_with_no_destination_changes_nothing(
 
     _click_row(qtbot, listing, base)
 
-    assert window.directory_tree.currentItem() is None
+    assert window._selected_directory() is None
     assert window.creation_directory() == tmp_path.resolve()
     assert window.target_label.isVisible() is False
     assert window.clear_target_button.isVisible() is False
@@ -385,7 +365,7 @@ def test_clicking_the_base_folder_heading_clears_it_with_the_left_pane_collapsed
 
     _click_row(qtbot, listing, _separator(listing, tmp_path.name))
 
-    assert window.directory_tree.currentItem() is None
+    assert window._selected_directory() is None
     assert window.creation_directory() == tmp_path.resolve()
     assert window.target_label.isVisible() is False
 
@@ -404,9 +384,7 @@ def test_clicking_the_base_folder_heading_in_the_closed_tab_changes_nothing(
 
     _click_row(qtbot, listing, _separator(listing, tmp_path.name))
 
-    assert window.directory_tree.currentItem() == find_directory(
-        window, category.resolve()
-    )
+    assert window._selected_directory() == category.resolve()
     assert window.creation_directory() == category.resolve()
     assert window.target_label.isVisible() is True
 
@@ -433,7 +411,7 @@ def test_escape_clears_the_task_and_the_destination(
 
     assert listing.currentItem() is None
     assert listing.action_bar.isVisible() is False
-    assert window.directory_tree.currentItem() is None
+    assert window._selected_directory() is None
     assert window.target_label.isVisible() is False
     assert window.clear_target_button.isVisible() is False
     assert _marker_pixels(listing, separated) == 0
@@ -459,7 +437,7 @@ def test_escape_with_only_a_destination_clears_it(
 
     qtbot.keyClick(listing, Qt.Key.Key_Escape)
 
-    assert window.directory_tree.currentItem() is None
+    assert window._selected_directory() is None
     assert window.creation_directory() == tmp_path.resolve()
     assert window.target_label.isVisible() is False
     assert window.clear_target_button.isVisible() is False
@@ -476,7 +454,7 @@ def test_escape_with_nothing_selected_changes_nothing(
     qtbot.keyClick(listing, Qt.Key.Key_Escape)
 
     assert listing.currentItem() is None
-    assert window.directory_tree.currentItem() is None
+    assert window._selected_directory() is None
     assert window.creation_directory() == tmp_path.resolve()
     assert window.target_label.isVisible() is False
 
@@ -493,7 +471,7 @@ def test_escape_in_the_title_field_keeps_the_destination(
 
     qtbot.keyClick(window.title_input, Qt.Key.Key_Escape)
 
-    assert window.directory_tree.currentItem() == find_directory(window, category)
+    assert window._selected_directory() == category
     assert window.creation_directory() == category
     assert window.target_label.isVisible() is True
 
@@ -514,7 +492,7 @@ def test_escape_clears_the_destination_with_the_left_pane_collapsed(
 
     qtbot.keyClick(listing, Qt.Key.Key_Escape)
 
-    assert window.directory_tree.currentItem() is None
+    assert window._selected_directory() is None
     assert window.creation_directory() == tmp_path.resolve()
     assert window.target_label.isVisible() is False
 

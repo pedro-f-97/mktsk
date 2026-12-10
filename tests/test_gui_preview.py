@@ -7,7 +7,6 @@ from mktsk.tasks import close_task
 from tests.gui_helpers import (
     action_bar,
     click_heading,
-    directory_header,
     select_tab,
     select_task,
     task_listing,
@@ -246,7 +245,7 @@ def test_without_attachments_only_the_details_title_is_shown(
     assert window.preview_area.preview_list_panel.isVisible() is False
 
 
-def test_each_title_takes_the_height_of_the_directory_header(
+def test_each_title_takes_the_height_of_the_search_header(
     window, tmp_path, make_task
 ):
     file = with_attachment(tmp_path, make_task)
@@ -254,7 +253,7 @@ def test_each_title_takes_the_height_of_the_directory_header(
 
     select_task(window, file)
 
-    height = directory_header(window).height()
+    height = window.search_panel.search_header.height()
     assert window.preview_area.preview_text_header.height() == height
     assert window.preview_area.preview_list_header.height() == height
 

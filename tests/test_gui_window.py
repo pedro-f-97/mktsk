@@ -80,7 +80,6 @@ def test_refresh_missing_directory(window, tmp_path):
     window.refresh()
 
     assert window.tabs.count() == 0
-    assert window.directory_tree.topLevelItemCount() == 0
 
 
 def test_close_leaves_no_last_path(window, tmp_path):

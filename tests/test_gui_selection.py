@@ -8,7 +8,6 @@ from mktsk import tasks
 from mktsk.gui.tasklist import TaskListing
 from mktsk.gui.taskrow import _ENTRY_ROLE
 from tests.gui_helpers import (
-    find_directory,
     find_task,
     select_directory,
     select_tab,
@@ -88,7 +87,7 @@ def test_select_task_keeps_the_destination(window, tmp_path, make_task):
     # the row lives in another tab, so the tab went with it
     assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
     assert window.creation_directory() == category
-    assert window.directory_tree.currentItem() == find_directory(window, category)
+    assert window._selected_directory() == category
     assert window.target_label.isVisible() is True
 
 

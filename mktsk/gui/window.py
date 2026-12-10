@@ -31,13 +31,11 @@ from PySide6.QtGui import (
     QPainter,
     QPaintEvent,
     QPalette,
-    QResizeEvent,
     QShowEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
-    QFrame,
     QGridLayout,
     QHBoxLayout,
     QInputDialog,
@@ -50,9 +48,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QSizePolicy,
     QSplitter,
-    QStyleFactory,
     QTabWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -76,7 +72,6 @@ from .reminders_scheduler import ReminderScheduler
 from .reminders_ui import RemindersDialog
 from .resize_grips import ResizeGrips
 from .search import SearchPanel
-from .selection import _DirectorySelectionStyle, _UnifiedSelectionDelegate
 from .shortcuts import ShortcutRegistry
 from .shortcuts_dialog import ShortcutsDialog
 from .tasklist import TaskListing, TaskPanel
@@ -101,11 +96,6 @@ from .theme import (
 )
 from .titlebar import TITLEBAR_HEIGHT, TitleBar
 from .tray import TrayController
-from .tree import (
-    _HEADER_ICON_SIZE,
-    _PATH_ROLE,
-    _CategoryTree,
-)
 from .windows_frame import apply_native_frame
 from .windows_snap import enable_snap_styles, handle_native_event
 
@@ -117,12 +107,8 @@ STATE_COLUMN = 3
 # room kept between the filter button and the State/Interventions resize handle
 _STATE_FILTER_MARGIN = 6
 
-# the title of the left Directory header, kept in one place so the tree can hide
-# it when the header is too narrow to hold it before the buttons
-_DIRECTORY_HEADER = "Directory"
-
-# the outer margin the left Directory header, the tab bar and the bottom bar
-# share, so the two panes line up on a single grid
+# the outer margin the search panel, the tab bar and the bottom bar share, so
+# the two panes line up on a single grid
 _MARGIN = 6
 
 # the side rail is as wide as the Refresh button it carries plus this padding,
@@ -278,6 +264,9 @@ class MainWindow(QMainWindow):
             stored_theme_mode(self.settings),
         )
         self._sorts: dict[str, tuple[int, bool]] = {}
+        # the category a new task is created in, or None for the current
+        # directory; set by a group heading or by a new category
+        self._destination: Path | None = None
         # the width the left pane had before the toggle bar collapsed it, and
         # the split the splitter opened with, to fall back on when a collapse
         # came from dragging the handle rather than from the bar
@@ -329,31 +318,6 @@ class MainWindow(QMainWindow):
     def _build_ui(self) -> None:
         # the widgets are built in the order the old bar used, so the default
         # tab order is unchanged; the two panels are assembled around them
-        self.path_label = QLabel()
-        # the path sits under the header and over the tree, so it takes the
-        # tree's Base background rather than the Window one, and follows it in
-        # a dark mode through the palette alone
-        self.path_label.setAutoFillBackground(True)
-        self.path_label.setBackgroundRole(QPalette.ColorRole.Base)
-        self.path_label.setSizePolicy(
-            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
-        )
-        self.directory_tree = _CategoryTree()
-        self.directory_tree.set_header_label(_DIRECTORY_HEADER)
-        self.directory_tree.setFrameShape(QFrame.Shape.NoFrame)
-        self.directory_tree.setItemDelegate(
-            _UnifiedSelectionDelegate(self.directory_tree, rail_at_left_edge=True)
-        )
-        # the native fill of the selected row ends before its item, so the tree
-        # takes a style that leaves that band to the delegate's tint
-        self.directory_tree.setStyle(
-            _DirectorySelectionStyle(
-                QStyleFactory.create(QApplication.style().objectName())
-            )
-        )
-        self.path_label.setContentsMargins(
-            self.directory_tree.header_text_indent(), 0, 0, 0
-        )
         self.tabs = QTabWidget()
         # the state filter button is not a corner widget any more: it is placed
         # over the State column of the active tab's header, aligned to the right
@@ -363,10 +327,10 @@ class MainWindow(QMainWindow):
         self.state_filter_button = _icon_button(
             self.tabs, "Filter by state", _draw_filter, "StateFilter"
         )
-        # the directory header icons are small; match them so the filter button
+        # the header icons are small; match them so the filter button
         # reads as part of the same icon set rather than standing out larger
         self.state_filter_button.setIconSize(
-            QSize(_HEADER_ICON_SIZE, _HEADER_ICON_SIZE)
+            QSize(_SMALL_ICON_SIZE, _SMALL_ICON_SIZE)
         )
         self.state_filter_button.setCheckable(True)
         self.state_filter_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -446,37 +410,7 @@ class MainWindow(QMainWindow):
         title_layout.addWidget(self.create_button)
         self.title_input.setTextMargins(0, 0, _CREATE_BUTTON_WIDTH, 0)
 
-        self.path_row = QWidget()
-        path_layout = QHBoxLayout(self.path_row)
-        path_layout.setContentsMargins(0, 0, 0, 0)
-        path_layout.addWidget(self.path_label, 1)
-
         self.search_panel = SearchPanel(_MARGIN)
-
-        self.left_panel = QWidget()
-        left_layout = QVBoxLayout(self.left_panel)
-        # the panes meet at the splitter, so the inner edges carry no margin and
-        # the gap between them is the handle alone
-        left_layout.setContentsMargins(_MARGIN, _MARGIN, 0, _MARGIN)
-        left_layout.setSpacing(0)
-        left_layout.addWidget(self.directory_tree.header_view)
-        left_layout.addWidget(self.path_row)
-        left_layout.addWidget(self.directory_tree)
-
-        self.left_splitter = QSplitter(Qt.Orientation.Vertical)
-        self.left_splitter.setChildrenCollapsible(False)
-        self.left_splitter.addWidget(self.left_panel)
-        self.left_splitter.addWidget(self.search_panel)
-        self.left_splitter.setStretchFactor(0, 3)
-        self.left_splitter.setStretchFactor(1, 2)
-        self.left_panel.setMinimumHeight(80)
-        self.search_panel.setMinimumHeight(60)
-
-        self.left_container = QWidget()
-        left_container_layout = QVBoxLayout(self.left_container)
-        left_container_layout.setContentsMargins(0, 0, 0, 0)
-        left_container_layout.setSpacing(0)
-        left_container_layout.addWidget(self.left_splitter)
 
         self.bottom_bar = QWidget()
         # one common background for the whole bar, from the palette so it
@@ -537,7 +471,7 @@ class MainWindow(QMainWindow):
         right_layout.setRowStretch(1, 1)
 
         self.splitter = QSplitter()
-        self.splitter.addWidget(self.left_container)
+        self.splitter.addWidget(self.search_panel)
         self.splitter.addWidget(self.right_panel)
         self.splitter.setStretchFactor(1, 2)
         # the handle between the panes is a thin vertical line; keep it narrow
@@ -569,11 +503,7 @@ class MainWindow(QMainWindow):
         self.resize_grips = ResizeGrips(self, container, top_inset=TITLEBAR_HEIGHT)
 
         self.refresh_button.clicked.connect(self.refresh)
-        # clearing the selection is what hides the label and the button: it
-        # fires itemSelectionChanged, the same signal any tree click fires
-        self.clear_target_button.clicked.connect(self.directory_tree.clear_subdirectory)
-        self.directory_tree.itemDoubleClicked.connect(self.open_directory)
-        self.directory_tree.itemSelectionChanged.connect(self._sync_creation_target)
+        self.clear_target_button.clicked.connect(self._clear_destination)
         self.title_input.returnPressed.connect(self.create_task)
         self.create_button.clicked.connect(self.create_task)
         self.search_panel.task_activated.connect(self._reveal_task)
@@ -643,17 +573,15 @@ class MainWindow(QMainWindow):
             Qt.ShortcutContext.WidgetWithChildrenShortcut,
         )
         self.addAction(self.task_close_action)
-        self.splitter.splitterMoved.connect(self._update_path_label)
         self.splitter.splitterMoved.connect(self._update_toggle_tooltip)
         # the preview follows the selection of the current tab, so a new tab
         # or a rebuilt one hides it until a task of it is selected
         self.tabs.currentChanged.connect(self._sync_preview)
 
         # the old bar's focus order, kept by hand because the panels now hold
-        # the same widgets in a different tree; the search panel sits between
-        # the tree and the table, where it lives in the pane
-        self.setTabOrder(self.refresh_button, self.directory_tree)
-        self.setTabOrder(self.directory_tree, self.search_panel.search_input)
+        # the same widgets in a different tree; the search panel sits in the
+        # left pane, before the table
+        self.setTabOrder(self.refresh_button, self.search_panel.search_input)
         self.setTabOrder(
             self.search_panel.search_input, self.search_panel.search_results
         )
@@ -799,7 +727,6 @@ class MainWindow(QMainWindow):
         """Returns every splitter of the window under the key it is saved with."""
         return {
             "window/main_splitter": self.splitter,
-            "window/directory_splitter": self.left_splitter,
             "window/table_splitter": self.table_splitter,
             "window/preview_splitter": self.preview_area,
         }
@@ -904,21 +831,9 @@ class MainWindow(QMainWindow):
         set.
         """
         height = self.tabs.tabBar().sizeHint().height()
-        self.directory_tree.header_view.setFixedHeight(height)
         self.search_panel.search_header.setFixedHeight(height)
         self.preview_area.preview_text_header.setFixedHeight(height)
         self.preview_area.preview_list_header.setFixedHeight(height)
-
-    def _update_path_label(self) -> None:
-        """Shows the current directory, elided to the room the row has."""
-        path = str(self.current_directory)
-        metrics = self.path_label.fontMetrics()
-        margins = self.path_label.contentsMargins()
-        room = self.path_label.width() - margins.left() - margins.right()
-        self.path_label.setText(
-            metrics.elidedText(path, Qt.TextElideMode.ElideMiddle, room)
-        )
-        self.path_label.setToolTip(path)
 
     def toggle_left_pane(self) -> None:
         """Collapses the left pane, or restores its previous width.
@@ -950,10 +865,6 @@ class MainWindow(QMainWindow):
         self.toggle_button.setToolTip("Show panel" if collapsed else "Hide panel")
         self.toggle_button.set_points_right(collapsed)
 
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self._update_path_label()
-
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         # the frameless window keeps no native frame, so on Windows the
@@ -969,7 +880,6 @@ class MainWindow(QMainWindow):
         if self._initial_left_width is None:
             self._initial_left_width = self.splitter.sizes()[0]
         self._align_header()
-        self._update_path_label()
         self._update_toggle_tooltip()
         # the button is positioned over the State column of the active tab's
         # header; that only works once the window has been shown and the
@@ -1078,13 +988,12 @@ class MainWindow(QMainWindow):
         if not directory.is_dir():
             directory = Path.cwd()
         self.current_directory = directory
-        self._update_path_label()
         self._sorts.clear()
         self.refresh()
 
     def refresh(self) -> None:
         if not self.current_directory.is_dir():
-            self.directory_tree.clear()
+            self._destination = None
             self.target_label.hide()
             self.clear_target_button.hide()
             self.tabs.clear()
@@ -1092,40 +1001,27 @@ class MainWindow(QMainWindow):
             self._reload_search([])
             return
 
-        self._reload_tree()
+        self._prune_destination()
         # the listings are built again on every reload, so they are told the
-        # destination the tree holds once they exist
+        # destination once they exist
         self._reload_tasks()
         self._sync_creation_target()
 
-    def _reload_tree(self) -> None:
-        # the selection is read before the clear, which takes it with it
-        selected = self._selected_directory()
-        self.directory_tree.clear()
-        name = self.current_directory.name or str(self.current_directory)
-        root = QTreeWidgetItem([name])
-        for subdirectory in listing.list_subdirectories(self.current_directory):
-            child = QTreeWidgetItem([subdirectory.name])
-            child.setData(0, _PATH_ROLE, str(subdirectory))
-            root.addChild(child)
-
-        self.directory_tree.addTopLevelItem(root)
-        root.setExpanded(True)
-
-        # a category that is no longer there is dropped, and the current
-        # directory takes over as the creation target
-        if selected is not None:
-            self.directory_tree.select_subdirectory(selected)
+    def _prune_destination(self) -> None:
+        """Drops a destination that no longer stands under the current directory."""
+        destination = self._destination
+        if destination is not None and (
+            destination.parent != self.current_directory or not destination.is_dir()
+        ):
+            self._destination = None
 
     def _selected_directory(self) -> Path | None:
-        """Returns the subdirectory selected in the tree, or None when the root
-        or nothing is selected."""
-        item = self.directory_tree.currentItem()
-        path = item.data(0, _PATH_ROLE) if item else None
-        return Path(path) if path else None
+        """Returns the category chosen as the destination, or None for the base
+        folder."""
+        return self._destination
 
     def creation_directory(self) -> Path:
-        """Returns the directory a new task is created in: the selected category,
+        """Returns the directory a new task is created in: the chosen category,
         or the current directory.
 
         Returns:
@@ -1134,19 +1030,25 @@ class MainWindow(QMainWindow):
         return self._selected_directory() or self.current_directory
 
     def select_destination(self, category: str) -> None:
-        """Makes a category the creation target, as clicking it in the tree would.
+        """Makes a category the creation target, as clicking its heading does.
 
-        The heading of the base folder clears the selection instead.
+        The heading of the base folder clears the destination instead.
 
         Args:
             category: the path the heading carries.
         """
         path = Path(category)
         if path == self.current_directory:
-            self.directory_tree.clear_subdirectory()
+            self._clear_destination()
             return
 
-        self.directory_tree.select_subdirectory(path)
+        self._destination = path
+        self._sync_creation_target()
+
+    def _clear_destination(self) -> None:
+        """Drops the destination, so the next task lands in the current directory."""
+        self._destination = None
+        self._sync_creation_target()
 
     def _sync_creation_target(self) -> None:
         """Points the target line at the directory a new task would land in."""
@@ -1154,7 +1056,7 @@ class MainWindow(QMainWindow):
         selected = self._selected_directory()
 
         # the marker that stands for the destination is carried by the listings
-        # themselves, so every one of them follows the selection
+        # themselves, so every one of them follows the destination
         for index in range(self.tabs.count()):
             panel = cast(TaskPanel, self.tabs.widget(index))
             panel.listing.set_destination(selected)
@@ -1164,8 +1066,8 @@ class MainWindow(QMainWindow):
             self.clear_target_button.hide()
             return
 
-        # the path label beside it already names the base directory, so the name
-        # of the category says it all and the full path stays in the tooltip
+        # the name of the category says it all and the full path stays in the
+        # tooltip
         self.target_label.setText(f"New tasks in {target.name}")
         self.target_label.setToolTip(str(target))
         self.target_label.show()
@@ -1304,7 +1206,7 @@ class MainWindow(QMainWindow):
             listing = self._active_listing()
             if listing is not None:
                 listing._deselect()
-            self.directory_tree.clear_subdirectory()
+            self._clear_destination()
 
     def _on_task_resume(self) -> None:
         """Resumes the selected task in the active listing.
@@ -1519,16 +1421,11 @@ class MainWindow(QMainWindow):
             config.save_config(folder)
             self.navigate_to(folder)
 
-    def open_directory(self, item: QTreeWidgetItem, _column: int) -> None:
-        path = item.data(0, _PATH_ROLE)
-        if path:
-            self.navigate_to(Path(path))
-
     def new_category(self) -> None:
         """Asks for a name and creates a category in the current directory.
 
-        The category is selected afterwards, new or existing, so the next task
-        lands in it.
+        The category becomes the destination afterwards, new or existing, so
+        the next task lands in it.
         """
         raw_name, accepted = QInputDialog.getText(
             self, "New category", "Name", QLineEdit.EchoMode.Normal
@@ -1544,7 +1441,8 @@ class MainWindow(QMainWindow):
             return
 
         self.refresh()
-        self.directory_tree.select_subdirectory(category)
+        self._destination = category
+        self._sync_creation_target()
 
     def open_task(self, entry: listing.TaskEntry) -> None:
         """Reveals the folder of a task with the file manager.

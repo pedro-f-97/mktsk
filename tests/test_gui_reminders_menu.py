@@ -55,15 +55,6 @@ def test_directory_submenu_has_no_up_one_level(window):
     assert texts == ["Base folder...", "New category..."]
 
 
-def test_directory_header_has_no_bell(window):
-    assert not hasattr(window.directory_tree, "bell_button")
-
-
-def test_left_panel_has_no_reminders_page(window):
-    assert not hasattr(window, "directory_stack")
-    assert window.directory_tree.headerItem().text(0) == "Directory"
-
-
 def test_reminders_action_shows_all_reminders(window, tmp_path, make_task, qtbot):
     make_task(tmp_path, "261027", "Alpha")
     window.navigate_to(tmp_path)

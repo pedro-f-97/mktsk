@@ -1,15 +1,12 @@
-"""The search panel under the directory tree: filtering and choosing a result."""
+"""The search panel in the left pane: filtering and choosing a result."""
 
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QPalette
-from PySide6.QtWidgets import QApplication, QHeaderView, QToolButton
+from PySide6.QtWidgets import QHeaderView, QToolButton
 
 from mktsk import tasks
-from mktsk.gui.search import _SearchResults
-from mktsk.gui.tree import _PATH_ROLE
+from mktsk.gui.search import _PATH_ROLE, _SearchResults
 from tests.gui_helpers import (
-    directory_header,
-    find_directory,
     select_directory,
     select_tab,
     task_listing,
@@ -229,7 +226,7 @@ def test_choosing_a_result_keeps_the_new_task_destination(
 
     assert task_listing(window).selected_entry().file == file
     assert window.creation_directory() == category
-    assert window.directory_tree.currentItem() == find_directory(window, category)
+    assert window._selected_directory() == category
     assert window.target_label.isVisible() is True
 
 
@@ -264,88 +261,6 @@ def test_a_highlight_goes_when_the_query_leaves_the_result_out(
     assert window.search_panel.search_results.currentItem() is None
 
 
-def test_the_search_panel_sits_below_the_tree_inside_the_left_panel(window):
-    container_layout = window.left_container.layout()
-    splitter = window.left_splitter
-
-    assert splitter is not None
-    assert splitter.parent() is window.left_container
-    assert window.left_panel.parent() is splitter
-    assert window.search_panel.parent() is splitter
-    assert splitter.orientation() == Qt.Orientation.Vertical
-    assert _top(window.left_panel, window) < _top(window.search_panel, window)
-    assert _bottom(window.left_panel, window) <= _top(window.search_panel, window)
-    assert _bottom(window.search_panel, window) <= _bottom(window.left_container, window)
-    assert container_layout.indexOf(splitter) >= 0
-    sizes = splitter.sizes()
-    assert sizes[0] > sizes[1]
-
-
-def test_the_left_pane_has_a_vertical_splitter_holding_the_directory_block_and_search_panel(
-    window
-):
-    splitter = window.left_splitter
-    assert splitter is not None
-    assert splitter.orientation() == Qt.Orientation.Vertical
-    assert splitter.parent() is window.left_container
-    assert window.left_panel.parent() is splitter
-    assert window.search_panel.parent() is splitter
-
-
-def test_set_sizes_changes_the_search_panel_height_and_both_stay_inside_the_left_pane(
-    window
-):
-    splitter = window.left_splitter
-    total_height = window.left_container.height()
-    directory_height = total_height // 2
-    search_height = total_height - directory_height
-    splitter.setSizes([directory_height, search_height])
-
-    QApplication.processEvents()
-
-    sizes = splitter.sizes()
-    assert sum(sizes) > 0
-    assert all(s > 0 for s in sizes)
-    assert _top(window.left_panel, window) >= _top(window.left_container, window)
-    assert _bottom(window.search_panel, window) <= _bottom(window.left_container, window)
-
-
-def test_the_initial_split_keeps_the_directory_block_larger(window):
-    splitter = window.left_splitter
-    sizes = splitter.sizes()
-
-    assert len(sizes) == 2
-    assert sizes[0] > 0
-    assert sizes[1] > 0
-    assert sizes[0] > sizes[1]
-
-
-def test_neither_child_can_be_collapsed_to_zero_height(window):
-    splitter = window.left_splitter
-
-    splitter.setSizes([0, window.left_container.height()])
-    QApplication.processEvents()
-
-    sizes = splitter.sizes()
-    assert sizes[0] > 0
-    assert sizes[1] >= 0
-
-    splitter.setSizes([window.left_container.height(), 0])
-    QApplication.processEvents()
-
-    sizes = splitter.sizes()
-    assert sizes[0] >= 0
-    assert sizes[1] > 0
-
-
-def test_the_search_panel_keeps_the_left_pane_margin_on_its_left_and_bottom(window):
-    search_margins = window.search_panel.layout().getContentsMargins()
-    panel_margins = window.left_panel.layout().getContentsMargins()
-
-    assert search_margins[0] == panel_margins[0]
-    assert search_margins[3] == panel_margins[3]
-
-
 def test_the_search_panel_holds_the_header_the_field_and_the_results(window):
     panel = window.search_panel
 
@@ -355,7 +270,6 @@ def test_the_search_panel_holds_the_header_the_field_and_the_results(window):
     assert _bottom(window.search_panel.search_header, panel) <= _top(window.search_panel.search_input, panel)
     assert _bottom(window.search_panel.search_input, panel) <= _top(window.search_panel.search_results, panel)
     assert window.search_panel.search_results.height() > 0
-    assert window.search_panel.search_header.height() == directory_header(window).height()
 
 
 def test_off_mode_searches_while_typing_and_excerpt_column_hidden(

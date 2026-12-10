@@ -10,22 +10,22 @@
   asked for, so new code goes in the module that matches what it does. No module of
   the package takes the name of one in `mktsk/`, which is why the widget that lists
   tasks is `tasklist.py` and not `listing.py`
-- Two panes in a `QSplitter`: a `QTreeWidget` on the left holding the current directory
-  and its immediate subdirectories, so it shows where new tasks are created; a
+- Two panes in a `QSplitter`: a `Search` panel on the left, filling the pane; a
   `QTabWidget` on the right holding one `QListWidget` per task category
-- The left pane is a unit of its own, top to bottom: the `Directory` header, the path
-  label, then the tree and, below it, the search panel. The header is a standalone
-  `QHeaderView` above the path, so it
-  keeps the native header look rather than a hand-painted row, and the tree's own header
-  is hidden. It shares the tree's single section, so it carries the same `Directory`
-  title and stays in step with `set_header_label`
-- The path sits directly under the header, full width of the pane, elided in the middle
-  to the room it has, and indented by the same padding the header gives its title, so the
-  path and the title line up as one column
-- The path label uses the `Base` background, like the tree, so the two share one fill
-- The `Directory` header carries its title; no other buttons sit in it. The base folder
-  and creating a category are in the `Directory` submenu of the Settings menu (see Window
-  frame and title bar).
+- The left pane holds the search panel alone, top to bottom: its own header titled
+  `Search`, a line edit with the `Search tasks` placeholder (changes to `Type and press
+  Enter to search content` when Content is ON) and a clear button, and a results list
+  below. The header is a standalone `QHeaderView` over the results' model, with the other
+  three sections hidden, and takes the height of the tab bar, so it reads as one set with
+  the tab bar and the preview headers. A checkable icon toggle button labelled
+  `Search in content` sits in the header row, right-aligned. Its icon is a small document
+  with text lines drawn in code in `gui/icons.py`, reusing the helper, size and stroke of
+  the other header icons. Default OFF; the checked state reuses the pressed look of the
+  header bell. Toggling it clears the results list. The panel sits inside the pane and it
+  collapses with the pane
+- The destination of a new task is window state, not a widget of its own: clicking a
+  group heading or choosing `New category...` sets it, and the `x` beside the hint or
+  `Esc` clears it. Clicking the heading of the base folder clears it too
 - The base folder lives in the config file the CLI also reads, never in `QSettings`, so
   a folder chosen in the GUI is the folder the CLI works in and the other way around
 - Before the window opens, the first-run flow settles that folder through
@@ -41,27 +41,8 @@
   routine the CLI uses, so the folders are created and the config is written only after
   everything validates; a `ValueError` or `OSError` shows its message in a small label,
   keeps the dialog open and leaves the saved config untouched. Cancelling writes nothing
-- The header title starts at the left padding the path is indented by, and the tree drops
-  the title when the header is too narrow to hold it before the bell, restoring it as
-  soon as there is room again, so the bell never sits over it
-- A vertical splitter inside the left pane holds the Directory block (header, path row,
-  and tree) in one container and the Search panel in the other, with stretch factors 3
-  and 2 keeping the initial split and window-resize behaviour 3:2; `setChildrenCollapsible`
-  is false, each child has a sane minimum height so neither can be dragged to nothing,
-  and the search panel keeps at least its header and the field. Its split is saved
-  with the other splitters, under `window/directory_splitter`. Under the tree the left
-  pane holds a `Search` panel: its own header titled `Search`, a line edit with the
-  `Search tasks` placeholder (changes to `Type and press Enter to search content` when
-  Content is ON) and a clear button, and a results list below. The header is a standalone
-  `QHeaderView` over the results' model, the way the `Directory` header sits over the
-  tree's, with the other three sections hidden; both headers take the height of the tab
-  bar, so they read as one set. A checkable icon toggle button labelled
-  `Search in content` sits in the header row, right-aligned like the Directory
-  header bell. Its icon is a small document with text lines drawn in code in
-  `gui/icons.py`, reusing the helper, size and stroke of the other header icons.
-  Default OFF; the checked state reuses the pressed look of the header bell.
-  Toggling it clears the results list. The panel sits inside the pane and it
-  collapses with the pane
+- The header title starts at the left padding the results are indented by, so the title
+  and the rows line up as one column
 - In Content mode the results list shows an empty-state message, painted on the
   viewport and never an item: `Press Enter to search content` when nothing has
   been searched yet or the text changed since the last Enter, `No results` after
@@ -82,7 +63,7 @@
   result, and `Esc` in the field clears it, which empties the results with it. Selecting
   a result never picks a category, so the destination a new task lands in stays where it
   was
-- OFF: exactly the previous behaviour (live title search as you type). Column order: Date, Title, Category. The Excerpt column is hidden.
+- OFF: exactly the previous behaviour (live title search as you type). Column order: Date, Title, Category. The Excerpt column is hidden. The results carry their column header: the Title/Category divider is draggable, the Date column sizes itself and the Category column keeps its fixed width, and the Title gives way when the pane cannot hold them all, so the divider never leaves the visible width.
 - ON: typing does NOT search. The search runs only when the user presses Enter in the field. Show a wait cursor while it runs. The results list shows columns: Date, Title, Excerpt, Category (category last, after the excerpt). The Excerpt column title appears only in ON mode. The Title and Excerpt columns are resizable by dragging their header edges; the other columns keep their current behaviour. Content search scans every task of every category under the base directory, open and closed (reading closed tasks from their `.zip` files without extracting), matches case- and accent-insensitively with all words in any order anywhere in the file text, returns one hit per task with an excerpt of up to `SEARCH_CONTEXT_WORDS` (12) words before and after the first match using the original text and ellipsis at cut ends. The excerpt wraps to at most `SEARCH_EXCERPT_LINES` (3) lines, elided with an ellipsis after the third; the matched term is drawn bold in the `accent` token and the rest in the `text` token. When the match stands in a dated section, the section date (`dd/mm/yyyy`) is shown first in the mono font and the `text_muted` token, followed by a separator. Only the task's `.md` is searched; attachments are not. A corrupt or unreadable `.zip`/`.md` is skipped silently.
 - Toggling the toggle clears the results list. Toggling back to OFF re-runs the live title search for the current text. Esc still clears the field.
 - Empty field means no results, in both modes. Choosing a result behaves exactly as today.
@@ -115,31 +96,20 @@
 - The bar paints a single continuous vertical stroke spanning its height, with an
   integrated chevron in its exact centre pointing to the side the next click opens
   the pane, like a stylized bracket or splitter handle.
-- The Directory header shares its top edge with the creation bar; the tab bar and the task
+- The Search header shares its top edge with the creation bar; the tab bar and the task
   table sit below the bar. Each pane keeps the window margin (`_MARGIN`) on its outer edge,
   so the two are separated by the splitter handle alone rather than by stacked margins
-- The tree lists folders only, one level deep, and never task folders or hidden
-  directories (`list_subdirectories`); double-clicking a subdirectory navigates to it
-  and the root does nothing
 - A directory that cannot be read holds nothing and is left out rather than raising, so
   `_tasks_in` and `list_subdirectories` both return nothing for one and `find_task_groups`
-  lists the categories it can read; this is why `refresh` in the GUI needs no `try` around
-  `_reload_tree`, and it is also why a locked directory disappears instead of complaining
-- The `Directory` header carries no button of its own beyond the bell: creating a
-  category is `New category...` in the `Directory` submenu of the Settings menu, and the
-  tree places the bell from the right end of the header by arithmetic against the header
-  size, because `QHeaderView.sectionViewportGeometry` is missing from the PySide6 stubs
-- The bell is squared off to the header height, so it does not overflow the row, and
-  carries an icon and a tooltip like every other button in the window
-- A new category is left selected, so it becomes the creation target at once; a category
-  that is already there is not an error, it is just selected
-- A subdirectory selected in the tree is where a new task is created
-  (`creation_directory`), so a task lands in a category without entering it; the root,
-  or nothing selected, makes the current directory the target; selecting does not
-  navigate and does not change the active tab
-- The tree selection survives a refresh, so a second task lands in the same category; a
-  selected category that is no longer there is dropped and the current directory takes
-  over
+  lists the categories it can read; this is why `refresh` in the GUI needs no `try`, and
+  it is also why a locked directory disappears instead of complaining
+- A new category becomes the destination at once; a category that is already there is not
+  an error, it is just chosen
+- The destination is where a new task is created (`creation_directory`), so a task lands
+  in a category without entering it; unset, it makes the current directory the target;
+  choosing one does not navigate and does not change the active tab
+- The destination survives a refresh, so a second task lands in the same category; a
+  chosen category that is no longer there is dropped and the current directory takes over
 - Lookup for a title runs in the target directory, not in the current one, so the same
   title in another directory is still a different task
 - A hint beside the title field reads `New tasks in <category>`, shown only when the
@@ -147,24 +117,21 @@
   and only the colour tells it apart, so it adds no height, and the full path is its
   tooltip
 - The label carries a small flat `x` button at its right, shown exactly while
-  the label is and hidden with it: clicking it clears the tree selection through
-  the same path a selection change takes, so the line and the `x` go with it and
-  the next task is created in the base folder. The `x` is two crossing strokes
-  drawn like the other icons, in the colour the Directory header bell carries,
+  the label is and hidden with it: clicking it clears the destination, so the line and
+  the `x` go with it and the next task is created in the base folder. The `x` is two
+  crossing strokes drawn like the other icons, in the colour the header bell carries,
   smaller than its icon, out of the tab order and top-aligned in the row, so
-  the bar keeps its height and its line with the Directory header
-- Clicking a category heading in `Active` picks that folder as the destination just as
-  clicking it in the tree does, so the label names it and the next task lands there; the
-  heading drops the selected task first, through the same path `Esc` takes. A task row
-  never changes the destination, and a `Closed` heading stands for no folder a task could
-  land in, so clicking one does nothing. The heading of the current destination carries a
-  small dot at its right end, drawn by the delegate in the colour the Directory header
-  bell carries, which follows the tree however the selection moves and goes with it; a
-  category with no heading to carry it, because its task still stands on disk though it is
-  closed, shows no marker
+  the bar keeps its height
+- Clicking a category heading in `Active` picks that folder as the destination, so the
+  label names it and the next task lands there; the heading drops the selected task
+  first, through the same path `Esc` takes. A task row never changes the destination,
+  and a `Closed` heading stands for no folder a task could land in, so clicking one does
+  nothing. The heading of the current destination carries a small dot at its right end,
+  drawn by the delegate in the colour the header bell carries; a category with no heading
+  to carry it, because its task still stands on disk though it is closed, shows no marker
 - Clicking the heading of the base folder clears the destination, like the `x` on the
-  label: the tree selection drops, the line, the `x` and the marker go with it, and the
-  next task lands in the base folder
+  label: the line, the `x` and the marker go with it, and the next task lands in the
+  base folder
 - The task list comes from `find_task_groups` and holds exactly two tabs: `Active`
   first, listing every task that is not closed under a heading per group, and `Closed`
   last, listing the closed tasks under a heading per group, appearing only when there
@@ -463,9 +430,9 @@
 - The files land in the task that was already selected, and the selection does not move:
   a drop never changes it. The task is read again afterwards, so the row counts the
   attachment the drop brought and the panel lists it
-- The tree and the search list take no drop of their own, so a file dropped on them
-  reaches the window. The tree folders and the category headings are not targets: the
-  destination is always the folder of the selected task
+- The search list takes no drop of its own, so a file dropped on it reaches the window.
+  The category headings are not targets: the destination is always the folder of the
+  selected task
 - The files that were not moved are named in a `QMessageBox.warning`, at most ten of
   them, each with the reason it was left out, and the rest are counted in a line of
   their own
@@ -473,15 +440,16 @@
   and the window, the panel sizes and the collapsed groups are the only things saved
   between sessions. On `closeEvent` the window writes `saveGeometry()` under
   `window/geometry`, `saveState()` of each `QSplitter` of the window under
-  `window/main_splitter` (the two panes), `window/directory_splitter` (Directory over
-  Search), `window/table_splitter` (table over preview) and `window/preview_splitter`
-  (Details beside Attachments), and the collapsed groups as their destination paths
-  under `groups/collapsed`. They are read back once the widgets exist, and a value that
-  is missing or does not read back is ignored, so the window opens with the defaults it
-  always had. The saved sizes never override the rules of the content: a preview split
-  saved with both panels in view still hides Attachments when the task has none,
-  leaving Details the full width, and a Directory pane collapsed through the rail comes
-  back collapsed, with the rail reading `Show panel` and its chevron pointing right
+  `window/main_splitter` (the two panes), `window/table_splitter` (table over preview)
+  and `window/preview_splitter` (Details beside Attachments), and the collapsed groups as
+  their destination paths under `groups/collapsed`. They are read back once the widgets
+  exist, and a value that is missing or does not read back is ignored, so the window
+  opens with the defaults it always had. A saved `window/directory_splitter`, left by a
+  version that had a tree above the search panel, is ignored. The saved sizes never
+  override the rules of the content: a preview split saved with both panels in view still
+  hides Attachments when the task has none, leaving Details the full width, and the left
+  pane collapsed through the rail comes back collapsed, with the rail reading `Show panel`
+  and its chevron pointing right
 - Show `TaskError` in a `QMessageBox`; if opening the file fails, warn but never delete
   what was created; the warning carries the error as it is, `helpers.open_file` already
   words it, so the path is never hidden behind a duplicated prefix
@@ -506,7 +474,7 @@
 - The mode is stored with the other GUI settings in `QSettings`, under `theme/mode`. The default is `system`, so an empty settings file keeps the OS-following look
 - The window reads the stored mode and applies it once in its constructor, before it is shown
 - Picking `System`, `Light` or `Dark` in the settings dropdown applies the mode at once, saves it and checks that action
-- Everything painted from the palette follows the new scheme without a restart, including the task list delegates, the directory tree and the drawn icons, which rebuild from the new palette through their `PaletteChange` handling and keep the icon size each button was given. The dimmed category cells of the search results and the dimmed reminder rows re-apply their `PlaceholderText` brush on the same event, without rebuilding either list
+- Everything painted from the palette follows the new scheme without a restart, including the task list delegates and the drawn icons, which rebuild from the new palette through their `PaletteChange` handling and keep the icon size each button was given. The dimmed category cells of the search results and the dimmed reminder rows re-apply their `PlaceholderText` brush on the same event, without rebuilding either list
 
 ## Fonts
 

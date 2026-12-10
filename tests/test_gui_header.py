@@ -1,10 +1,6 @@
 from freezegun import freeze_time
 
-from tests.gui_helpers import answer_dialog, tree_child_labels
-
-
-def test_the_header_label_shows_when_there_is_room(window):
-    assert window.directory_tree.headerItem().text(0) == "Directory"
+from tests.gui_helpers import answer_dialog
 
 
 def test_the_new_category_action_creates_a_category(window, tmp_path, monkeypatch):
@@ -14,10 +10,9 @@ def test_the_new_category_action_creates_a_category(window, tmp_path, monkeypatc
     window.title_bar.new_category_action.trigger()
 
     assert (tmp_path / "Veritas").is_dir()
-    assert tree_child_labels(window) == ["Veritas"]
 
 
-def test_the_new_category_action_leaves_the_new_category_selected(window, tmp_path, monkeypatch):
+def test_the_new_category_action_makes_the_new_category_the_destination(window, tmp_path, monkeypatch):
     window.navigate_to(tmp_path)
     answer_dialog(monkeypatch, ("Veritas", True))
 
@@ -84,7 +79,6 @@ def test_the_new_category_action_strips_the_accents(window, tmp_path, monkeypatc
     window.title_bar.new_category_action.trigger()
 
     assert (tmp_path / "Producao").is_dir()
-    assert tree_child_labels(window) == ["Producao"]
 
 
 def test_the_new_category_action_takes_the_folder_that_is_already_there(
@@ -96,7 +90,7 @@ def test_the_new_category_action_takes_the_folder_that_is_already_there(
 
     window.title_bar.new_category_action.trigger()
 
-    # an existing category is not an error, it is simply selected
+    # an existing category is not an error, it is simply chosen
     assert fake_messages["critical"] == []
     assert window.creation_directory() == (tmp_path / "Veritas").resolve()
 
