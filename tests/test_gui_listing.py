@@ -12,7 +12,6 @@ from mktsk.tasks import close_task
 from tests.gui_helpers import (
     click_heading,
     fill_task,
-    find_directory,
     find_task,
     select_tab,
     select_task,
@@ -20,8 +19,6 @@ from tests.gui_helpers import (
     tab_titles,
     task_listing,
     task_panel,
-    tree_child_labels,
-    tree_root,
 )
 
 
@@ -38,7 +35,6 @@ def test_navigate_to_without_tasks_leaves_one_tab(window, tmp_path):
     assert tab_titles(window) == ["Active"]
     # the category without tasks stands as a divider of its own
     assert tab_labels(window) == ["Veritas"]
-    assert tree_child_labels(window) == ["Veritas"]
 
 
 def test_navigate_to_lists_a_root_task_under_the_base_heading(
@@ -211,24 +207,6 @@ def test_navigate_to_invalid_date_prefix_is_not_a_task(window, tmp_path):
 
     # it is not a task, so it stands as a category of its own
     assert tab_labels(window) == ["999999 - ItsAlive"]
-    assert tree_child_labels(window) == ["999999 - ItsAlive"]
-
-
-def test_navigate_to_keeps_task_folders_out_of_the_tree(window, tmp_path, make_task):
-    make_task(tmp_path, "260918", "Foo")
-    (tmp_path / "Veritas").mkdir()
-
-    window.navigate_to(tmp_path)
-
-    assert tree_child_labels(window) == ["Veritas"]
-
-
-def test_navigate_to_keeps_hidden_directories_out_of_the_tree(window, tmp_path):
-    (tmp_path / ".hidden").mkdir()
-
-    window.navigate_to(tmp_path)
-
-    assert tree_child_labels(window) == []
 
 
 def test_navigate_to_stops_one_level_down(window, tmp_path, make_task):
@@ -311,43 +289,6 @@ def test_navigate_to_invalid_directory_falls_back(window, tmp_path):
     window.navigate_to(tmp_path / "missing")
 
     assert window.current_directory == Path.cwd().resolve()
-
-
-def test_go_up(window, tmp_path):
-    sub = tmp_path / "sub"
-    sub.mkdir()
-    window.navigate_to(sub)
-
-    window.go_up()
-
-    assert window.current_directory == tmp_path.resolve()
-
-
-def test_go_up_at_root_stays(window):
-    root = Path(Path.cwd().anchor)
-    window.navigate_to(root)
-
-    window.go_up()
-
-    assert window.current_directory == root
-
-
-def test_double_click_enters_directory(qtbot, window, tmp_path):
-    sub = tmp_path / "Veritas"
-    sub.mkdir()
-    window.navigate_to(tmp_path)
-
-    window.directory_tree.itemDoubleClicked.emit(find_directory(window, sub), 0)
-
-    assert window.current_directory == sub.resolve()
-
-
-def test_double_click_on_the_tree_root_does_nothing(qtbot, window, tmp_path):
-    window.navigate_to(tmp_path)
-
-    window.directory_tree.itemDoubleClicked.emit(tree_root(window), 0)
-
-    assert window.current_directory == tmp_path.resolve()
 
 
 # Ordering the task rows by a column heading.

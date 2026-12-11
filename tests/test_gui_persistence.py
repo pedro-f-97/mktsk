@@ -8,7 +8,6 @@ from tests.gui_helpers import select_task
 
 _SPLITTER_KEYS = [
     "window/main_splitter",
-    "window/directory_splitter",
     "window/table_splitter",
     "window/preview_splitter",
 ]
@@ -28,7 +27,6 @@ def _window(qtbot, settings):
 def _sizes(window):
     return {
         "main": window.splitter.sizes(),
-        "directory": window.left_splitter.sizes(),
         "table": window.table_splitter.sizes(),
         "preview": window.preview_area.sizes(),
     }
@@ -57,7 +55,6 @@ def test_a_new_window_restores_the_saved_size_and_splits(
     first.resize(760, 620)
     QApplication.processEvents()
     first.splitter.setSizes([420, 580])
-    first.left_splitter.setSizes([500, 200])
     first.table_splitter.setSizes([460, 240])
     first.preview_area.setSizes([600, 300])
     QApplication.processEvents()

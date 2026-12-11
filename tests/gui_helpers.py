@@ -11,7 +11,6 @@ from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPalette
 from PySide6.QtWidgets import QStyleOptionViewItem
 
 from mktsk.gui.taskrow import _ENTRY_ROLE
-from mktsk.gui.tree import _PATH_ROLE
 
 
 def fill_task(file, activity, state, count):
@@ -100,43 +99,9 @@ def find_task(window, path, title="Active"):
     raise AssertionError(f"{path} is not listed in the {title} tab")
 
 
-def directory_header(window):
-    """The standalone Directory header of the left pane."""
-    return window.directory_tree.header_view
-
-
-def tree_root(window):
-    return window.directory_tree.topLevelItem(0)
-
-
-def tree_labels(window):
-    root = tree_root(window)
-    if root is None:
-        return []
-
-    return [root.text(0)] + [root.child(i).text(0) for i in range(root.childCount())]
-
-
-def tree_child_labels(window):
-    root = tree_root(window)
-    if root is None:
-        return []
-
-    return [root.child(i).text(0) for i in range(root.childCount())]
-
-
-def find_directory(window, path):
-    root = tree_root(window)
-    for index in range(root.childCount()):
-        item = root.child(index)
-        if item.data(0, _PATH_ROLE) == str(path):
-            return item
-    raise AssertionError(f"{path} is not listed")
-
-
 def select_directory(window, path):
-    """Selects a category in the tree, which is what targets the creation."""
-    window.directory_tree.setCurrentItem(find_directory(window, path))
+    """Chooses a category as the creation destination."""
+    window.select_destination(str(path))
 
 
 def answer_dialog(monkeypatch, answer):

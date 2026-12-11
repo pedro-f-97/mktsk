@@ -12,7 +12,6 @@ from tests.gui_helpers import (
     select_directory,
     tab_labels,
     tab_titles,
-    tree_root,
 )
 
 
@@ -281,7 +280,7 @@ def test_the_bar_sits_above_the_tabs(window):
 
 
 def test_the_bar_stays_inside_the_right_pane(window):
-    assert _left(window.bottom_bar, window) >= _right(window.left_panel, window)
+    assert _left(window.bottom_bar, window) >= _right(window.search_panel, window)
     assert _right(window.bottom_bar, window.right_panel) <= window.right_panel.width()
 
 
@@ -292,7 +291,9 @@ def test_the_bar_keeps_its_place_when_the_window_is_resized(window):
         assert _bottom(window.bottom_bar, window.right_panel) <= _top(
             window.tabs, window.right_panel
         )
-        assert _left(window.bottom_bar, window) >= _right(window.left_panel, window)
+        assert _left(window.bottom_bar, window) >= _right(
+            window.search_panel, window
+        )
         assert (
             _right(window.bottom_bar, window.right_panel) <= window.right_panel.width()
         )
@@ -321,15 +322,6 @@ def test_creation_directory_without_a_selection(window, tmp_path):
     assert window.creation_directory() == tmp_path.resolve()
 
 
-def test_creation_directory_with_the_root_selected(window, tmp_path):
-    (tmp_path / "Veritas").mkdir()
-    window.navigate_to(tmp_path)
-
-    window.directory_tree.setCurrentItem(tree_root(window))
-
-    assert window.creation_directory() == tmp_path.resolve()
-
-
 def test_creation_directory_with_a_category_selected(window, tmp_path):
     (tmp_path / "Veritas").mkdir()
     window.navigate_to(tmp_path)
@@ -343,15 +335,6 @@ def test_creation_directory_with_a_category_selected(window, tmp_path):
 def test_target_line_is_hidden_without_a_category(window, tmp_path):
     (tmp_path / "Veritas").mkdir()
     window.navigate_to(tmp_path)
-
-    assert window.target_label.isVisible() is False
-
-
-def test_target_line_is_hidden_on_the_root(window, tmp_path):
-    (tmp_path / "Veritas").mkdir()
-    window.navigate_to(tmp_path)
-
-    window.directory_tree.setCurrentItem(tree_root(window))
 
     assert window.target_label.isVisible() is False
 
@@ -424,7 +407,7 @@ def test_target_line_shares_the_row_of_the_title_field(window, tmp_path):
     assert window.target_label.y() == window.title_input.y()
     assert window.target_label.height() == window.title_input.height()
     assert window.target_label.fontMetrics().height() == (
-        window.path_label.fontMetrics().height()
+        window.title_input.fontMetrics().height()
     )
 
 
@@ -484,7 +467,7 @@ def test_selecting_a_category_does_not_reload_the_tabs(window, tmp_path, make_ta
     assert tab_titles(window) == before
 
 
-def test_the_tree_selection_survives_a_refresh(window, tmp_path):
+def test_the_destination_survives_a_refresh(window, tmp_path):
     (tmp_path / "Veritas").mkdir()
     window.navigate_to(tmp_path)
     category = (tmp_path / "Veritas").resolve()
@@ -496,7 +479,7 @@ def test_the_tree_selection_survives_a_refresh(window, tmp_path):
     assert window.target_label.isVisible() is True
 
 
-def test_the_tree_selection_is_dropped_when_the_category_is_deleted(window, tmp_path):
+def test_the_destination_is_dropped_when_the_category_is_deleted(window, tmp_path):
     category = tmp_path / "Veritas"
     category.mkdir()
     window.navigate_to(tmp_path)

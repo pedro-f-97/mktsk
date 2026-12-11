@@ -24,7 +24,6 @@ from mktsk.gui.app_icon import (
 )
 from mktsk.gui.icons import (
     _ICON_SIZE,
-    _draw_choose,
     _draw_close,
     _draw_folder,
     _draw_maximize,
@@ -35,7 +34,6 @@ from mktsk.gui.icons import (
     _draw_reopen,
     _draw_restore,
     _draw_state,
-    _draw_up,
     _draw_window_close,
     _icon_button,
     _IconButton,
@@ -130,21 +128,6 @@ def test_the_reopen_icon_is_not_the_resume_icon(qapp):
     assert _ink(_draw_reopen) != _ink(_draw_plus)
 
 
-def test_the_up_icon_points_up(qapp):
-    ink = _ink(_draw_up)
-
-    # a shaft down the middle, and a head that is wider than it at the base
-    assert ink[5][9] is True
-    assert ink[14][9] is True
-    assert sum(ink[5]) < sum(ink[9])
-
-
-def test_the_choose_icon_is_more_than_the_folder(qapp):
-    # choosing a directory is a folder, with the arrow that tells it apart
-    assert _ink(_draw_choose) != _ink(_draw_folder)
-    assert _ink(_draw_choose) != _ink(_draw_up)
-
-
 def test_the_refresh_icon_is_not_the_reopen_icon(qapp):
     # reloading the listing turns one way, restoring a task the other
     assert _ink(_draw_refresh) != _ink(_draw_reopen)
@@ -168,15 +151,15 @@ def test_the_button_icon_follows_the_palette(qapp):
     palette.setColor(QPalette.ColorRole.ButtonText, QColor("#ffffff"))
     dark.setPalette(palette)
 
-    light_button = _icon_button(light, "Up", _draw_up, "Up")
-    dark_button = _icon_button(dark, "Up", _draw_up, "Up")
+    light_button = _icon_button(light, "Up", _draw_refresh, "Up")
+    dark_button = _icon_button(dark, "Up", _draw_refresh, "Up")
 
     assert _leading_ink(light_button.icon()) != _leading_ink(dark_button.icon())
 
 
 def test_the_disabled_icon_differs_from_the_enabled_one(qapp):
     parent = QWidget()
-    button = _icon_button(parent, "Up", _draw_up, "Up")
+    button = _icon_button(parent, "Up", _draw_refresh, "Up")
     size = QSize(_ICON_SIZE, _ICON_SIZE)
 
     enabled = button.icon().pixmap(size, QIcon.Mode.Normal).toImage()
@@ -204,7 +187,7 @@ def test_a_plain_icon_button_is_not_flat_filled_on_hover(qapp, qtbot):
     parent = QWidget()
     qtbot.addWidget(parent)
 
-    button = _icon_button(parent, "Up", _draw_up, "Up")
+    button = _icon_button(parent, "Up", _draw_refresh, "Up")
     button.resize(button.sizeHint())
 
     cast(_IconButton, button)._hovered = True
@@ -225,10 +208,8 @@ def test_a_plain_icon_button_is_not_flat_filled_on_hover(qapp, qtbot):
         assert not _same_colour(colour, hover), colour.name()
 
 
-def test_the_navigation_buttons_are_icons_with_a_name(window):
+def test_the_refresh_button_is_an_icon_with_a_name(window):
     expected = {
-        window.choose_button: "Choose...",
-        window.up_button: "Up",
         window.refresh_button: "Refresh",
     }
 

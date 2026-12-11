@@ -16,7 +16,6 @@ from mktsk.gui.selection import _SELECTION_INDICATOR_GAP, _cell_pen, _contrast_r
 from mktsk.gui.tasklist import TaskPanel
 from mktsk.gui.taskrow import _AGE_ROLE
 from tests.gui_helpers import (
-    find_directory,
     find_task,
     painted_texts,
     row_texts,
@@ -62,7 +61,6 @@ def _style_text(rows, item):
 
 def _at_width(qtbot, window, width):
     """Resizes the window, taking away the sizes that would hold it wider."""
-    window.directory_tree.setMinimumWidth(0)
     window.tabs.setMinimumWidth(0)
     layout = window.layout()
     if layout is not None:
@@ -482,17 +480,6 @@ def test_an_unselected_task_row_renders_readable_text_in_every_style(
     _rendered_readable(listing, item, _UNSELECTED)
 
 
-def test_an_unselected_folder_row_renders_readable_text_in_every_style(
-    styled, window, tmp_path
-):
-    (tmp_path / "Reports").mkdir()
-    window.navigate_to(tmp_path)
-    tree = window.directory_tree
-    item = find_directory(window, tmp_path / "Reports")
-
-    _rendered_readable(tree, item, _UNSELECTED)
-
-
 def test_a_selection_the_style_paints_itself_stays_readable(
     filled_selection_style, window, tmp_path, make_task
 ):
@@ -593,15 +580,6 @@ def test_an_unselected_task_row_paints_readable_text(window, tmp_path, make_task
     item = find_task(window, file)
 
     _readable_ink(listing, item, _UNSELECTED)
-
-
-def test_an_unselected_folder_row_paints_readable_text(window, tmp_path):
-    (tmp_path / "Reports").mkdir()
-    window.navigate_to(tmp_path)
-    tree = window.directory_tree
-    item = find_directory(window, tmp_path / "Reports")
-
-    _readable(tree, item, _UNSELECTED)
 
 
 def test_a_disabled_cell_reads_its_pen_from_the_disabled_group():

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QBrush,
@@ -30,10 +30,12 @@ from PySide6.QtWidgets import (
 
 from mktsk import helpers, listing
 
-from .icons import _draw_content, _icon_button
+from .icons import _SMALL_ICON_SIZE, _draw_content, _icon_button
 from .taskrow import _COLUMN_PADDING, _date_cell
 from .theme import current_tokens, mono_font
-from .tree import _HEADER_BUTTON_MARGIN, _HEADER_ICON_SIZE, _PATH_ROLE
+
+_PATH_ROLE = Qt.ItemDataRole.UserRole
+_HEADER_BUTTON_MARGIN = 4
 
 _TITLE_PLACEHOLDER = "Search tasks"
 _CONTENT_PLACEHOLDER = "Type and press Enter to search content"
@@ -282,7 +284,7 @@ class _ExcerptDelegate(QStyledItemDelegate):
 
 
 class SearchPanel(QWidget):
-    """The `Search` header, the query field and the results under the tree.
+    """The `Search` header, the query field and the results of the left pane.
 
     Off by default, the query filters the tasks of the last reload by title as
     it is typed. With the content toggle on, Return searches the text of every
@@ -312,7 +314,6 @@ class SearchPanel(QWidget):
         self.search_results = _SearchResults()
         self.search_results.setColumnCount(4)
         self.search_results.setHeaderLabels(["Date", "Title", "Excerpt", "Category"])
-        self.search_results.setHeaderHidden(True)
         self.search_results.setRootIsDecorated(False)
         self.search_results.setFrameShape(QFrame.Shape.NoFrame)
         results_header = self.search_results.header()
@@ -351,16 +352,19 @@ class SearchPanel(QWidget):
         self.search_content_checkbox.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.search_content_checkbox.setChecked(False)
         self.search_content_checkbox.setIconSize(
-            QSize(_HEADER_ICON_SIZE, _HEADER_ICON_SIZE)
+            QSize(_SMALL_ICON_SIZE, _SMALL_ICON_SIZE)
         )
         self.search_header.geometriesChanged.connect(self._place_header_toggle)
+        # the Title column gives way when the pane cannot hold every column,
+        # so the divider to Category stays inside the header
+        results_header.viewport().installEventFilter(self)
 
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText(_TITLE_PLACEHOLDER)
         self.search_input.setClearButtonEnabled(True)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(margin, 0, 0, margin)
+        layout.setContentsMargins(margin, margin, 0, margin)
         layout.setSpacing(0)
         layout.addWidget(self.search_header)
         layout.addWidget(self.search_input)
@@ -424,6 +428,31 @@ class SearchPanel(QWidget):
         self.search_content_checkbox.resize(side, side)
         x = header.width() - _HEADER_BUTTON_MARGIN - side
         self.search_content_checkbox.move(x, (header.height() - side) // 2)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Fits the result columns to the header's viewport when it resizes."""
+        if event.type() == QEvent.Type.Resize:
+            self._fit_title_column()
+        return super().eventFilter(watched, event)
+
+    def _fit_title_column(self) -> None:
+        """Shrinks the Title column to the room the other columns leave.
+
+        The Date column sizes itself and the Category column is fixed, so the
+        Title is the one that gives way; the divider to Category never leaves
+        the visible width of the header. Content mode keeps its own widths.
+        """
+        if self._content_mode():
+            return
+        header = self.search_results.header()
+        available = (
+            header.viewport().width()
+            - header.sectionSize(0)
+            - header.sectionSize(3)
+        )
+        width = max(header.minimumSectionSize(), available)
+        if width != header.sectionSize(1):
+            header.resizeSection(1, width)
 
     def _on_input_changed(self, _text: str) -> None:
         if self._content_mode():
@@ -514,7 +543,7 @@ class SearchPanel(QWidget):
         self.search_results.setHeaderHidden(False)
         self.search_results.setColumnHidden(2, False)
         results_header = self.search_results.header()
-        results_header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        results_header.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
         results_header.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
         self.search_results.setColumnWidth(3, 65)
 
@@ -544,7 +573,7 @@ class SearchPanel(QWidget):
             return
         self.search_results.set_empty_message("")
         self.search_results.setColumnHidden(2, True)
-        self.search_results.setHeaderHidden(True)
+        self.search_results.setHeaderHidden(False)
 
         tasks = [entry for entry, _ in self.entries]
         found = {entry.file for entry in listing.search_tasks(tasks, self.search_input.text())}
@@ -562,3 +591,5 @@ class SearchPanel(QWidget):
 
         if restored is not None:
             self.search_results.setCurrentItem(restored)
+
+        self._fit_title_column()

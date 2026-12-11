@@ -14,7 +14,6 @@ from PySide6.QtGui import (
     QPalette,
 )
 from PySide6.QtWidgets import (
-    QProxyStyle,
     QStyle,
     QStyledItemDelegate,
     QStyleOption,
@@ -193,28 +192,6 @@ def _paint_selection_lines(
     colour = option.palette.color(group, QPalette.ColorRole.Highlight)
     for top in (rect.top(), rect.bottom() + 1 - thickness):
         painter.fillRect(QRect(left, top, reach, thickness), colour)
-
-
-class _DirectorySelectionStyle(QProxyStyle):
-    """Paints the tree's selected row band with the selection tint.
-
-    `QTreeView` paints that band before the item, out of the delegate's reach.
-    """
-
-    def drawPrimitive(
-        self,
-        element: QStyle.PrimitiveElement,
-        option: QStyleOption,
-        painter: QPainter,
-        widget: QWidget | None = None,
-    ) -> None:
-        if element == QStyle.PrimitiveElement.PE_PanelItemViewRow and (
-            option.state & QStyle.StateFlag.State_Selected
-        ):
-            painter.fillRect(option.rect, _selection_tint(option))
-            return
-
-        super().drawPrimitive(element, option, painter, widget)
 
 
 class _UnifiedSelectionDelegate(QStyledItemDelegate):
