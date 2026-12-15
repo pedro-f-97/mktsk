@@ -2,8 +2,7 @@
 
 This is the format mktsk writes: `files.append_date_section` writes it and reads it
 back with `mktsk/parsing.py`. The old format, a `# <StandardizedTitle>` heading and a
-`## <dd/mm/YYYY>` heading per visit, is refused rather than read. The plan the steps
-come from is in `PLAN.md`.
+`## <dd/mm/YYYY>` heading per visit, is refused rather than read.
 
 ```markdown
 # 18/09/2026

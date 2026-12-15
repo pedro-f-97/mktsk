@@ -164,12 +164,12 @@
   those would be missing from the listing; a name that is already there is not an error.
   It also refuses `_reserved_task_title`, which is what `is_task_folder` now rejects, so a
   category cannot take the name a task folder would have had; a folder like that is a plain
-  directory, visible in the tree and a category of its own, rather than a task that could
+  directory, visible in the listing and a category of its own, rather than a task that could
   be opened
 - A category is a direct subdirectory of the base directory that is not a task folder, so
   the listing stops one level down and a task inside a subdirectory of a subdirectory is
   not found. A subdirectory whose name starts with `.` is no category at all: it is left
-  out of the listing and of the tree
+  out of the listing
 - The base folder lives in the shared config file, not in QSettings: JSON
   `{"base_folder": "<absolute path>"}` at `%APPDATA%\mktsk\config.json` on Windows,
   `$XDG_CONFIG_HOME/mktsk/config.json` or `~/.config/mktsk/config.json` on Linux, and
