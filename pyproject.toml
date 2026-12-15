@@ -43,6 +43,7 @@ include = ["mktsk*"]
 [tool.pytest.ini_options]
 addopts = "--cov=mktsk --cov-report=term-missing --cov-fail-under=95"
 timeout = 30
+filterwarnings = ["error"]
 
 [tool.pyright]
 pythonPlatform = "All"

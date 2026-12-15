@@ -105,7 +105,7 @@ def test_ibm_plex_mono_semibold_face_is_registered(qapp, monkeypatch):
 
     assert family is not None
     assert family != "CommitMono"
-    assert family in QFontDatabase().families()
+    assert family in QFontDatabase.families()
 
 
 def test_group_title_resolves_to_real_semibold_not_synthesised(qapp, monkeypatch):
