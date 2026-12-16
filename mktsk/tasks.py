@@ -185,7 +185,9 @@ def rename_task(folder: Path, title: str, raw_title: str) -> TaskResult:
     renaming to the title the task already has does nothing.
 
     A step that fails is undone, in reverse, so the task is never left holding a
-    .md whose name disagrees with the folder it sits in.
+    .md whose name disagrees with the folder it sits in. A rollback that fails
+    itself is reported rather than hidden: the `TaskError` names the folder and
+    the .md as they stand on disk, so the task can be put right by hand.
 
     Args:
         folder: the task folder to rename.
@@ -198,8 +200,10 @@ def rename_task(folder: Path, title: str, raw_title: str) -> TaskResult:
     Raises:
         TaskError: If the new title is empty, normalizes to nothing, is a
             reserved Windows name, names a task that is already there, or
-            names one that is archived; or if the task being renamed is
-            archived itself, which only a leftover of a failed close leaves.
+            names one that is archived; if the task being renamed is archived
+            itself, which only a leftover of a failed close leaves; or if the
+            folder cannot be renamed and the .md cannot be renamed back, in
+            which case it names both as they stand.
         OSError: If the folder or the file cannot be renamed.
     """
     new_title = standards.standardize_string(raw_title)
@@ -246,9 +250,16 @@ def rename_task(folder: Path, title: str, raw_title: str) -> TaskResult:
 
     try:
         folder.rename(renamed_folder)
-    except OSError:
+    except OSError as error:
         # the folder did not move, so the file goes back to the name it had
-        new_file.rename(file)
+        try:
+            new_file.rename(file)
+        except OSError as rollback_error:
+            raise helpers.TaskError(
+                f"'{folder.name}' holds '{new_file.name}', which could not be "
+                f"renamed back to '{file.name}': {rollback_error}"
+            ) from error
+
         raise
 
     renamed_file = renamed_folder / f"{new_title}.md"
