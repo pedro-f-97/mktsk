@@ -1,10 +1,11 @@
 import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QSettings, Qt
 from PySide6.QtWidgets import QListWidgetItem
 
 from mktsk import listing
+from mktsk.gui import MainWindow
 from mktsk.gui.tasklist import TaskListing
 from mktsk.gui.taskrow import _COUNT_ROLE, _ENTRY_ROLE
 from mktsk.gui.window import _STATE_FILTER_MARGIN, STATE_COLUMN
@@ -22,8 +23,17 @@ from tests.gui_helpers import (
 )
 
 
-def test_initial_directory_defaults_to_cwd(window):
-    assert window.current_directory == Path.cwd().resolve()
+def test_initial_directory_defaults_to_cwd(qtbot, tmp_path):
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+    win = MainWindow(settings=settings)
+    win.show()
+    qtbot.addWidget(win)
+
+    assert win.current_directory == Path.cwd().resolve()
+
+
+def test_the_window_fixture_does_not_open_the_working_directory(window):
+    assert window.current_directory != Path.cwd().resolve()
 
 
 def test_navigate_to_without_tasks_leaves_one_tab(window, tmp_path):

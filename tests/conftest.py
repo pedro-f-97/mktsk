@@ -52,10 +52,13 @@ def make_task():
 
 
 @pytest.fixture
-def window(qtbot, tmp_path):
+def window(qtbot, tmp_path, tmp_path_factory):
     """The main window, pointed at a directory of its own and already shown."""
+    # the folder stands beside `tmp_path` rather than inside it, so a test that
+    # checks what it wrote there sees only its own files
+    base_folder = tmp_path_factory.mktemp("window")
     settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
-    win = MainWindow(settings=settings)
+    win = MainWindow(settings=settings, base_folder=base_folder)
     win.show()
     qtbot.addWidget(win)
     return win
