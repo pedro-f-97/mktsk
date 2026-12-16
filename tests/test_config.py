@@ -1,5 +1,7 @@
 import builtins
 import json
+import os
+import stat
 import sys
 import types
 from pathlib import Path
@@ -124,6 +126,21 @@ def test_saving_creates_the_config_folder_and_writes_json(tmp_path, config_file)
     save_config(tmp_path / "tasks", config_file)
 
     assert config_file.parent.is_dir()
+    assert json.loads(config_file.read_text(encoding="utf-8")) == {
+        "base_folder": str(tmp_path / "tasks")
+    }
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="file permission bits are a POSIX concept")
+def test_saving_keeps_the_file_mode(tmp_path, config_file):
+    config_file.parent.mkdir(parents=True, exist_ok=True)
+    config_file.write_text('{"base_folder": "/old"}\n', encoding="utf-8")
+    os.chmod(config_file, 0o644)
+
+    save_config(tmp_path / "tasks", config_file)
+
+    assert config_file.exists()
+    assert stat.S_IMODE(config_file.stat().st_mode) == 0o644
     assert json.loads(config_file.read_text(encoding="utf-8")) == {
         "base_folder": str(tmp_path / "tasks")
     }

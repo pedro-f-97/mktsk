@@ -2,6 +2,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -103,7 +104,9 @@ def write_text_atomic(path: Path, text: str, *, temp: Path | None = None) -> Non
     place with `os.replace`, so a reader never sees half a file. A write that
     fails removes the temporary file and leaves the target as it was. The
     temporary file is one of its own under a unique name unless `temp` names
-    the one to use.
+    the one to use. The target keeps its permission bits when it exists; a new
+    file gets the mode a plain `write_text` gives (the umask applied), never
+    the 0600 of a temporary file.
 
     Args:
         path: the file to write.
@@ -129,6 +132,19 @@ def write_text_atomic(path: Path, text: str, *, temp: Path | None = None) -> Non
         else:
             temporary = temp
             temporary.write_text(text, encoding="utf-8")
+
+        # os.replace moves the temporary file over the target, so the target
+        # ends up with the temporary file's permission bits: a mkstemp file is
+        # 0600 on POSIX, which would silently downgrade an existing file. When
+        # the target exists, keep its bits; otherwise give a new file the mode
+        # a plain write_text gives (the umask applied), never 0600.
+        if path.exists():
+            mode = stat.S_IMODE(path.stat().st_mode)
+        else:
+            previous_umask = os.umask(0)
+            os.umask(previous_umask)
+            mode = 0o666 & ~previous_umask
+        os.chmod(temporary, mode)
 
         os.replace(temporary, path)
     finally:

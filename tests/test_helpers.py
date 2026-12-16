@@ -1,10 +1,17 @@
+import os
+import stat
 import subprocess
+import sys
 from pathlib import PurePosixPath
 
 import pytest
 
 from mktsk import helpers
 from mktsk.helpers import TaskError
+
+_POSIX_ONLY = pytest.mark.skipif(
+    sys.platform == "win32", reason="file permission bits are a POSIX concept"
+)
 
 
 def test_is_reserved_name_true():
@@ -212,3 +219,41 @@ def test_open_file_error_without_any_opener(monkeypatch, tmp_path):
 
     with pytest.raises(OSError, match="Could not open:"):
         helpers.open_file(file)
+
+
+@_POSIX_ONLY
+def test_write_text_atomic_keeps_the_mode_of_an_existing_0644_file(tmp_path):
+    file = tmp_path / "note.md"
+    file.write_text("hello", encoding="utf-8")
+    os.chmod(file, 0o644)
+
+    helpers.write_text_atomic(file, "goodbye")
+
+    assert file.read_text(encoding="utf-8") == "goodbye"
+    assert stat.S_IMODE(file.stat().st_mode) == 0o644
+
+
+@_POSIX_ONLY
+def test_write_text_atomic_keeps_the_mode_of_an_existing_0664_file(tmp_path):
+    file = tmp_path / "note.md"
+    file.write_text("hello", encoding="utf-8")
+    os.chmod(file, 0o664)
+
+    helpers.write_text_atomic(file, "goodbye")
+
+    assert file.read_text(encoding="utf-8") == "goodbye"
+    assert stat.S_IMODE(file.stat().st_mode) == 0o664
+
+
+@_POSIX_ONLY
+def test_write_text_atomic_a_new_file_gets_the_umask_mode_and_not_0600(tmp_path):
+    file = tmp_path / "note.md"
+    previous_umask = os.umask(0o022)
+    try:
+        helpers.write_text_atomic(file, "hello")
+    finally:
+        os.umask(previous_umask)
+
+    mode = stat.S_IMODE(file.stat().st_mode)
+    assert mode == 0o644
+    assert mode != 0o600
