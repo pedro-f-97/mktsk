@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QMessageBox, QStyleFactory
 
 from mktsk.config import BaseFolder, BaseFolderState
 from mktsk.gui import MainWindow
+from tests.gui_helpers import NoSelectionStyle, restore_style
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -51,13 +52,25 @@ def make_task():
 
 
 @pytest.fixture
-def window(qtbot, tmp_path):
+def window(qtbot, tmp_path, tmp_path_factory):
     """The main window, pointed at a directory of its own and already shown."""
+    # the folder stands beside `tmp_path` rather than inside it, so a test that
+    # checks what it wrote there sees only its own files
+    base_folder = tmp_path_factory.mktemp("window")
     settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
-    win = MainWindow(settings=settings)
+    win = MainWindow(settings=settings, base_folder=base_folder)
     win.show()
     qtbot.addWidget(win)
     return win
+
+
+@pytest.fixture
+def no_selection_style(qapp):
+    """Puts a style that paints no selection on the application."""
+    name = qapp.style().objectName()
+    qapp.setStyle(NoSelectionStyle(QStyleFactory.create(name)))
+    yield
+    restore_style(qapp, name)
 
 
 @pytest.fixture

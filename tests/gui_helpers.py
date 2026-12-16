@@ -8,7 +8,13 @@ from collections import Counter
 
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPalette
-from PySide6.QtWidgets import QStyleOptionViewItem
+from PySide6.QtWidgets import (
+    QApplication,
+    QProxyStyle,
+    QStyle,
+    QStyleFactory,
+    QStyleOptionViewItem,
+)
 
 from mktsk.gui.taskrow import _ENTRY_ROLE
 
@@ -154,3 +160,37 @@ def row_background(image):
         for x in range(image.width())
     )
     return QColor(counts.most_common(1)[0][0])
+
+
+class NoSelectionStyle(QProxyStyle):
+    """A style that paints no selection of its own.
+
+    A style that draws nothing for a selected row leaves the row over the base
+    colour of the viewport, which is whatever the selection has to be read
+    against.
+    """
+
+    def drawControl(self, element, option, painter, widget=None):
+        if element == QStyle.ControlElement.CE_ItemViewItem and (
+            option.state & QStyle.StateFlag.State_Selected
+        ):
+            return
+        super().drawControl(element, option, painter, widget)
+
+    def drawPrimitive(self, element, option, painter, widget=None):
+        if element == QStyle.PrimitiveElement.PE_PanelItemViewItem and (
+            option.state & QStyle.StateFlag.State_Selected
+        ):
+            return
+        super().drawPrimitive(element, option, painter, widget)
+
+
+def restore_style(qapp: QApplication, name: str) -> None:
+    """Puts the application style back, by name.
+
+    The application owns the style it is given and deletes the one it had, so
+    the old style is remembered by name rather than kept as a dangling object.
+    """
+    style = QStyleFactory.create(name)
+    if style is not None:
+        qapp.setStyle(style)
