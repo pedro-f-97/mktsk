@@ -58,7 +58,7 @@ def test_main_reserved_name(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "reserved" in capsys.readouterr().out
+    assert "reserved" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
 
 
@@ -156,7 +156,7 @@ def test_main_open_failure_warns(monkeypatch, tmp_path, capsys):
 
     assert result == 0
     assert final_file.is_file()
-    assert "Warning" in capsys.readouterr().out
+    assert "Warning" in capsys.readouterr().err
 
 
 def test_main_error(monkeypatch, tmp_path, capsys):
@@ -171,7 +171,7 @@ def test_main_error(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "Error: test error" in capsys.readouterr().out
+    assert "Error: test error" in capsys.readouterr().err
 
 
 def test_parse_arguments(monkeypatch):
@@ -341,7 +341,7 @@ def test_main_new_category_refuses_an_existing_category(monkeypatch, tmp_path, c
     result = main()
 
     assert result == 1
-    assert "Error: 'Veritas' is already a category" in capsys.readouterr().out
+    assert "Error: 'Veritas' is already a category" in capsys.readouterr().err
     assert (tmp_path / "Veritas").is_dir()
 
 
@@ -356,7 +356,7 @@ def test_main_new_category_refuses_a_name_it_cannot_use(monkeypatch, tmp_path, c
     result = main()
 
     assert result == 1
-    assert "Error:" in capsys.readouterr().out
+    assert "Error:" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
 
 
@@ -380,7 +380,7 @@ def test_main_new_category_refuses_a_name_starting_with_an_underscore(
     result = main()
 
     assert result == 1
-    assert "Error:" in capsys.readouterr().out
+    assert "Error:" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
 
 
@@ -428,7 +428,7 @@ def test_main_new_category_reports_a_failure_to_create(monkeypatch, tmp_path, ca
     result = main()
 
     assert result == 1
-    assert "Error: test error" in capsys.readouterr().out
+    assert "Error: test error" in capsys.readouterr().err
 
 
 def test_main_list(monkeypatch, tmp_path, capsys, make_task):
@@ -622,7 +622,7 @@ def test_main_rename_refuses_a_name_that_is_not_a_task_folder(
     result = main()
 
     assert result == 1
-    assert "Error: 'Veritas' is not a task folder" in capsys.readouterr().out
+    assert "Error: 'Veritas' is not a task folder" in capsys.readouterr().err
 
 
 def test_main_rename_refuses_an_invalid_date_prefix(monkeypatch, tmp_path, capsys):
@@ -633,7 +633,7 @@ def test_main_rename_refuses_an_invalid_date_prefix(monkeypatch, tmp_path, capsy
     result = main()
 
     assert result == 1
-    assert "is not a task folder" in capsys.readouterr().out
+    assert "is not a task folder" in capsys.readouterr().err
 
 
 def test_main_rename_refuses_a_folder_that_is_not_there(monkeypatch, tmp_path, capsys):
@@ -643,7 +643,7 @@ def test_main_rename_refuses_a_folder_that_is_not_there(monkeypatch, tmp_path, c
     result = main()
 
     assert result == 1
-    assert "Error: '260918 - Missing' is not there" in capsys.readouterr().out
+    assert "Error: '260918 - Missing' is not there" in capsys.readouterr().err
 
 
 def test_main_rename_refuses_a_collision(monkeypatch, tmp_path, capsys):
@@ -659,7 +659,7 @@ def test_main_rename_refuses_a_collision(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "'Bar' is already a task here" in capsys.readouterr().out
+    assert "'Bar' is already a task here" in capsys.readouterr().err
     assert (folder / "Foo.md").is_file()
 
 
@@ -673,7 +673,7 @@ def test_main_rename_refuses_a_blank_new_title(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "invalid task description" in capsys.readouterr().out
+    assert "invalid task description" in capsys.readouterr().err
 
 
 def test_main_rename_refuses_a_reserved_new_title(monkeypatch, tmp_path, capsys):
@@ -686,7 +686,7 @@ def test_main_rename_refuses_a_reserved_new_title(monkeypatch, tmp_path, capsys)
     result = main()
 
     assert result == 1
-    assert "'Con' is a reserved name" in capsys.readouterr().out
+    assert "'Con' is a reserved name" in capsys.readouterr().err
 
 
 def test_main_rename_refuses_a_task_without_markdown(monkeypatch, tmp_path, capsys):
@@ -697,7 +697,7 @@ def test_main_rename_refuses_a_task_without_markdown(monkeypatch, tmp_path, caps
     result = main()
 
     assert result == 1
-    assert "'Foo' has no Markdown file" in capsys.readouterr().out
+    assert "'Foo' has no Markdown file" in capsys.readouterr().err
 
 
 def test_main_rename_reports_a_failure_to_rename(monkeypatch, tmp_path, capsys):
@@ -715,4 +715,84 @@ def test_main_rename_reports_a_failure_to_rename(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "Error: test error" in capsys.readouterr().out
+    assert "Error: test error" in capsys.readouterr().err
+
+
+def test_main_invalid_arguments_writes_error_to_stderr(monkeypatch, tmp_path, capsys):
+    """Invalid arguments (bad title) leave stdout empty and write to stderr."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "!!!"])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Error:" in captured.err
+
+
+def test_main_unknown_task_writes_error_to_stderr(monkeypatch, tmp_path, capsys):
+    """Unknown task leaves stdout empty and writes to stderr."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--close", "Missing"])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Error:" in captured.err
+    assert "Missing" in captured.err
+
+
+def test_main_not_configured_writes_error_to_stderr(monkeypatch, tmp_path, capsys):
+    """Missing configuration leaves stdout empty and writes to stderr."""
+    import mktsk.main as cli
+    from mktsk import config
+
+    config_path = tmp_path / "config.json"
+    monkeypatch.setattr(config, "config_path", lambda: config_path)
+    monkeypatch.setattr(config, "_read_last_path", lambda: None)
+    monkeypatch.setattr(
+        config,
+        "resolve_base_folder",
+        lambda: config.BaseFolder(config.BaseFolderState.NOT_CONFIGURED, None),
+    )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "Foo"])
+    monkeypatch.setattr(cli, "_interactive", lambda: False)
+
+    result = cli.main()
+
+    assert result == 3
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "not configured" in captured.err
+
+
+def test_main_category_rule_failure_writes_error_to_stderr(monkeypatch, tmp_path, capsys):
+    """Category validation failure leaves stdout empty and writes to stderr."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--new-category", "260918 - Foo"])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Error:" in captured.err
+
+
+def test_main_informational_listing_writes_to_stdout(monkeypatch, tmp_path, capsys, make_task):
+    """Empty listing writes to stdout and nothing to stderr."""
+    make_task(tmp_path, "260918", "Foo")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--list", "--only", "closed"])
+
+    result = main()
+
+    assert result == 0
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""

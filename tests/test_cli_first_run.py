@@ -89,7 +89,7 @@ def test_declining_the_setup_exits_one(monkeypatch, tmp_path, config_file):
     assert "Start setup?" in output.getvalue()
 
 
-def test_missing_then_retry_continues(monkeypatch, tmp_path, config_file):
+def test_missing_then_retry_continues(monkeypatch, tmp_path, config_file, capsys):
     missing = tmp_path / "gone"
     config.save_config(missing, config_file)
     monkeypatch.chdir(tmp_path)
@@ -105,12 +105,12 @@ def test_missing_then_retry_continues(monkeypatch, tmp_path, config_file):
 
     assert result == 0
     assert missing.is_dir()
-    assert f"The saved base folder does not exist: {missing}" in output.getvalue()
+    assert f"The saved base folder does not exist: {missing}" in capsys.readouterr().err
     assert config.load_config(config_file) == missing
 
 
 @freeze_time("2026-09-22")
-def test_missing_then_choose_another_folder(monkeypatch, tmp_path, config_file):
+def test_missing_then_choose_another_folder(monkeypatch, tmp_path, config_file, capsys):
     missing = tmp_path / "gone"
     base = tmp_path / "tasks"
     config.save_config(missing, config_file)
@@ -126,7 +126,7 @@ def test_missing_then_choose_another_folder(monkeypatch, tmp_path, config_file):
     assert result == 0
     assert (base / "260922 - Foo" / "Foo.md").is_file()
     assert config.load_config(config_file) == base.resolve()
-    assert f"The saved base folder does not exist: {missing}" in output.getvalue()
+    assert f"The saved base folder does not exist: {missing}" in capsys.readouterr().err
     assert opened == [base / "260922 - Foo" / "Foo.md"]
 
 
@@ -146,7 +146,7 @@ def test_missing_then_quit_exits_one(monkeypatch, tmp_path, config_file):
     assert output.getvalue().count("[r]etry, [c]hoose another folder, [q]uit?") == 2
 
 
-def test_an_invalid_base_folder_is_asked_again(monkeypatch, tmp_path, config_file):
+def test_an_invalid_base_folder_is_asked_again(monkeypatch, tmp_path, config_file, capsys):
     base = tmp_path / "tasks"
     monkeypatch.chdir(tmp_path)
     _interactive(monkeypatch)
@@ -156,8 +156,9 @@ def test_an_invalid_base_folder_is_asked_again(monkeypatch, tmp_path, config_fil
     result = cli.main(input_fn=_scripted("", "", "\0", str(base), ""), output=output)
 
     assert result == 0
-    assert "Error: base folder must not be empty" in output.getvalue()
-    assert "is not a usable folder" in output.getvalue()
+    errors = capsys.readouterr().err
+    assert "Error: base folder must not be empty" in errors
+    assert "is not a usable folder" in errors
     assert config.load_config(config_file) == base.resolve()
 
 
@@ -187,7 +188,7 @@ def test_setup_takes_two_categories(monkeypatch, tmp_path, config_file):
     assert config.load_config(config_file) == base.resolve()
 
 
-def test_an_invalid_category_is_asked_again(monkeypatch, tmp_path, config_file):
+def test_an_invalid_category_is_asked_again(monkeypatch, tmp_path, config_file, capsys):
     base = tmp_path / "tasks"
     monkeypatch.chdir(tmp_path)
     _interactive(monkeypatch)
@@ -197,12 +198,12 @@ def test_an_invalid_category_is_asked_again(monkeypatch, tmp_path, config_file):
     result = cli.main(input_fn=_scripted("", str(base), "Foo.", ""), output=output)
 
     assert result == 0
-    assert "Error: category name must not end in a dot or a space" in output.getvalue()
+    assert "Error: category name must not end in a dot or a space" in capsys.readouterr().err
     assert not (base / "Foo.").exists()
     assert config.load_config(config_file) == base.resolve()
 
 
-def test_a_failed_setup_reports_the_error(monkeypatch, tmp_path, config_file):
+def test_a_failed_setup_reports_the_error(monkeypatch, tmp_path, config_file, capsys):
     monkeypatch.chdir(tmp_path)
     _interactive(monkeypatch)
     monkeypatch.setattr("sys.argv", ["mktsk", "Foo"])
@@ -216,7 +217,7 @@ def test_a_failed_setup_reports_the_error(monkeypatch, tmp_path, config_file):
     result = cli.main(input_fn=_scripted("", str(tmp_path / "tasks"), ""), output=output)
 
     assert result == 1
-    assert "Error: cannot create" in output.getvalue()
+    assert "Error: cannot create" in capsys.readouterr().err
     assert not config_file.exists()
 
 

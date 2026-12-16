@@ -10,6 +10,11 @@ _RENAME_MINIMUM_ARGUMENTS = 2
 EXIT_NOT_CONFIGURED = 3
 
 
+def _fail(message: str) -> None:
+    """Writes a failure message to stderr."""
+    print(message, file=sys.stderr)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Builds the parser for the command line.
 
@@ -129,7 +134,7 @@ def main(
         try:
             return _list(location, args.only)
         except helpers.TaskError as error:
-            print(f"Error: {error}")
+            _fail(f"Error: {error}")
             return 1
 
     if args.state is not None:
@@ -145,13 +150,13 @@ def main(
         result = tasks.open_or_create_task(location, " ".join(args.title))
         print(result.message)
     except (OSError, helpers.TaskError) as error:
-        print(f"Error: {error}")
+        _fail(f"Error: {error}")
         return 1
 
     try:
         helpers.open_file(result.file)
     except OSError as error:
-        print(f"Warning: {error}")
+        _fail(f"Warning: {error}")
 
     return 0
 
@@ -191,13 +196,13 @@ def _setup(input_fn: Callable[[str], str], output: TextIO) -> Path | int:
         raw_base = _ask("Base folder: ", input_fn, output)
 
         if not raw_base:
-            output.write("Error: base folder must not be empty\n")
+            _fail("Error: base folder must not be empty")
             continue
 
         base = _valid_base_folder(raw_base)
 
         if base is None:
-            output.write(f"Error: '{raw_base}' is not a usable folder\n")
+            _fail(f"Error: '{raw_base}' is not a usable folder")
             continue
 
         break
@@ -212,12 +217,12 @@ def _setup(input_fn: Callable[[str], str], output: TextIO) -> Path | int:
         try:
             categories.append(config.validate_category(raw_category, categories))
         except ValueError as error:
-            output.write(f"Error: {error}\n")
+            _fail(f"Error: {error}")
 
     try:
         folder = config.run_setup(base, categories)
     except OSError as error:
-        output.write(f"Error: {error}\n")
+        _fail(f"Error: {error}")
         return 1
 
     output.write(f"Configured: {folder}\n")
@@ -248,10 +253,9 @@ def _base_location(
 
         if resolved.state is config.BaseFolderState.NOT_CONFIGURED:
             if not _interactive():
-                print(
+                _fail(
                     "mktsk is not configured: no base folder saved. "
-                    "Run it from a terminal to set it up.",
-                    file=sys.stderr,
+                    "Run it from a terminal to set it up."
                 )
                 return EXIT_NOT_CONFIGURED
 
@@ -267,14 +271,13 @@ def _base_location(
         assert resolved.path is not None
 
         if not _interactive():
-            print(
+            _fail(
                 "mktsk is not configured: the saved base folder does not exist: "
-                f"{resolved.path}. Run it from a terminal to set it up.",
-                file=sys.stderr,
+                f"{resolved.path}. Run it from a terminal to set it up."
             )
             return EXIT_NOT_CONFIGURED
 
-        output.write(f"The saved base folder does not exist: {resolved.path}\n")
+        _fail(f"The saved base folder does not exist: {resolved.path}")
         answer = _ask(
             "[r]etry, [c]hoose another folder, [q]uit? ", input_fn, output
         ).lower()
@@ -375,7 +378,7 @@ def _new_category(location: Path, raw_name: str) -> int:
     try:
         category = files.create_category(location, raw_name)
     except (OSError, helpers.TaskError) as error:
-        print(f"Error: {error}")
+        _fail(f"Error: {error}")
         return 1
 
     print(f"Created: {category}")
@@ -400,7 +403,7 @@ def _rename(location: Path, folder_name: str, raw_title: str) -> int:
     title = standards.task_folder_title(folder_name)
 
     if title is None:
-        print(f"Error: '{folder_name}' is not a task folder")
+        _fail(f"Error: '{folder_name}' is not a task folder")
         return 1
 
     folder = location / folder_name
@@ -409,16 +412,16 @@ def _rename(location: Path, folder_name: str, raw_title: str) -> int:
         # an archive is the task closed, and its folder is gone: renaming it
         # is refused rather than reported as a folder that is not there
         if listing.find_task_archive(location, title) is not None:
-            print(f"Error: '{title}' is already archived")
+            _fail(f"Error: '{title}' is already archived")
             return 1
 
-        print(f"Error: '{folder_name}' is not there")
+        _fail(f"Error: '{folder_name}' is not there")
         return 1
 
     try:
         result = tasks.rename_task(folder, title, raw_title)
     except (OSError, helpers.TaskError) as error:
-        print(f"Error: {error}")
+        _fail(f"Error: {error}")
         return 1
 
     print(result.message)
@@ -446,14 +449,14 @@ def _set_state(location: Path, raw_title: str, new_state: str) -> int:
         0 on success, 1 when the task or the state cannot be used.
     """
     if new_state not in _STATE_CHOICES:
-        print(f"Error: '{new_state}' is not a state open, in-progress or waiting")
+        _fail(f"Error: '{new_state}' is not a state open, in-progress or waiting")
         return 1
 
     title = standards.standardize_string(raw_title)
     folder = listing.find_task_folder(location, title)
 
     if folder is None:
-        print(f"Error: '{raw_title}' is not a task here")
+        _fail(f"Error: '{raw_title}' is not a task here")
         return 1
 
     file = folder / f"{standards.task_folder_title(folder.name) or title}.md"
@@ -461,7 +464,7 @@ def _set_state(location: Path, raw_title: str, new_state: str) -> int:
     try:
         state.set_state(file, new_state)
     except (OSError, helpers.TaskError) as error:
-        print(f"Error: {error}")
+        _fail(f"Error: {error}")
         return 1
 
     print(f"{folder.name}: {new_state}")
@@ -487,7 +490,7 @@ def _close(location: Path, raw_title: str) -> int:
     folder = listing.find_task_folder(location, title)
 
     if folder is None:
-        print(f"Error: '{raw_title}' is not a task here")
+        _fail(f"Error: '{raw_title}' is not a task here")
         return 1
 
     try:
@@ -496,10 +499,10 @@ def _close(location: Path, raw_title: str) -> int:
         folder_title = standards.task_folder_title(folder.name) or title
         result = tasks.close_task(folder, folder_title)
     except tasks.TaskInUseError as error:
-        print(f"Error: {error}", file=sys.stderr)
+        _fail(f"Error: {error}")
         return 1
     except (OSError, helpers.TaskError) as error:
-        print(f"Error: {error}")
+        _fail(f"Error: {error}")
         return 1
 
     print(result.message)
