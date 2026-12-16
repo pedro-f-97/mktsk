@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
 
-from . import helpers, parsing, standards, state
+from . import config, helpers, listing, parsing, standards, state
 
 
 def create_folder(location: Path, name: str) -> Path:
@@ -133,10 +133,14 @@ def create_category(location: Path, raw_name: str) -> Path:
     """Creates a new category folder in the given directory.
 
     A category is a plain subdirectory, so it is not a task folder and does not
-    follow the task naming rules. The name is stripped of accents, so that the
-    folder stays ASCII, but otherwise it is left as the user typed it. A name
-    that is already there does not produce an error: the existing path is
-    returned instead.
+    follow the task naming rules. The name is folded out of accents, so that the
+    folder stays ASCII, and then checked with the same rule set first-run setup
+    uses (`config.validate_category`): it is stripped, and a name that is empty,
+    carries a character Windows does not allow, is reserved, starts with a dot
+    or an underscore, looks like a task folder, or ends in a dot or a space is
+    refused. A name that repeats an existing category is refused too, because
+    creating an existing category is an error. The cleaned name is what the
+    folder is created with, so `" Veritas"` creates `Veritas`.
 
     Args:
         location: the directory to create the category in.
@@ -146,8 +150,7 @@ def create_category(location: Path, raw_name: str) -> Path:
         The path of the category folder.
 
     Raises:
-        TaskError: If the name is empty, contains path separators, is a
-            reserved Windows name, would be hidden, or looks like a task folder.
+        TaskError: If the name cannot be used, or the folder cannot be created.
     """
     name = standards._without_accents(raw_name)
 
@@ -166,9 +169,17 @@ def create_category(location: Path, raw_name: str) -> Path:
     if standards.is_task_folder(name) or standards._reserved_task_title(name):
         raise helpers.TaskError("invalid category name")
 
+    # the same rule set setup uses: the categories that already exist, seen the
+    # way the listing sees them
+    categories = [entry.name for entry in listing.list_subdirectories(location)]
+    try:
+        name = config.validate_category(name, categories)
+    except ValueError as error:
+        raise helpers.TaskError(str(error)) from error
+
     category = location / name
 
-    # exist_ok, so a name that is already there is not an error
+    # exist_ok, so the filesystem still has the last word
     category.mkdir(exist_ok=True)
 
     return category

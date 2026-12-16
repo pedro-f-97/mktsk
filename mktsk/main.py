@@ -362,8 +362,8 @@ def _new_category(location: Path, raw_name: str) -> int:
     """Creates a category folder in the given directory, and reports it.
 
     The folder is not opened: making somewhere to put tasks is not working on
-    one. A name that is already there is not an error, because the point is to
-    have the folder, not to be the first to make it.
+    one. The setup rules apply to the name, so a category that is already there
+    is refused rather than returned.
 
     Args:
         location: the directory to create the category in.
