@@ -333,16 +333,16 @@ def test_main_new_category_strips_the_accents(monkeypatch, tmp_path):
     assert (tmp_path / "Producao").is_dir()
 
 
-def test_main_new_category_takes_a_name_that_is_already_there(monkeypatch, tmp_path, capsys):
+def test_main_new_category_refuses_an_existing_category(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "Veritas").mkdir()
     monkeypatch.setattr("sys.argv", ["mktsk", "--new-category", "Veritas"])
 
     result = main()
 
-    assert result == 0
+    assert result == 1
+    assert "Error: 'Veritas' is already a category" in capsys.readouterr().out
     assert (tmp_path / "Veritas").is_dir()
-    assert f"Created: {tmp_path / 'Veritas'}" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
@@ -352,6 +352,30 @@ def test_main_new_category_takes_a_name_that_is_already_there(monkeypatch, tmp_p
 def test_main_new_category_refuses_a_name_it_cannot_use(monkeypatch, tmp_path, capsys, name):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["mktsk", "--new-category", name])
+
+    result = main()
+
+    assert result == 1
+    assert "Error:" in capsys.readouterr().out
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_main_new_category_strips_the_name(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--new-category", " Veritas"])
+
+    result = main()
+
+    assert result == 0
+    assert (tmp_path / "Veritas").is_dir()
+    assert capsys.readouterr().out == f"Created: {tmp_path / 'Veritas'}\n"
+
+
+def test_main_new_category_refuses_a_name_starting_with_an_underscore(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--new-category", "_Work"])
 
     result = main()
 

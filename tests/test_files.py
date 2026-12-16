@@ -517,21 +517,40 @@ def test_create_category_keeps_the_case_and_the_spaces(tmp_path):
     assert create_category(tmp_path, "my tasks") == tmp_path / "my tasks"
 
 
-def test_create_category_returns_the_folder_that_is_already_there(tmp_path):
+def test_create_category_strips_the_name(tmp_path):
+    category = create_category(tmp_path, " Veritas")
+
+    assert category == tmp_path / "Veritas"
+    assert category.is_dir()
+
+
+def test_create_category_refuses_an_existing_category(tmp_path):
     existing = tmp_path / "Veritas"
     existing.mkdir()
 
-    assert create_category(tmp_path, "Veritas") == existing
+    with pytest.raises(TaskError, match="'Veritas' is already a category"):
+        create_category(tmp_path, "Veritas")
+
+    # the folder is left as it was
+    assert existing.is_dir()
 
 
-def test_create_category_leaves_the_folder_that_is_already_there_alone(tmp_path):
+def test_create_category_refuses_a_category_that_differs_only_in_the_case(tmp_path):
     existing = tmp_path / "Veritas"
     existing.mkdir()
     (existing / "notes.md").write_text("notes\n", encoding="utf-8")
 
-    create_category(tmp_path, "Veritas")
+    with pytest.raises(TaskError, match="'veritas' is already a category"):
+        create_category(tmp_path, "veritas")
 
     assert (existing / "notes.md").read_text(encoding="utf-8") == "notes\n"
+
+
+def test_create_category_refuses_a_name_starting_with_an_underscore(tmp_path):
+    with pytest.raises(TaskError, match="dot or an underscore"):
+        create_category(tmp_path, "_Work")
+
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_create_category_rejects_an_empty_name(tmp_path):
