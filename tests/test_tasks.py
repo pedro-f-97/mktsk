@@ -564,6 +564,33 @@ def test_rename_task_puts_the_file_back_when_the_folder_cannot_move(tmp_path, ma
     assert not (tmp_path / "260918 - Everbind").exists()
 
 
+def test_rename_task_reports_both_names_when_the_rollback_also_fails(
+    tmp_path, make_task, monkeypatch
+):
+    make_task(tmp_path, "260918", "FSociety")
+    original = Path.rename
+
+    def rename(self, target):
+        if self.is_dir():
+            raise OSError("folder is in use")
+        if target.name == "FSociety.md":
+            raise OSError("file is in use")
+        return original(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+
+    with pytest.raises(TaskError) as error:
+        rename_task(tmp_path / "260918 - FSociety", "FSociety", "Everbind")
+
+    message = str(error.value)
+    assert "260918 - FSociety" in message
+    assert "Everbind.md" in message
+    # the folder did not move and the .md carries the new name inside it
+    assert (tmp_path / "260918 - FSociety" / "Everbind.md").is_file()
+    assert not (tmp_path / "260918 - FSociety" / "FSociety.md").exists()
+    assert not (tmp_path / "260918 - Everbind").exists()
+
+
 def test_rename_task_leaves_the_file_alone_when_it_cannot_be_put_back(tmp_path, make_task, monkeypatch):
     make_task(tmp_path, "260918", "FSociety")
     original = Path.rename

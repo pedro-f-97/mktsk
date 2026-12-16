@@ -1,8 +1,10 @@
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path, PureWindowsPath
 
 DATE_FORMAT = "%d/%m/%Y"
@@ -92,6 +94,72 @@ def readable_title(title: str) -> str:
         The title with its words separated by spaces.
     """
     return " ".join(word for word in _TITLE_WORD.findall(title) if word)
+
+
+def write_text_atomic(path: Path, text: str, *, temp: Path | None = None) -> None:
+    """Writes text to a file atomically, leaving no temporary file behind.
+
+    The text goes to a temporary file beside the target and is moved into
+    place with `os.replace`, so a reader never sees half a file. A write that
+    fails removes the temporary file and leaves the target as it was. The
+    temporary file is one of its own under a unique name unless `temp` names
+    the one to use.
+
+    Args:
+        path: the file to write.
+        text: the text to write.
+        temp: the temporary file to write through, a unique one beside the
+            target when None.
+
+    Raises:
+        OSError: If the temporary file cannot be written or moved into place.
+    """
+    temporary: Path | None = None
+
+    try:
+        if temp is None:
+            descriptor, temporary_name = tempfile.mkstemp(
+                dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
+            )
+            temporary = Path(temporary_name)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+        else:
+            temporary = temp
+            temporary.write_text(text, encoding="utf-8")
+
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None and temporary.exists():
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+
+
+def write_json_atomic(
+    path: Path,
+    data: object,
+    *,
+    ensure_ascii: bool = True,
+    indent: int | None = None,
+) -> None:
+    """Writes data as JSON to a file atomically, creating its parent folder.
+
+    Args:
+        path: the file to write.
+        data: the value to serialize.
+        ensure_ascii: whether non-ASCII characters are escaped.
+        indent: the indentation of nested values, None for one line.
+
+    Raises:
+        OSError: If the file cannot be written or moved into place.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, ensure_ascii=ensure_ascii, indent=indent)
+    write_text_atomic(path, text)
 
 
 def open_file(file: Path) -> None:

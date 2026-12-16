@@ -2,7 +2,6 @@ import enum
 import json
 import os
 import sys
-import tempfile
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -113,23 +112,8 @@ def save_config(base_folder: Path, config_file: Path | None = None) -> None:
         config_file: the file to write, the platform default when None.
     """
     target = config_path() if config_file is None else config_file
-    target.parent.mkdir(parents=True, exist_ok=True)
 
-    descriptor, temporary_name = tempfile.mkstemp(
-        dir=target.parent, prefix=f".{target.name}.", suffix=".tmp"
-    )
-    temporary = Path(temporary_name)
-
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            json.dump({"base_folder": str(base_folder)}, handle)
-            handle.flush()
-            os.fsync(handle.fileno())
-
-        os.replace(temporary, target)
-    except BaseException:
-        temporary.unlink(missing_ok=True)
-        raise
+    helpers.write_json_atomic(target, {"base_folder": str(base_folder)})
 
 
 def _read_last_path() -> str | None:

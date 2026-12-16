@@ -131,15 +131,8 @@ def set_state(file: Path, state: str) -> bool:
     if new_content == content:
         return False
 
-    tmp = file.with_name(file.name + ".tmp")
-    try:
-        tmp.write_text(new_content, encoding="utf-8")
-        tmp.replace(file)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
+    helpers.write_text_atomic(
+        file, new_content, temp=file.with_name(file.name + ".tmp")
+    )
 
     return True

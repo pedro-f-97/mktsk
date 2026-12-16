@@ -58,7 +58,8 @@
   through `reminders.follow_rename`; a reminders file that cannot be written leaves the
   rename in place and adds ` (reminders not updated)` to the message
 - `rename_task` undoes a step that fails, in reverse, so it never leaves the task as
-  `260918 - OldTitle/NewTitle.md`
+  `260918 - OldTitle/NewTitle.md`; a rollback that fails itself is left as it stands and
+  raises `TaskError` naming the folder and the `.md` on disk
 - `rename_task` raises `TaskError` on an empty title, a reserved Windows name, a missing
   `.md` or a title another task of the same directory already has; it renames the `.md`
   before the folder, or the old file path stops resolving
@@ -92,9 +93,11 @@
   still moved, so one file that cannot be moved never holds the rest
 - Closing compresses the task folder into an archive beside it: `close_task(folder, title)`
   first renames the folder to a temporary sibling name and straight back to prove no file of
-  the task is in use; if the rename fails (a file is open, `PermissionError` on Windows) it
-  raises `TaskInUseError` naming the task, creates no zip and leaves the folder untouched.
-  Otherwise it writes `<folder name>.zip` under a temporary name next to the folder, with
+  the task is in use; if the first rename fails (a file is open, `PermissionError` on Windows)
+  it raises `TaskInUseError` naming the task, creates no zip and leaves the folder untouched;
+  if the rename back fails, the folder is left as `.<folder name>.close.part` and it raises
+  `TaskError` naming that probe path and the name to give the folder back. Otherwise it
+  writes `<folder name>.zip` under a temporary name next to the folder, with
   every file of the folder under the path `<folder name>/<relative path>` and the `.md`
   carried in with the `closed` event written into the zip rather than into the folder, so
   the `.md` on disk is never touched. It verifies the zip with `testzip`, the exact set of
@@ -185,9 +188,13 @@
   GUI writes. The value is only read, never changed or removed, and a folder that no longer
   exists is saved all the same so the missing result can name it. PySide6 is imported only
   for this migration, so a machine without the GUI is never asked for it
-- Writing the config is atomic: a temporary file in the same folder is moved into place
-  with `os.replace`, so a reader never sees half a file and a failed write leaves no
-  temporary file behind
+- Every write of user data is atomic: the task `.md`, `config.json` and `reminders.json` go
+  to a temporary file beside the target and are moved into place with `os.replace`, so a
+  reader never sees half a file and a failed write leaves the original as it was and no
+  temporary file behind. A recovery that fails is reported rather than hidden: a `close_task`
+  probe that cannot rename the folder back leaves it as `.<folder name>.close.part`, and a
+  `rename_task` rollback that fails leaves the `.md` carrying the new name, each raising
+  `TaskError` naming what stands on disk so it can be put right by hand
 - `validate_category` strips whitespace and refuses a name that is empty, carries a
   character Windows does not allow (`<>:"/\|?*` or a control character), is reserved,
   starts with `.` or `_`, looks like a task folder (`260918 - Foo`) or ends in a dot or a

@@ -4,14 +4,12 @@ No Qt here: this is plain domain logic the GUI builds on.
 """
 
 import json
-import os
-import tempfile
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
-from . import config
+from . import config, helpers
 
 _REMINDERS_NAME = "reminders.json"
 _BAD_SUFFIX = ".bad"
@@ -172,7 +170,6 @@ def pop_due(path: Path, now: datetime) -> list[Reminder]:
 
 def _write(path: Path, reminders: list[Reminder]) -> None:
     """Atomically writes `reminders` to `path`, leaving no temp file behind."""
-    path.parent.mkdir(parents=True, exist_ok=True)
     data = {
         "version": 1,
         "reminders": [
@@ -186,16 +183,4 @@ def _write(path: Path, reminders: list[Reminder]) -> None:
             for reminder in reminders
         ],
     }
-    descriptor, temporary_name = tempfile.mkstemp(
-        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
-    )
-    temporary = Path(temporary_name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, ensure_ascii=False, indent=2)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    except BaseException:
-        temporary.unlink(missing_ok=True)
-        raise
+    helpers.write_json_atomic(path, data, ensure_ascii=False, indent=2)

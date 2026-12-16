@@ -1,3 +1,4 @@
+import os
 import shutil
 import zipfile
 
@@ -422,6 +423,33 @@ def test_probe_failing_leaves_the_task_untouched(tmp_path, make_task, monkeypatc
     assert folder.is_dir()
     assert file.is_file()
     assert file.read_text(encoding="utf-8") == original
+
+
+def test_probe_that_cannot_move_back_reports_what_stands_on_disk(
+    tmp_path, make_task, monkeypatch
+):
+    make_task(tmp_path, "260918", "Foo")
+    folder = tmp_path / "260918 - Foo"
+    probe = tmp_path / ".260918 - Foo.close.part"
+    original = os.rename
+
+    def rename(source, destination):
+        if destination == folder:
+            raise PermissionError("the folder is in use")
+        return original(source, destination)
+
+    monkeypatch.setattr("mktsk.tasks.os.rename", rename)
+
+    with pytest.raises(TaskError) as error:
+        close_task(folder, "Foo")
+
+    assert not isinstance(error.value, TaskInUseError)
+    assert probe.name in str(error.value)
+    assert folder.name in str(error.value)
+    # the folder stands under the probe name and no archive was made
+    assert probe.is_dir()
+    assert not folder.exists()
+    assert not (tmp_path / "260918 - Foo.zip").exists()
 
 
 def test_folder_removal_failure_keeps_both(tmp_path, make_task, monkeypatch):

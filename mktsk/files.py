@@ -125,11 +125,11 @@ def append_date_section(file: Path, date: datetime.date) -> bool:
     # a file with nothing in it is born with the section and a blank line, so
     # the body can be typed straight away
     if not body:
-        file.write_text(f"{bom}# {formatted}\n{spacing}{event_block}", encoding="utf-8")
+        new_content = f"{bom}# {formatted}\n{spacing}{event_block}"
     else:
-        file.write_text(
-            f"{bom}{body}\n\n# {formatted}\n{spacing}{event_block}", encoding="utf-8"
-        )
+        new_content = f"{bom}{body}\n\n# {formatted}\n{spacing}{event_block}"
+
+    helpers.write_text_atomic(file, new_content)
 
     return True
 

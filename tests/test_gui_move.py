@@ -80,7 +80,7 @@ def _drag_enter(listing, item, folder):
     """Enters a drag of the task of a folder over a row, as the view would."""
     mime = _mime(folder)
     event = QDragEnterEvent(
-        _centre(listing, item),
+        QPointF(_centre(listing, item)),
         Qt.DropAction.MoveAction,
         mime,
         Qt.MouseButton.LeftButton,
@@ -94,7 +94,7 @@ def _drag_move(listing, item, folder):
     """Moves a drag of the task of a folder over a row, as the view would."""
     mime = _mime(folder)
     event = QDragMoveEvent(
-        _centre(listing, item),
+        QPointF(_centre(listing, item)),
         Qt.DropAction.MoveAction,
         mime,
         Qt.MouseButton.LeftButton,
@@ -454,7 +454,7 @@ def test_a_drag_of_something_else_is_refused(window, tmp_path, make_task):
     mime = QMimeData()
     mime.setText("something else")
     event = QDragEnterEvent(
-        _centre(listing, listing.item(0)),
+        QPointF(_centre(listing, listing.item(0))),
         Qt.DropAction.MoveAction,
         mime,
         Qt.MouseButton.LeftButton,
