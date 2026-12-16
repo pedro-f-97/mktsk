@@ -72,6 +72,8 @@ enforces coverage ≥ 95%. GUI tests run headless (`tests/conftest.py` forces
   repeated unchanged: find which test blocks first with `-x -v`, then fix or report it
 - Inside a local venv pyright needs the interpreter spelled out; see
   [CONTRIBUTING.md](CONTRIBUTING.md#type-checking-in-a-local-venv)
+- Dev tools are pinned in `pyproject.toml`; bump a pin deliberately from `pip freeze` in
+  `.venv`
 
 ## Conventions
 
