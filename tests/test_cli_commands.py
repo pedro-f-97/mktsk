@@ -40,7 +40,7 @@ def test_main_rename_refuses_an_archived_task(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "'Foo' is already archived" in capsys.readouterr().out
+    assert "'Foo' is already archived" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == [archive]
 
 
@@ -118,7 +118,7 @@ def test_main_close_refuses_a_title_that_is_not_there(monkeypatch, tmp_path, cap
     result = main()
 
     assert result == 1
-    assert "'Missing' is not a task here" in capsys.readouterr().out
+    assert "'Missing' is not a task here" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
 
 
@@ -133,7 +133,7 @@ def test_main_close_reports_a_task_that_is_already_archived(
     result = main()
 
     assert result == 1
-    assert "'Foo' is already archived" in capsys.readouterr().out
+    assert "'Foo' is already archived" in capsys.readouterr().err
     assert (tmp_path / "260918 - Foo").is_dir()
 
 
@@ -255,7 +255,7 @@ def test_main_list_only_with_an_unknown_state(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "Error: invalid state: nope" in capsys.readouterr().out
+    assert "Error: invalid state: nope" in capsys.readouterr().err
 
 
 def test_only_without_list_is_refused(monkeypatch):
@@ -309,7 +309,7 @@ def test_main_state_refuses_unknown_title(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "Error" in capsys.readouterr().out
+    assert "Error" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
 
 
@@ -321,7 +321,7 @@ def test_main_state_refuses_closed(monkeypatch, tmp_path, capsys, make_task):
     result = main()
 
     assert result == 1
-    assert "Error" in capsys.readouterr().out
+    assert "Error" in capsys.readouterr().err
 
 
 def test_main_state_refuses_a_task_without_a_file(monkeypatch, tmp_path, capsys):
@@ -334,7 +334,7 @@ def test_main_state_refuses_a_task_without_a_file(monkeypatch, tmp_path, capsys)
     result = main()
 
     assert result == 1
-    assert "Error" in capsys.readouterr().out
+    assert "Error" in capsys.readouterr().err
 
 
 def test_parse_arguments_for_state(monkeypatch):
