@@ -10,11 +10,6 @@ from pathlib import Path
 from . import helpers, parsing
 
 
-def _has_bom(content: str) -> bool:
-    """Returns True if the content starts with a byte order mark."""
-    return content.startswith(parsing.BOM)
-
-
 def _split_event_block(content: str) -> tuple[str, str]:
     """Splits the text into what precedes the final block of state events and
     the block itself, which mktsk keeps at the end of the file. A line is part
@@ -86,7 +81,7 @@ def with_state(content: str, state: str, now: datetime.datetime) -> str:
         return content
 
     prefix, event_block = _split_event_block(parsing.without_bom(content))
-    bom = parsing.BOM if _has_bom(content) else ""
+    bom = parsing.BOM if parsing.has_bom(content) else ""
 
     timestamp = now.strftime(parsing._EVENT_FORMAT)
     new_event_line = f"[mktsk:{timestamp}]: # \"{state}\"\n"
