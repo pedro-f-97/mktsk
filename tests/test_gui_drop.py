@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
+from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
 
 from mktsk.gui.taskrow import _ENTRY_ROLE
@@ -39,7 +39,7 @@ def _text_mime():
 def _drag_enter_mime(window, mime):
     """A drag entering the window, with the payload it carries."""
     event = QDragEnterEvent(
-        QPoint(10, 10),
+        QPointF(10, 10),
         Qt.DropAction.CopyAction,
         mime,
         Qt.MouseButton.LeftButton,
