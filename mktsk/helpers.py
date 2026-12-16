@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import shutil
@@ -136,6 +137,29 @@ def write_text_atomic(path: Path, text: str, *, temp: Path | None = None) -> Non
                 temporary.unlink()
             except OSError:
                 pass
+
+
+def write_json_atomic(
+    path: Path,
+    data: object,
+    *,
+    ensure_ascii: bool = True,
+    indent: int | None = None,
+) -> None:
+    """Writes data as JSON to a file atomically, creating its parent folder.
+
+    Args:
+        path: the file to write.
+        data: the value to serialize.
+        ensure_ascii: whether non-ASCII characters are escaped.
+        indent: the indentation of nested values, None for one line.
+
+    Raises:
+        OSError: If the file cannot be written or moved into place.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, ensure_ascii=ensure_ascii, indent=indent)
+    write_text_atomic(path, text)
 
 
 def open_file(file: Path) -> None:

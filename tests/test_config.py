@@ -155,6 +155,22 @@ def test_a_failed_save_removes_the_temporary_file(monkeypatch, tmp_path, config_
     assert list(config_file.parent.iterdir()) == []
 
 
+def test_a_failed_save_keeps_the_file_it_had(monkeypatch, tmp_path, config_file):
+    save_config(tmp_path / "one", config_file)
+    original = config_file.read_text(encoding="utf-8")
+
+    def fail_replace(*args):
+        raise OSError("cannot replace")
+
+    monkeypatch.setattr(config.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="cannot replace"):
+        save_config(tmp_path / "two", config_file)
+
+    assert config_file.read_text(encoding="utf-8") == original
+    assert [path.name for path in config_file.parent.iterdir()] == ["config.json"]
+
+
 def test_migration_writes_the_folder_the_gui_saved(monkeypatch, tmp_path, config_file):
     folder = tmp_path / "tasks"
     folder.mkdir()

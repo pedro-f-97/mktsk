@@ -5,6 +5,7 @@ import os
 import pytest
 
 from mktsk.reminders import (
+    _write,
     add,
     follow_rename,
     for_task,
@@ -159,6 +160,23 @@ def test_write_error_leaves_no_temp_file(tmp_path, monkeypatch):
 
     temps = [p for p in tmp_path.iterdir() if p.name.startswith(".reminders.json.")]
     assert temps == []
+
+
+def test_a_failed_write_keeps_the_file_it_had(tmp_path, monkeypatch):
+    path = tmp_path / "reminders.json"
+    add(path, _due(2026, 10, 27, 9, 0), "m", "261027 - Alpha", "Alpha")
+    original = path.read_text(encoding="utf-8")
+
+    def fail_replace(source, destination):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="disk full"):
+        _write(path, [])
+
+    assert path.read_text(encoding="utf-8") == original
+    assert [p.name for p in tmp_path.iterdir()] == ["reminders.json"]
 
 
 def test_atomic_write_leaves_no_temp_file(tmp_path):
