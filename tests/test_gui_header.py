@@ -81,7 +81,7 @@ def test_the_new_category_action_strips_the_accents(window, tmp_path, monkeypatc
     assert (tmp_path / "Producao").is_dir()
 
 
-def test_the_new_category_action_takes_the_folder_that_is_already_there(
+def test_the_new_category_action_refuses_an_existing_category(
     window, tmp_path, fake_messages, monkeypatch
 ):
     (tmp_path / "Veritas").mkdir()
@@ -90,9 +90,35 @@ def test_the_new_category_action_takes_the_folder_that_is_already_there(
 
     window.title_bar.new_category_action.trigger()
 
-    # an existing category is not an error, it is simply chosen
-    assert fake_messages["critical"] == []
-    assert window.creation_directory() == (tmp_path / "Veritas").resolve()
+    assert fake_messages["critical"] == ["'Veritas' is already a category"]
+    assert window.creation_directory() == tmp_path.resolve()
+
+
+def test_the_new_category_action_refuses_a_name_starting_with_an_underscore(
+    window, tmp_path, fake_messages, monkeypatch
+):
+    window.navigate_to(tmp_path)
+    answer_dialog(monkeypatch, ("_Work", True))
+
+    window.title_bar.new_category_action.trigger()
+
+    assert fake_messages["critical"] == [
+        "category name must not start with a dot or an underscore"
+    ]
+    assert not (tmp_path / "_Work").exists()
+    assert window.creation_directory() == tmp_path.resolve()
+
+
+def test_the_new_category_action_strips_the_name(window, tmp_path, monkeypatch):
+    window.navigate_to(tmp_path)
+    answer_dialog(monkeypatch, (" Veritas", True))
+
+    window.title_bar.new_category_action.trigger()
+
+    assert (tmp_path / "Veritas").is_dir()
+    category = (tmp_path / "Veritas").resolve()
+    assert window.creation_directory() == category
+    assert window.target_label.text() == "New tasks in Veritas"
 
 
 def test_the_new_category_action_reports_a_failure_to_create(window, tmp_path, fake_messages, monkeypatch):

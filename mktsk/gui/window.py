@@ -1424,8 +1424,8 @@ class MainWindow(QMainWindow):
     def new_category(self) -> None:
         """Asks for a name and creates a category in the current directory.
 
-        The category becomes the destination afterwards, new or existing, so
-        the next task lands in it.
+        The category becomes the destination afterwards, so the next task lands
+        in it.
         """
         raw_name, accepted = QInputDialog.getText(
             self, "New category", "Name", QLineEdit.EchoMode.Normal

@@ -161,14 +161,14 @@
   date prefix, which keeps `261001 - CON` out of the reserved set
 - `create_category(location, raw_name)` makes a plain subdirectory, not a task folder, so
   it does not call `standardize_string`: it folds the accents out (`Produção` becomes
-  `Producao`) and leaves the case, the spacing and the punctuation alone; it raises
-  `TaskError` on a name that is empty, cannot be made ASCII, carries a path separator, is
-  reserved, starts with `.` or looks like a task folder (`260918 - Foo`), because any of
-  those would be missing from the listing; a name that is already there is not an error.
-  It also refuses `_reserved_task_title`, which is what `is_task_folder` now rejects, so a
-  category cannot take the name a task folder would have had; a folder like that is a plain
-  directory, visible in the listing and a category of its own, rather than a task that could
-  be opened
+  `Producao`), strips the name, and leaves the case, the spacing and the punctuation alone;
+  it raises `TaskError` on a name that is empty, cannot be made ASCII, carries a path
+  separator, is reserved, starts with `.` or `_`, looks like a task folder (`260918 - Foo`),
+  or ends in a dot or a space, because any of those would be missing from the listing; a
+  name that repeats another category, in any case, is refused too, because creating an
+  existing category is an error. These are the rules of `validate_category`, the single
+  rule set for category names, and they apply to first-run setup, `--new-category` and the
+  GUI
 - A category is a direct subdirectory of the base directory that is not a task folder, so
   the listing stops one level down and a task inside a subdirectory of a subdirectory is
   not found. A subdirectory whose name starts with `.` is no category at all: it is left
@@ -198,7 +198,10 @@
 - `validate_category` strips whitespace and refuses a name that is empty, carries a
   character Windows does not allow (`<>:"/\|?*` or a control character), is reserved,
   starts with `.` or `_`, looks like a task folder (`260918 - Foo`) or ends in a dot or a
-  space. Two categories of the same name in any case are refused
+  space. Two categories of the same name in any case are refused. This is the single rule
+  set for category names: `run_setup` validates through it, and `--new-category` and the
+  GUI validate through `create_category`, so a name the setup refuses is refused
+  everywhere
 - `run_setup` validates the base folder and every category first, then creates the base
   folder and the category subfolders, and only then writes the config file. A validation
   or creation failure leaves the old config untouched, and an old path is replaced only
