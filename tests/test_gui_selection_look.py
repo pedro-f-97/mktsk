@@ -6,7 +6,6 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPalette
 from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
-    QProxyStyle,
     QStyle,
     QStyleFactory,
     QStyleOptionViewItem,
@@ -18,7 +17,7 @@ from mktsk.gui.selection import (
     _selection_tint,
     _UnifiedSelectionDelegate,
 )
-from tests.gui_helpers import render_row, row_background
+from tests.gui_helpers import render_row, restore_style, row_background
 
 
 def _render_row(view, item, state, background):
@@ -196,12 +195,6 @@ def _readable_ink(view, item, state):
 # Test with available styles
 
 
-def _restore_style(qapp, name):
-    style = QStyleFactory.create(name)
-    if style is not None:
-        qapp.setStyle(style)
-
-
 @pytest.fixture(params=_STYLES)
 def styled_for_regression(request, qapp):
     """Sets a style on the application for one test and puts the old one back."""
@@ -211,34 +204,7 @@ def styled_for_regression(request, qapp):
         pytest.skip(f"{request.param} cannot be created")
     qapp.setStyle(style)
     yield request.param
-    _restore_style(qapp, original)
-
-
-class _NoSelectionStyle(QProxyStyle):
-    """A style that paints no selection of its own."""
-
-    def drawControl(self, element, option, painter, widget=None):
-        if element == QStyle.ControlElement.CE_ItemViewItem and (
-            option.state & QStyle.StateFlag.State_Selected
-        ):
-            return
-        super().drawControl(element, option, painter, widget)
-
-    def drawPrimitive(self, element, option, painter, widget=None):
-        if element == QStyle.PrimitiveElement.PE_PanelItemViewItem and (
-            option.state & QStyle.StateFlag.State_Selected
-        ):
-            return
-        super().drawPrimitive(element, option, painter, widget)
-
-
-@pytest.fixture
-def no_selection_style(qapp):
-    """Puts a style that paints no selection on the application."""
-    style_name = qapp.style().objectName()
-    qapp.setStyle(_NoSelectionStyle(QStyleFactory.create(style_name)))
-    yield
-    _restore_style(qapp, style_name)
+    restore_style(qapp, original)
 
 
 def test_a_selected_preview_list_row_renders_readable_text(

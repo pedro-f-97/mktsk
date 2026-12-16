@@ -264,35 +264,6 @@ def test_even_and_odd_task_rows_paint_no_background(window, tmp_path, make_task)
     assert all(brush.style() == Qt.BrushStyle.NoBrush for brush in brushes)
 
 
-class _NoSelectionStyle(QProxyStyle):
-    """A style that paints no selection of its own."""
-
-    def drawControl(self, element, option, painter, widget=None):
-        if element == QStyle.ControlElement.CE_ItemViewItem and (
-            option.state & QStyle.StateFlag.State_Selected
-        ):
-            return
-        super().drawControl(element, option, painter, widget)
-
-    def drawPrimitive(self, element, option, painter, widget=None):
-        if element == QStyle.PrimitiveElement.PE_PanelItemViewItem and (
-            option.state & QStyle.StateFlag.State_Selected
-        ):
-            return
-        super().drawPrimitive(element, option, painter, widget)
-
-
-@pytest.fixture
-def no_selection_style(qapp):
-    """Puts a style that paints no selection on the application."""
-    name = qapp.style().objectName()
-    qapp.setStyle(_NoSelectionStyle(QStyleFactory.create(name)))
-    yield
-    style = QStyleFactory.create(name)
-    if style is not None:
-        qapp.setStyle(style)
-
-
 def test_a_selected_row_is_tinted(
     no_selection_style, window, tmp_path, make_task
 ):

@@ -18,6 +18,7 @@ from mktsk.gui.taskrow import _AGE_ROLE
 from tests.gui_helpers import (
     find_task,
     painted_texts,
+    restore_style,
     row_texts,
     select_task,
     task_listing,
@@ -269,17 +270,6 @@ def _readable_ink(view, item, state):
 _STYLES = tuple(QStyleFactory.keys())
 
 
-def _restore_style(qapp, name):
-    """Puts back the style the application had, by name.
-
-    The application owns the style it is given and deletes the one it had, so
-    the old style is remembered by name rather than kept as a dangling object.
-    """
-    style = QStyleFactory.create(name)
-    if style is not None:
-        qapp.setStyle(style)
-
-
 @pytest.fixture(params=_STYLES)
 def styled(request, qapp):
     """Sets a style on the application for one test and puts the old one back."""
@@ -289,7 +279,7 @@ def styled(request, qapp):
         pytest.skip(f"{request.param} cannot be created")
     qapp.setStyle(style)
     yield request.param
-    _restore_style(qapp, original)
+    restore_style(qapp, original)
 
 
 def _background_pixel(image):
@@ -398,40 +388,8 @@ def filled_selection_style(qapp, request):
         palette.setColor(QPalette.ColorRole.Text, QColor("#ffffff"))
     qapp.setPalette(palette)
     yield style
-    _restore_style(qapp, style_name)
+    restore_style(qapp, style_name)
     qapp.setPalette(original_palette)
-
-
-class _NoSelectionStyle(QProxyStyle):
-    """A style that paints no selection of its own.
-
-    A style that draws nothing for a selected row leaves the row over the base
-    colour of the viewport, which is whatever the selection has to be read
-    against.
-    """
-
-    def drawControl(self, element, option, painter, widget=None):
-        if element == QStyle.ControlElement.CE_ItemViewItem and (
-            option.state & QStyle.StateFlag.State_Selected
-        ):
-            return
-        super().drawControl(element, option, painter, widget)
-
-    def drawPrimitive(self, element, option, painter, widget=None):
-        if element == QStyle.PrimitiveElement.PE_PanelItemViewItem and (
-            option.state & QStyle.StateFlag.State_Selected
-        ):
-            return
-        super().drawPrimitive(element, option, painter, widget)
-
-
-@pytest.fixture
-def no_selection_style(qapp):
-    """Puts a style that paints no selection on the application."""
-    style_name = qapp.style().objectName()
-    qapp.setStyle(_NoSelectionStyle(QStyleFactory.create(style_name)))
-    yield
-    _restore_style(qapp, style_name)
 
 
 class _RecordingStyle(QProxyStyle):
@@ -454,7 +412,7 @@ def recording_style(qapp):
     style = _RecordingStyle(QStyleFactory.create(style_name))
     qapp.setStyle(style)
     yield style
-    _restore_style(qapp, style_name)
+    restore_style(qapp, style_name)
 
 
 def test_a_selected_task_row_renders_readable_text_in_every_style(

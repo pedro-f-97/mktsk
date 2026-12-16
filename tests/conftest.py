@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QMessageBox, QStyleFactory
 
 from mktsk.config import BaseFolder, BaseFolderState
 from mktsk.gui import MainWindow
+from tests.gui_helpers import NoSelectionStyle, restore_style
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -58,6 +59,15 @@ def window(qtbot, tmp_path):
     win.show()
     qtbot.addWidget(win)
     return win
+
+
+@pytest.fixture
+def no_selection_style(qapp):
+    """Puts a style that paints no selection on the application."""
+    name = qapp.style().objectName()
+    qapp.setStyle(NoSelectionStyle(QStyleFactory.create(name)))
+    yield
+    restore_style(qapp, name)
 
 
 @pytest.fixture
