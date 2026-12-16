@@ -137,6 +137,26 @@ def test_main_close_reports_a_task_that_is_already_archived(
     assert (tmp_path / "260918 - Foo").is_dir()
 
 
+def test_main_close_with_a_task_in_use_reports_it_on_stderr(
+    monkeypatch, tmp_path, capsys, make_task
+):
+    make_task(tmp_path, "260918", "Foo")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--close", "Foo"])
+
+    def fail_rename(*args, **kwargs):
+        raise PermissionError("the file is in use")
+
+    monkeypatch.setattr("mktsk.tasks.os.rename", fail_rename)
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert "some of its files are in use" in captured.err
+    assert captured.out == ""
+
+
 def test_parse_arguments_for_close(monkeypatch):
     monkeypatch.setattr("sys.argv", ["mktsk", "--close", "Foo"])
 
