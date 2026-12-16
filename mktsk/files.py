@@ -8,11 +8,6 @@ from typing import NamedTuple
 from . import helpers, parsing, standards, state
 
 
-def _has_bom(content: str) -> bool:
-    """Tells whether the text of a .md starts with a byte order mark."""
-    return content.startswith(parsing.BOM)
-
-
 def create_folder(location: Path, name: str) -> Path:
     """Creates a folder with the given name at the given location.
 
@@ -114,7 +109,7 @@ def append_date_section(file: Path, date: datetime.date) -> bool:
 
     # a file keeps the mark it was written with, and the block of state events
     # stays at the end, so the new section goes in front of it
-    bom = parsing.BOM if _has_bom(content) else ""
+    bom = parsing.BOM if parsing.has_bom(content) else ""
     prefix, event_block = state._split_event_block(parsing.without_bom(content))
     body = prefix.rstrip()
 

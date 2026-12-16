@@ -21,7 +21,7 @@ WINDOWS_RESERVED_NAMES = {
 _TITLE_WORD = re.compile(r"[A-Z]?[a-z]*|\d+")
 
 # the characters Windows refuses in a name, whatever the platform we run on
-_WINDOWS_FORBIDDEN = frozenset('<>:"/\\|?*')
+WINDOWS_FORBIDDEN = frozenset('<>:"/\\|?*')
 
 
 def is_reserved_name(name: str) -> bool:
@@ -69,7 +69,7 @@ def validate_name(name: str) -> None:
     if PureWindowsPath(name).name != name:
         raise TaskError(f"Name must be a single path component, got: {name!r}")
 
-    if any(char in _WINDOWS_FORBIDDEN for char in name):
+    if any(char in WINDOWS_FORBIDDEN for char in name):
         raise TaskError(f"'{name}' has a character Windows does not allow in a name")
 
     if any(ord(char) < 32 for char in name):

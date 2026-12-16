@@ -54,6 +54,11 @@ def without_bom(content: str) -> str:
     return content.removeprefix(BOM)
 
 
+def has_bom(content: str) -> bool:
+    """Tells whether the text of a .md starts with a byte order mark."""
+    return content.startswith(BOM)
+
+
 class Intervention(NamedTuple):
     """A visit to a task, as the level 1 heading that dates it.
 

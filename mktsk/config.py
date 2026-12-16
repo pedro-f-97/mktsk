@@ -10,7 +10,6 @@ from . import helpers, standards
 
 MAXIMUM_CATEGORIES = 2
 
-_WINDOWS_FORBIDDEN = frozenset('<>:"/\\|?*')
 _CONFIG_NAME = "config.json"
 _APP_FOLDER = "mktsk"
 
@@ -215,7 +214,7 @@ def validate_category(
     if not cleaned:
         raise ValueError("category name must not be empty")
 
-    if any(char in _WINDOWS_FORBIDDEN for char in cleaned):
+    if any(char in helpers.WINDOWS_FORBIDDEN for char in cleaned):
         raise ValueError(f"'{cleaned}' has a character Windows does not allow in a name")
 
     if any(ord(char) < 32 for char in cleaned):
