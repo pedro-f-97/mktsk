@@ -234,6 +234,53 @@ def test_set_state_fails_when_the_file_cannot_be_written(tmp_path):
     assert file.read_text(encoding="utf-8") == "# 18/09/2026\n\nHello\n"
 
 
+def test_set_state_leaves_the_file_alone_when_the_replace_fails(
+    tmp_path, monkeypatch
+):
+    file = tmp_path / "Test.md"
+    original = "# 18/09/2026\n\nHello\n"
+    file.write_text(original, encoding="utf-8")
+
+    def fail_replace(source, destination):
+        raise OSError("cannot replace")
+
+    monkeypatch.setattr("os.replace", fail_replace)
+
+    with pytest.raises(OSError, match="cannot replace"):
+        state.set_state(file, "waiting")
+
+    assert file.read_text(encoding="utf-8") == original
+    assert [path.name for path in tmp_path.iterdir()] == ["Test.md"]
+
+
+def test_write_text_atomic_writes_the_exact_text(tmp_path):
+    file = tmp_path / "Test.md"
+
+    helpers.write_text_atomic(file, "# 18/09/2026\n\nHello\n")
+
+    assert file.read_text(encoding="utf-8") == "# 18/09/2026\n\nHello\n"
+    assert [path.name for path in tmp_path.iterdir()] == ["Test.md"]
+
+
+def test_write_text_atomic_removes_the_temp_file_when_the_replace_fails(
+    tmp_path, monkeypatch
+):
+    file = tmp_path / "Test.md"
+    original = "# 18/09/2026\n\nHello\n"
+    file.write_text(original, encoding="utf-8")
+
+    def fail_replace(source, destination):
+        raise OSError("cannot replace")
+
+    monkeypatch.setattr("os.replace", fail_replace)
+
+    with pytest.raises(OSError, match="cannot replace"):
+        helpers.write_text_atomic(file, "other")
+
+    assert file.read_text(encoding="utf-8") == original
+    assert [path.name for path in tmp_path.iterdir()] == ["Test.md"]
+
+
 @freeze_time("2026-09-30")
 def test_a_new_day_records_in_progress_from_open(tmp_path):
     folder = tmp_path / "260918 - Foo"

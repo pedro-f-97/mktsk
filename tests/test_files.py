@@ -345,6 +345,25 @@ def test_append_date_section_keeps_a_bom_in_front_of_the_block(tmp_path):
     )
 
 
+def test_append_date_section_leaves_the_file_alone_when_the_write_fails(
+    tmp_path, monkeypatch
+):
+    file = tmp_path / "Foo.md"
+    original = "# 18/09/2026\n\nnotes\n"
+    file.write_text(original, encoding="utf-8")
+
+    def fail_replace(source, destination):
+        raise OSError("cannot replace")
+
+    monkeypatch.setattr("os.replace", fail_replace)
+
+    with pytest.raises(OSError, match="cannot replace"):
+        append_date_section(file, datetime.date(2026, 9, 30))
+
+    assert file.read_text(encoding="utf-8") == original
+    assert [path.name for path in tmp_path.iterdir()] == ["Foo.md"]
+
+
 def test_move_into_task_moves_a_file(tmp_path):
     task = tmp_path / "260918 - Foo"
     task.mkdir()
