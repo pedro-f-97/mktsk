@@ -7,7 +7,7 @@ name = "mktsk"
 version = "0.13.0"
 description = "CLI and desktop GUI for quickly setting up task folders."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Pedro F." }]
@@ -17,7 +17,7 @@ classifiers = [
     "Environment :: X11 Applications :: Qt",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Utilities",
 ]
 

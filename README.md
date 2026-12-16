@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/pedro-f-97/mktsk/actions/workflows/ci.yml/badge.svg)](https://github.com/pedro-f-97/mktsk/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/pedro-f-97/mktsk)](https://github.com/pedro-f-97/mktsk/releases/latest)
-[![Python](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
+[![Python](https://img.shields.io/badge/python-3.14%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-green)](LICENSE)
 
 **A ticket-style task tracker built on plain folders and Markdown.** No database, no
@@ -81,7 +81,7 @@ link references at the end, so it never shows up in rendered notes.
 **Executable.** Download the Windows or Linux build of the desktop app from the
 [latest release](https://github.com/pedro-f-97/mktsk/releases/latest). No Python needed.
 
-**With pip** (Python 3.12+):
+**With pip** (Python 3.14+):
 
 ```bash
 python -m pip install ".[gui]"   # CLI and desktop app
