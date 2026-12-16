@@ -63,7 +63,10 @@
 - Without a terminal the command never prompts: it prints one line to stderr and exits
   with code 3, `EXIT_NOT_CONFIGURED`, naming the saved folder when there is one
 - Failures are written to stderr; data and informational output (listings, created paths,
-  state changes, success messages) go to stdout, so piping the output gives only data
+  state changes, success messages) go to stdout, so piping the output gives only data.
+  Failures of the interactive setup (empty base folder, unusable folder, invalid category
+  name, OS error, saved folder missing) are also written to stderr, while the setup
+  prompts stay on stdout
 - After a successful setup the command that was asked for runs, in the new base folder
 - Each option checks only what it needs, and only the plain form falls back to the title;
   when a second option arrives alongside, the refusal is about the two options, not about
