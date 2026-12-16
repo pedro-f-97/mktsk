@@ -28,7 +28,12 @@
 - `--new-category <name>` creates a category in the base folder and prints the path;
   it opens nothing, because making somewhere to put tasks is not working on one. The name
   is one argument, so a name with spaces in it has to be quoted, unlike a task title or a
-  new title for `--rename`. It refuses to go with `--rename` or `--list`
+  new title for `--rename`. It follows the same rules as first-run setup: the name is
+  stripped of accents and of surrounding whitespace, and it is refused when it is empty,
+  starts with `.` or `_`, carries anything Windows refuses in a name, is reserved, looks
+  like a task folder (`260918 - Foo`), ends in a dot or a space, or repeats an existing
+  category in any case. The error is printed as `Error: <message>` with exit code 1. It
+  refuses to go with `--rename` or `--list`
 - `--state <title> <state>` sets the state of the task with that title in the base folder.
   It accepts `open`, `in-progress` and `waiting`; `closed` is not accepted from
   the CLI here, closing is `--close`. The title is looked up the same way as for

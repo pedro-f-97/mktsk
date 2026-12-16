@@ -103,8 +103,8 @@
   `_tasks_in` and `list_subdirectories` both return nothing for one and `find_task_groups`
   lists the categories it can read; this is why `refresh` in the GUI needs no `try`, and
   it is also why a locked directory disappears instead of complaining
-- A new category becomes the destination at once; a category that is already there is not
-  an error, it is just chosen
+- A new category becomes the destination at once; a category that is already there is
+  refused, because creating an existing category is an error
 - The destination is where a new task is created (`creation_directory`), so a task lands
   in a category without entering it; unset, it makes the current directory the target;
   choosing one does not navigate and does not change the active tab
