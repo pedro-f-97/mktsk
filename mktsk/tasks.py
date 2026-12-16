@@ -436,7 +436,8 @@ def close_task(folder: Path, title: str) -> TaskResult:
     Raises:
         TaskInUseError: If a file of the task is in use and the folder cannot
             be renamed. No zip is created and the folder is not touched.
-        TaskError: If the task is already archived, has no .md, the archive
+        TaskError: If the task is already archived, has no .md, the folder
+            moved to the probe name but cannot be renamed back, the archive
             fails verification, or the folder cannot be removed now that the
             archive is in place.
     """
@@ -457,11 +458,21 @@ def close_task(folder: Path, title: str) -> TaskResult:
     probe = folder.parent / f".{folder.name}.close.part"
     try:
         os.rename(folder, probe)
-        os.rename(probe, folder)
     except OSError as error:
         raise TaskInUseError(
             f"Could not close the task '{folder.name}': some of its files are "
             f"in use. Close them and try again."
+        ) from error
+
+    # the folder moved, so a failure to move it back leaves it under the probe
+    # name, where no listing finds it: that state is reported as it is
+    try:
+        os.rename(probe, folder)
+    except OSError as error:
+        raise helpers.TaskError(
+            f"'{folder.name}' was left under the probe name '{probe}' because "
+            f"it could not be renamed back: {error}. Rename it back to "
+            f"'{folder.name}' by hand."
         ) from error
 
     temp = folder.parent / f".{folder.name}.zip.part"
