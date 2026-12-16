@@ -1,4 +1,7 @@
 import datetime
+import os
+import stat
+import sys
 
 import pytest
 from freezegun import freeze_time
@@ -218,6 +221,18 @@ def test_set_state_writes_atomically(tmp_path):
     assert changed
     changed_again = state.set_state(file, "waiting")
     assert not changed_again
+    assert "waiting" in file.read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="file permission bits are a POSIX concept")
+def test_set_state_keeps_the_file_mode(tmp_path):
+    file = tmp_path / "Test.md"
+    file.write_text("# 18/09/2026\n\nHello\n", encoding="utf-8")
+    os.chmod(file, 0o644)
+
+    assert state.set_state(file, "waiting") is True
+
+    assert stat.S_IMODE(file.stat().st_mode) == 0o644
     assert "waiting" in file.read_text(encoding="utf-8")
 
 

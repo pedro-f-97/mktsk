@@ -1,6 +1,8 @@
 import datetime
 import json
 import os
+import stat
+import sys
 
 import pytest
 
@@ -186,6 +188,18 @@ def test_atomic_write_leaves_no_temp_file(tmp_path):
     temps = [p for p in tmp_path.iterdir() if p.name.startswith(".reminders.json.")]
     assert temps == []
     assert [r.message for r in load(path)] == ["m"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="file permission bits are a POSIX concept")
+def test_write_keeps_the_file_mode(tmp_path):
+    path = tmp_path / "reminders.json"
+    add(path, _due(2026, 10, 27, 9, 0), "m", "261027 - Alpha", "Alpha")
+    os.chmod(path, 0o644)
+
+    _write(path, [])
+
+    assert stat.S_IMODE(path.stat().st_mode) == 0o644
+    assert load(path) == []
 
 
 def test_parent_directory_is_created(tmp_path):

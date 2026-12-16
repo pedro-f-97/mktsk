@@ -1,5 +1,8 @@
 import datetime
+import os
 import shutil
+import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -362,6 +365,17 @@ def test_append_date_section_leaves_the_file_alone_when_the_write_fails(
 
     assert file.read_text(encoding="utf-8") == original
     assert [path.name for path in tmp_path.iterdir()] == ["Foo.md"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="file permission bits are a POSIX concept")
+def test_append_date_section_keeps_the_file_mode(tmp_path):
+    file = tmp_path / "Test.md"
+    file.write_text("# 18/09/2026\n\nHello\n", encoding="utf-8")
+    os.chmod(file, 0o644)
+
+    assert append_date_section(file, datetime.date(2026, 9, 30)) is True
+
+    assert stat.S_IMODE(file.stat().st_mode) == 0o644
 
 
 def test_move_into_task_moves_a_file(tmp_path):
