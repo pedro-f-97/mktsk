@@ -191,7 +191,9 @@
 - Every write of user data is atomic: the task `.md`, `config.json` and `reminders.json` go
   to a temporary file beside the target and are moved into place with `os.replace`, so a
   reader never sees half a file and a failed write leaves the original as it was and no
-  temporary file behind. A recovery that fails is reported rather than hidden: a `close_task`
+  temporary file behind. A rewritten file keeps its permission bits, and a new file gets the
+  mode a plain write gives (the umask applied), so an atomic write never leaves a file at
+  0600. A recovery that fails is reported rather than hidden: a `close_task`
   probe that cannot rename the folder back leaves it as `.<folder name>.close.part`, and a
   `rename_task` rollback that fails leaves the `.md` carrying the new name, each raising
   `TaskError` naming what stands on disk so it can be put right by hand
