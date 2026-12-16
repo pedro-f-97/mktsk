@@ -43,6 +43,7 @@ include = ["mktsk*"]
 [tool.pytest.ini_options]
 addopts = "--cov=mktsk --cov-report=term-missing --cov-fail-under=95"
 timeout = 30
+filterwarnings = ["error"]
 
 [tool.pyright]
 pythonPlatform = "All"
@@ -60,4 +61,4 @@ preview = true
 # cut them back to E, F and W
 # DTZ is listed because preview drops seven of its stable rules, DTZ007 among
 # them, which is the one the two noqa comments in standards.py are there for
-extend-select = ["W", "E301", "E302", "E303", "E305", "DTZ"]
+extend-select = ["W", "E301", "E302", "E303", "E305", "DTZ", "I"]

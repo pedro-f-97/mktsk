@@ -1,5 +1,5 @@
 import datetime
-import re  #regular expression operations
+import re
 import unicodedata
 
 from . import helpers
