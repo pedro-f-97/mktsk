@@ -188,7 +188,7 @@ class TaskListing(QListWidget):
             of this listing or of another tab holds it, leaving the selection
             and the current tab unchanged.
         """
-        item = self._item_for(path)
+        item = self.item_for(path)
         if item is not None:
             self.setCurrentItem(item)
             # The selection triggers _sync_preview which may show the preview
@@ -202,7 +202,7 @@ class TaskListing(QListWidget):
         self.task_select_requested.emit(path)
         return self._selection_handled
 
-    def _item_for(self, path: Path) -> QListWidgetItem | None:
+    def item_for(self, path: Path) -> QListWidgetItem | None:
         """Returns the task row carrying a path, or None. Headings are skipped.
 
         Args:
@@ -225,7 +225,7 @@ class TaskListing(QListWidget):
         Args:
             path: the .md of the task, or the archive that holds it.
         """
-        item = self._item_for(path)
+        item = self.item_for(path)
         if item is not None:
             self.scrollToItem(item)
 

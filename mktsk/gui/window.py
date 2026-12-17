@@ -1177,7 +1177,7 @@ class MainWindow(QMainWindow):
         for index in range(self.tabs.count()):
             panel = cast(TaskPanel, self.tabs.widget(index))
             listing = panel.listing
-            item = listing._item_for(path)
+            item = listing.item_for(path)
             if item is None:
                 continue
             # switch first, then select: the preview follows the selection of
