@@ -209,13 +209,13 @@
   as tooltip; the clip column is blank until the folder carries an attachment, and then
   shows a paperclip and the number of them side by side; the state is
   `entry.state`, spelled as the file spells it; the interventions are the count from the
-  `.md`, `0` when there are none; the activity is `_relative_age`, which says `today`,
+  `.md`, `0` when there are none; the activity is `relative_age`, which says `today`,
   `yesterday` or `N days ago`, and reads a date that has not come yet as `today`
 - The date and the task come from the `TaskEntry` the row carries, the same entry the
   attachments, the state, the count and the age come from, so the delegate reads the folder
-  name without another import; `_date_cell` reads the date out of the name with
+  name without another import; `date_cell` reads the date out of the name with
   `standards`, falling back to the raw prefix when the name is not a task folder
-- `TaskPanel` is what a tab holds: `_ColumnHeader` over `TaskListing`. The header paints
+- `TaskPanel` is what a tab holds: `ColumnHeader` over `TaskListing`. The header paints
   no vertical separators and no border: each section keeps its text, alignment, filter
   button and sort indicator and paints only a 1 px `hairline` under itself. The header is the
   only source of column geometry: the delegate reads each column's position and size from it
@@ -232,8 +232,8 @@
   makes the list scroll horizontally, and the horizontal scrollbar's `valueChanged` moves
   the header's offset with it; `sectionResized` lays the cells out again and repaints the
   viewport, and a row without a count is a heading painted across the whole item width
-- The state, the count and the age reach the delegate in the item roles `_STATE_ROLE`,
-  `_COUNT_ROLE` and `_AGE_ROLE`, and the clip column reads its number from that same entry
+- The state, the count and the age reach the delegate in the item roles `STATE_ROLE`,
+  `COUNT_ROLE` and `AGE_ROLE`, and the clip column reads its number from that same entry
   rather than a role of its own, so painting reads no file and holds no date of its own.
   The window takes one day per reload and hands it to every row, so a refresh that runs as
   the date turns does not date half of the tasks to yesterday
