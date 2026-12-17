@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QListWidgetItem
 from mktsk import listing
 from mktsk.gui import MainWindow
 from mktsk.gui.tasklist import TaskListing
-from mktsk.gui.taskrow import _COUNT_ROLE, _ENTRY_ROLE
+from mktsk.gui.taskrow import COUNT_ROLE, ENTRY_ROLE
 from mktsk.gui.window import _STATE_FILTER_MARGIN, STATE_COLUMN
 from mktsk.tasks import close_task
 from tests.gui_helpers import (
@@ -330,9 +330,9 @@ def _order(window, title):
     """The standardized titles of the task rows of a tab, in order."""
     rows = task_listing(window, title)
     return [
-        rows.item(index).data(_ENTRY_ROLE).title
+        rows.item(index).data(ENTRY_ROLE).title
         for index in range(rows.count())
-        if rows.item(index).data(_ENTRY_ROLE) is not None
+        if rows.item(index).data(ENTRY_ROLE) is not None
     ]
 
 
@@ -401,14 +401,14 @@ def test_date_with_an_invalid_prefix_sorts_last(qtbot, tmp_path):
     )
     for entry in (invalid, valid):
         item = QListWidgetItem()
-        item.setData(_ENTRY_ROLE, entry)
-        item.setData(_COUNT_ROLE, str(entry.interventions))
+        item.setData(ENTRY_ROLE, entry)
+        item.setData(COUNT_ROLE, str(entry.interventions))
         rows.addItem(item)
 
     rows.set_sort(0, False)
 
     assert [
-        rows.item(index).data(_ENTRY_ROLE).title for index in range(rows.count())
+        rows.item(index).data(ENTRY_ROLE).title for index in range(rows.count())
     ] == [
         "Foo",
         "Bar",
@@ -559,7 +559,7 @@ def _categories(window, title="Active"):
     result = []
     for index in range(rows.count()):
         item = rows.item(index)
-        entry = item.data(_ENTRY_ROLE)
+        entry = item.data(ENTRY_ROLE)
         if entry is None:
             result.append((item.text(), []))
         else:

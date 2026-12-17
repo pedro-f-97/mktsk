@@ -8,7 +8,7 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtWidgets import QSplitter, QWidget
 
 from mktsk.gui import MainWindow
-from mktsk.gui.taskrow import _ENTRY_ROLE
+from mktsk.gui.taskrow import ENTRY_ROLE
 from tests.gui_helpers import (
     answer_dialog,
     tab_labels,
@@ -20,7 +20,7 @@ def _heading(listing, title):
     """The group row with the given name, which carries no task."""
     for index in range(listing.count()):
         item = listing.item(index)
-        if item.data(_ENTRY_ROLE) is None and item.text() == title:
+        if item.data(ENTRY_ROLE) is None and item.text() == title:
             return item
 
     raise AssertionError(f"there is no {title} heading")

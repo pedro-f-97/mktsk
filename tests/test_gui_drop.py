@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
 
-from mktsk.gui.taskrow import _ENTRY_ROLE
+from mktsk.gui.taskrow import ENTRY_ROLE
 from mktsk.gui.window import _skipped_message
 from mktsk.tasks import close_task
 from tests.gui_helpers import find_task, select_tab, select_task
@@ -147,7 +147,7 @@ def test_a_drop_moves_the_files_and_counts_them(window, tmp_path, make_task):
 
     # the row counts the attachment the drop brought, and the panel names it
     row = find_task(window, foo)
-    assert row.data(_ENTRY_ROLE).attachments == 1
+    assert row.data(ENTRY_ROLE).attachments == 1
     assert window.preview_area.preview_list.item(0).text() == "note.txt"
 
 

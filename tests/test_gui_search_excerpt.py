@@ -15,10 +15,10 @@ from PySide6.QtWidgets import (
 from mktsk import listing
 from mktsk.gui import MainWindow
 from mktsk.gui.search import (
-    _COLUMN_PADDING,
     _EXCERPT_COLUMN,
     _SECTION_DATE_ROLE,
     _SEGMENTS_ROLE,
+    COLUMN_PADDING,
     SEARCH_CONTEXT_WORDS,
     SEARCH_EXCERPT_LINES,
     _excerpt_segments,
@@ -198,8 +198,8 @@ def test_excerpt_row_height_grows_and_caps(window, tmp_path, make_task, qtbot):
     results.doItemsLayout()
     narrow = results.visualItemRect(row).height()
 
-    assert wide <= SEARCH_EXCERPT_LINES * line + 2 * _COLUMN_PADDING
-    assert narrow == SEARCH_EXCERPT_LINES * line + 2 * _COLUMN_PADDING
+    assert wide <= SEARCH_EXCERPT_LINES * line + 2 * COLUMN_PADDING
+    assert narrow == SEARCH_EXCERPT_LINES * line + 2 * COLUMN_PADDING
     assert narrow > wide
 
 
@@ -303,7 +303,7 @@ def test_excerpt_size_falls_back_to_the_cell_width_without_a_view(
 
     assert hint.width() == 120
     line = QFontMetrics(QApplication.font()).height()
-    assert hint.height() == SEARCH_EXCERPT_LINES * line + 2 * _COLUMN_PADDING
+    assert hint.height() == SEARCH_EXCERPT_LINES * line + 2 * COLUMN_PADDING
 
 
 def test_excerpt_paint_skips_a_row_without_excerpt_data(
@@ -395,7 +395,7 @@ def test_content_search_real_flow(window, tmp_path, make_task, qtbot):
     results = window.search_panel.search_results
     line = QFontMetrics(QApplication.font()).height()
     assert results.visualItemRect(row).height() == (
-        SEARCH_EXCERPT_LINES * line + 2 * _COLUMN_PADDING
+        SEARCH_EXCERPT_LINES * line + 2 * COLUMN_PADDING
     )
 
 

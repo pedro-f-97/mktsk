@@ -77,15 +77,15 @@ from .shortcuts import ShortcutRegistry
 from .shortcuts_dialog import ShortcutsDialog
 from .tasklist import TaskListing, TaskPanel
 from .taskrow import (
-    _AGE_ROLE,
-    _CATEGORY_ROLE,
-    _COLLAPSED_ROLE,
-    _COUNT_ROLE,
-    _ENTRY_ROLE,
-    _GROUP_COUNT_ROLE,
-    _STATE_ROLE,
-    _relative_age,
-    _state_column_min_width,
+    AGE_ROLE,
+    CATEGORY_ROLE,
+    COLLAPSED_ROLE,
+    COUNT_ROLE,
+    ENTRY_ROLE,
+    GROUP_COUNT_ROLE,
+    STATE_ROLE,
+    relative_age,
+    state_column_min_width,
 )
 from .theme import (
     COLLAPSED_GROUPS_KEY,
@@ -103,7 +103,7 @@ from .windows_snap import enable_snap_styles, handle_native_event
 _ACTIVE_TAB = "Active"
 _CLOSED_TAB = "Closed"
 
-# column index of the State cell in the task row header (taskrow._HEADINGS)
+# column index of the State cell in the task row header (taskrow.HEADINGS)
 STATE_COLUMN = 3
 # room kept between the filter button and the State/Interventions resize handle
 _STATE_FILTER_MARGIN = 6
@@ -703,7 +703,7 @@ class MainWindow(QMainWindow):
         text never overlaps the funnel filter button."""
         header = self._state_filter_header
         if header is not None and _logical == STATE_COLUMN:
-            minimum = _state_column_min_width()
+            minimum = state_column_min_width()
             if _new < minimum:
                 # dragging the separator below the floor would make the state
                 # text overlap the button; push it back to the minimum.
@@ -1414,11 +1414,11 @@ class MainWindow(QMainWindow):
         # archive heading names no folder a new task could land in, so clicking
         # one cannot pick a destination
         if category is not None:
-            item.setData(_CATEGORY_ROLE, key)
+            item.setData(CATEGORY_ROLE, key)
         item.setData(
-            _COLLAPSED_ROLE, key in self._collapsed_groups
+            COLLAPSED_ROLE, key in self._collapsed_groups
         )
-        item.setData(_GROUP_COUNT_ROLE, count)
+        item.setData(GROUP_COUNT_ROLE, count)
         tab.addItem(item)
 
     def _add_task(
@@ -1426,10 +1426,10 @@ class MainWindow(QMainWindow):
     ) -> None:
         date = entry.date.strftime(helpers.DATE_FORMAT)
         item = QListWidgetItem(f"{date}  {helpers.readable_title(entry.title)}")
-        item.setData(_ENTRY_ROLE, entry)
-        item.setData(_STATE_ROLE, entry.state)
-        item.setData(_COUNT_ROLE, str(entry.interventions))
-        item.setData(_AGE_ROLE, _relative_age(entry.last_activity, today))
+        item.setData(ENTRY_ROLE, entry)
+        item.setData(STATE_ROLE, entry.state)
+        item.setData(COUNT_ROLE, str(entry.interventions))
+        item.setData(AGE_ROLE, relative_age(entry.last_activity, today))
         item.setToolTip(str(entry.file))
         if standards.is_task_archive(entry.file.name):
             # a closed task stands as an archive, which is not a folder to

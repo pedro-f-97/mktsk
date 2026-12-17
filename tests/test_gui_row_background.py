@@ -18,17 +18,17 @@ from mktsk.gui.selection import (
     _colour_group,
 )
 from mktsk.gui.taskrow import (
-    _COUNT_ROLE,
     _GROUP_TITLE_GAP,
     _GROUP_TITLE_PADDING,
     _MARKER_INSET,
     _MARKER_RADIUS,
-    _group_chevron_cell,
+    COUNT_ROLE,
     _group_hairline,
     _group_title_colour,
     _group_title_font,
     _hairline_colour,
     _row_background,
+    group_chevron_cell,
 )
 from mktsk.gui.theme import (
     GROUP_TITLE_LETTER_SPACING,
@@ -201,7 +201,7 @@ def test_a_category_separator_row_carries_no_lines(window, tmp_path, make_task):
 
     # the heading takes the separator path, which paints no selection of its
     # own: no line, no rail and no tint reaches it
-    assert heading.data(_COUNT_ROLE) is None
+    assert heading.data(COUNT_ROLE) is None
     image = render_row(listing, heading, _UNSELECTED)
     assert not any(
         image.pixelColor(x, y) in (highlight, tint)
@@ -333,7 +333,7 @@ def test_a_group_hairline_stops_before_the_destination_dot():
     assert line.left() == (
         rect.left()
         + _GROUP_TITLE_PADDING
-        + _group_chevron_cell(rect).width()
+        + group_chevron_cell(rect).width()
         + _GROUP_TITLE_GAP
         + 40
         + _GROUP_TITLE_GAP
@@ -350,7 +350,7 @@ def test_a_group_hairline_runs_to_the_edge_without_a_destination_dot():
     assert line.left() == (
         rect.left()
         + _GROUP_TITLE_PADDING
-        + _group_chevron_cell(rect).width()
+        + group_chevron_cell(rect).width()
         + _GROUP_TITLE_GAP
         + 40
         + _GROUP_TITLE_GAP

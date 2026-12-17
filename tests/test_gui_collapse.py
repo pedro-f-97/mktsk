@@ -18,16 +18,16 @@ from mktsk.gui.icons import (
     _stroked_icon_at,
 )
 from mktsk.gui.taskrow import (
-    _CATEGORY_ROLE,
-    _COLLAPSED_ROLE,
-    _COUNT_ROLE,
     _GROUP_CHEVRON_CELL,
     _GROUP_CHEVRON_MARGIN,
-    _GROUP_COUNT_ROLE,
     _GROUP_TITLE_GAP,
     _GROUP_TITLE_PADDING,
+    CATEGORY_ROLE,
+    COLLAPSED_ROLE,
+    COUNT_ROLE,
+    GROUP_COUNT_ROLE,
     _group_chevron_box,
-    _group_chevron_cell,
+    group_chevron_cell,
 )
 from mktsk.gui.theme import (
     COLLAPSED_GROUPS_KEY,
@@ -51,7 +51,7 @@ def _heading(listing, title):
     """Returns the heading item with the given title, or raises."""
     for index in range(listing.count()):
         item = listing.item(index)
-        if item.data(_COUNT_ROLE) is None and item.text() == title:
+        if item.data(COUNT_ROLE) is None and item.text() == title:
             return item
     raise AssertionError(f"there is no {title} heading")
 
@@ -60,8 +60,8 @@ def _group_count(listing, title):
     """Returns the count carried by the heading with the given title."""
     for index in range(listing.count()):
         item = listing.item(index)
-        if item.data(_COUNT_ROLE) is None and item.text() == title:
-            return item.data(_GROUP_COUNT_ROLE)
+        if item.data(COUNT_ROLE) is None and item.text() == title:
+            return item.data(GROUP_COUNT_ROLE)
     return None
 
 
@@ -102,7 +102,7 @@ def _collapse_veritas(window, qtbot, tmp_path):
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
     _click(listing.viewport(), qtbot, _chevron_pos(listing, heading))
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
     assert find_task(window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
     return heading
 
@@ -123,7 +123,7 @@ def test_collapsing_hides_the_group_rows_and_expanding_restores_them(
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
     _click(listing.viewport(), qtbot, _chevron_pos(listing, heading))
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
     assert not find_task(window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
 
 
@@ -158,12 +158,12 @@ def test_a_click_on_the_chevron_cell_toggles_and_does_not_change_destination_or_
     # the destination and the selection are untouched
     assert window.creation_directory() == before
     assert listing.currentItem() is None
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
 
     _click(listing.viewport(), qtbot, _chevron_pos(listing, heading))
     assert window.creation_directory() == before
     assert listing.currentItem() is None
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
 
 
 def test_a_click_elsewhere_on_the_row_chooses_the_destination_and_does_not_toggle(
@@ -174,13 +174,13 @@ def test_a_click_elsewhere_on_the_row_chooses_the_destination_and_does_not_toggl
 
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
-    key = heading.data(_CATEGORY_ROLE)
+    key = heading.data(CATEGORY_ROLE)
 
     _click(listing.viewport(), qtbot, _title_pos(listing, heading))
 
     # the destination becomes the group and the group is not collapsed
     assert window.creation_directory() == Path(key).resolve()
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
 
 
 def test_an_empty_group_has_no_chevron_and_does_not_toggle(
@@ -192,12 +192,12 @@ def test_an_empty_group_has_no_chevron_and_does_not_toggle(
 
     listing = task_listing(window)
     heading = _heading(listing, "Empty")
-    assert heading.data(_GROUP_COUNT_ROLE) == 0
+    assert heading.data(GROUP_COUNT_ROLE) == 0
 
     before = window.creation_directory()
     _click(listing.viewport(), qtbot, _chevron_pos(listing, heading))
     assert window.creation_directory() == before
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
 
 
 def test_collapsing_the_base_folder_group_hides_its_rows(
@@ -209,11 +209,11 @@ def test_collapsing_the_base_folder_group_hides_its_rows(
     listing = task_listing(window)
     heading = _heading(listing, tmp_path.name)
     _click(listing.viewport(), qtbot, _chevron_pos(listing, heading))
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
     assert find_task(window, base_file).isHidden()
 
     _click(listing.viewport(), qtbot, _chevron_pos(listing, heading))
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
     assert not find_task(window, base_file).isHidden()
 
 
@@ -226,7 +226,7 @@ def test_the_state_survives_a_refresh(window, qtbot, tmp_path, make_task):
 
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
     assert find_task(window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
 
 
@@ -241,7 +241,7 @@ def test_the_state_survives_a_sort(window, qtbot, tmp_path, make_task):
 
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
     assert find_task(window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
 
 
@@ -257,12 +257,12 @@ def test_the_state_is_shared_by_both_tabs(window, qtbot, tmp_path, make_task):
     select_tab(window, "Closed")
     listing = task_listing(window, "Closed")
     heading = _heading(listing, "Veritas")
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
 
     select_tab(window, "Active")
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
 
 
 def test_a_search_result_expands_its_collapsed_group(
@@ -284,7 +284,7 @@ def test_a_search_result_expands_its_collapsed_group(
 
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
     assert not find_task(window, cat_file).isHidden()
     assert listing.currentItem() is find_task(window, cat_file)
 
@@ -303,7 +303,7 @@ def test_a_created_task_expands_its_collapsed_group(
 
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
 
 
 def test_a_moved_task_expands_its_collapsed_group(window, qtbot, tmp_path, make_task):
@@ -316,7 +316,7 @@ def test_a_moved_task_expands_its_collapsed_group(window, qtbot, tmp_path, make_
 
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
 
 
 def test_the_state_is_saved_to_settings_and_applied_at_start_up(
@@ -343,7 +343,7 @@ def test_the_state_is_saved_to_settings_and_applied_at_start_up(
 
     listing = task_listing(win2)
     heading = _heading(listing, "Veritas")
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
     assert find_task(win2, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
 
 
@@ -362,7 +362,7 @@ def test_an_unknown_path_in_the_settings_is_ignored(
 
     listing = task_listing(win)
     heading = _heading(listing, "Veritas")
-    assert not heading.data(_COLLAPSED_ROLE)
+    assert not heading.data(COLLAPSED_ROLE)
     assert not find_task(win, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
 
 
@@ -384,7 +384,7 @@ def test_a_single_string_stored_value_is_read_as_a_one_item_list(
 
     listing = task_listing(win)
     heading = _heading(listing, "Veritas")
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
     assert find_task(win, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
 
 
@@ -441,7 +441,7 @@ def test_the_title_does_not_intersect_the_chevron_box(
     heading = _heading(listing, "Veritas")
     row = QRect(listing.visualItemRect(heading))
     title = row_texts(painted_texts(monkeypatch, listing), row)[0][0]
-    box = _group_chevron_cell(row)
+    box = group_chevron_cell(row)
 
     assert not title.intersects(box)
     # the usual gap separates the box from the title in both states
@@ -456,7 +456,7 @@ def test_the_chevron_box_sits_inside_its_cell(window, tmp_path, make_task):
     heading = _heading(listing, "Veritas")
     row = listing.visualItemRect(heading)
 
-    assert _group_chevron_cell(row).contains(_group_chevron_box(row))
+    assert group_chevron_cell(row).contains(_group_chevron_box(row))
 
 
 def test_only_the_cell_of_a_group_with_a_chevron_is_hovered(
@@ -616,7 +616,7 @@ def test_the_hover_box_is_a_square_inside_the_row(
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
     row = QRect(listing.visualItemRect(heading))
-    box = _group_chevron_cell(row)
+    box = group_chevron_cell(row)
     glyph = _group_chevron_box(row)
 
     assert box.width() == box.height()
@@ -637,15 +637,15 @@ def test_the_click_area_equals_the_hover_box(window, qtbot, tmp_path, make_task)
 
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
-    box = _group_chevron_cell(QRect(listing.visualItemRect(heading)))
+    box = group_chevron_cell(QRect(listing.visualItemRect(heading)))
 
     # the very corner of the box already toggles the group
     _click(listing.viewport(), qtbot, box.topLeft())
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
 
     # one pixel outside it does not
     _click(listing.viewport(), qtbot, box.topLeft() - QPoint(1, 0))
-    assert heading.data(_COLLAPSED_ROLE)
+    assert heading.data(COLLAPSED_ROLE)
 
 
 def test_the_cell_is_reserved_in_a_group_without_a_chevron(
@@ -658,7 +658,7 @@ def test_the_cell_is_reserved_in_a_group_without_a_chevron(
     listing = task_listing(window)
     heading = _heading(listing, "Empty")
     row = QRect(listing.visualItemRect(heading))
-    cell = _group_chevron_cell(row)
+    cell = group_chevron_cell(row)
     title = row_texts(painted_texts(monkeypatch, listing), row)[0][0]
 
     assert cell.width() == row.height() - 2 * _GROUP_CHEVRON_MARGIN

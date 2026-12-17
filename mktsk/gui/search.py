@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 from mktsk import helpers, listing
 
 from .icons import _SMALL_ICON_SIZE, _draw_content, _icon_button
-from .taskrow import _COLUMN_PADDING, _date_cell
+from .taskrow import COLUMN_PADDING, date_cell
 from .theme import current_tokens, mono_font
 
 _PATH_ROLE = Qt.ItemDataRole.UserRole
@@ -207,11 +207,11 @@ class _ExcerptDelegate(QStyledItemDelegate):
             font = bold if highlighted else normal
             color = tokens.color("accent") if highlighted else normal_color
             runs.append((text, font, color))
-        lines = self._wrap_runs(runs, self._excerpt_width(option) - 2 * _COLUMN_PADDING)
+        lines = self._wrap_runs(runs, self._excerpt_width(option) - 2 * COLUMN_PADDING)
         if len(lines) > SEARCH_EXCERPT_LINES:
             lines = lines[:SEARCH_EXCERPT_LINES]
             lines[-1] = lines[-1] + [("…", normal, normal_color)]
-        x0 = option.rect.left() + _COLUMN_PADDING
+        x0 = option.rect.left() + COLUMN_PADDING
         line_height = QFontMetrics(normal).height()
         y = option.rect.top() + line_height
         for line in lines:
@@ -277,9 +277,9 @@ class _ExcerptDelegate(QStyledItemDelegate):
             font = bold if highlighted else normal
             color = tokens.color("accent") if highlighted else normal_color
             runs.append((text, font, color))
-        lines = self._wrap_runs(runs, self._excerpt_width(option) - 2 * _COLUMN_PADDING)
+        lines = self._wrap_runs(runs, self._excerpt_width(option) - 2 * COLUMN_PADDING)
         line_count = min(len(lines), SEARCH_EXCERPT_LINES)
-        height = line_count * QFontMetrics(normal).height() + 2 * _COLUMN_PADDING
+        height = line_count * QFontMetrics(normal).height() + 2 * COLUMN_PADDING
         return QSize(self._excerpt_width(option), height)
 
 
@@ -585,7 +585,7 @@ class SearchPanel(QWidget):
         for entry, category in self.entries:
             if entry.file not in found:
                 continue
-            row = self._add_result(entry.file, _date_cell(entry), entry.title, "", category)
+            row = self._add_result(entry.file, date_cell(entry), entry.title, "", category)
             if str(entry.file) == kept:
                 restored = row
 
