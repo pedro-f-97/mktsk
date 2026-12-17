@@ -110,7 +110,7 @@ def append_date_section(file: Path, date: datetime.date) -> bool:
     # a file keeps the mark it was written with, and the block of state events
     # stays at the end, so the new section goes in front of it
     bom = parsing.BOM if parsing.has_bom(content) else ""
-    prefix, event_block = state._split_event_block(parsing.without_bom(content))
+    prefix, event_block = state.split_event_block(parsing.without_bom(content))
     body = prefix.rstrip()
 
     # two blank lines follow the heading when a block is there, so a note typed
@@ -152,7 +152,7 @@ def create_category(location: Path, raw_name: str) -> Path:
     Raises:
         TaskError: If the name cannot be used, or the folder cannot be created.
     """
-    name = standards._without_accents(raw_name)
+    name = standards.without_accents(raw_name)
 
     # a folder name is ASCII, and there is no accent to fold a Japanese word
     if not name.strip() or not name.isascii():
@@ -166,7 +166,7 @@ def create_category(location: Path, raw_name: str) -> Path:
     if name.startswith("."):
         raise helpers.TaskError("invalid category name")
 
-    if standards.is_task_folder(name) or standards._reserved_task_title(name):
+    if standards.is_task_folder(name) or standards.reserved_task_title(name):
         raise helpers.TaskError("invalid category name")
 
     # the same rule set setup uses: the categories that already exist, seen the

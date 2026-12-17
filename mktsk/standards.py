@@ -4,13 +4,13 @@ import unicodedata
 
 from . import helpers
 
-_TASK_NAME_SEPARATOR = " - "
+TASK_NAME_SEPARATOR = " - "
 _TASK_DATE_PREFIX_LENGTH = 6
 _TASK_DATE_FORMAT = "%y%m%d"
-_ARCHIVE_SUFFIX = ".zip"
+ARCHIVE_SUFFIX = ".zip"
 
 
-def _without_accents(value: str) -> str:
+def without_accents(value: str) -> str:
     """Removes the accents of a string, leaving everything else as it is.
 
     Args:
@@ -33,11 +33,11 @@ def standardize_string(string_: str) -> str:
         The standardized string.
     """
     # remove special characters
-    without_accents = _without_accents(string_)
+    unaccented = without_accents(string_)
 
     # an apostrophe joins a word rather than cutting it in two, so a
     # contraction is one word: "It's" standardizes to "Its"
-    joined = without_accents.replace("\u2019", "").replace("'", "")
+    joined = unaccented.replace("\u2019", "").replace("'", "")
 
     # remove spacing
     words = re.split(r"[^A-Za-z0-9]+", joined)
@@ -88,7 +88,7 @@ def is_task_folder(name: str) -> bool:
     Returns:
         True if the name identifies a task folder.
     """
-    date_prefix, separator, title = name.partition(_TASK_NAME_SEPARATOR)
+    date_prefix, separator, title = name.partition(TASK_NAME_SEPARATOR)
 
     if not separator or not title:
         return False
@@ -123,13 +123,13 @@ def is_task_archive(name: str) -> bool:
     Returns:
         True if the name identifies a task archive.
     """
-    if not name.endswith(_ARCHIVE_SUFFIX):
+    if not name.endswith(ARCHIVE_SUFFIX):
         return False
 
-    return is_task_folder(name[: -len(_ARCHIVE_SUFFIX)])
+    return is_task_folder(name[: -len(ARCHIVE_SUFFIX)])
 
 
-def _reserved_task_title(name: str) -> bool:
+def reserved_task_title(name: str) -> bool:
     """Tells whether a task folder name carries a title Windows reserves.
 
     The date prefix keeps the folder name itself out of the reserved set, so it
@@ -145,7 +145,7 @@ def _reserved_task_title(name: str) -> bool:
     Returns:
         True when the name looks like a task folder whose title is reserved.
     """
-    date_prefix, separator, title = name.partition(_TASK_NAME_SEPARATOR)
+    date_prefix, separator, title = name.partition(TASK_NAME_SEPARATOR)
 
     return (
         bool(separator)
@@ -155,7 +155,7 @@ def _reserved_task_title(name: str) -> bool:
     )
 
 
-def _task_date_and_title(name: str) -> tuple[datetime.date, str] | None:
+def split_date_and_title(name: str) -> tuple[datetime.date, str] | None:
     """Splits a task folder name into its date and its standardized title.
 
     Args:
@@ -167,7 +167,7 @@ def _task_date_and_title(name: str) -> tuple[datetime.date, str] | None:
     if not is_task_folder(name):
         return None
 
-    date_prefix, _separator, title = name.partition(_TASK_NAME_SEPARATOR)
+    date_prefix, _separator, title = name.partition(TASK_NAME_SEPARATOR)
 
     # is_task_folder already parsed the prefix as a real date, so this cannot fail
     parsed = datetime.datetime.strptime(date_prefix, _TASK_DATE_FORMAT)  # noqa: DTZ007
@@ -184,6 +184,6 @@ def task_folder_title(name: str) -> str | None:
     Returns:
         The standardized title, or None if the name is not a task folder.
     """
-    parts = _task_date_and_title(name)
+    parts = split_date_and_title(name)
 
     return None if parts is None else parts[1]

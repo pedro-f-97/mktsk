@@ -94,7 +94,7 @@ def find_task_folder(
         if not entry.is_dir():
             continue
 
-        parts = standards._task_date_and_title(entry.name)
+        parts = standards.split_date_and_title(entry.name)
 
         if parts is not None and parts[1].casefold() == title.casefold():
             matches.append((parts[0], entry))
@@ -130,8 +130,8 @@ def find_task_archive(location: Path, title: str) -> Path | None:
         if not entry.is_file() or not standards.is_task_archive(entry.name):
             continue
 
-        parts = standards._task_date_and_title(
-            entry.name.removesuffix(standards._ARCHIVE_SUFFIX)
+        parts = standards.split_date_and_title(
+            entry.name.removesuffix(standards.ARCHIVE_SUFFIX)
         )
         # is_task_archive already read the name as a task folder, so this holds
         assert parts is not None
@@ -281,7 +281,7 @@ def _archive_task_member(
         The root the task lives under, empty for the flat layout, and the
         member that holds its .md, or None when the archive holds none.
     """
-    stem = archive_name.removesuffix(standards._ARCHIVE_SUFFIX)
+    stem = archive_name.removesuffix(standards.ARCHIVE_SUFFIX)
     title = standards.task_folder_title(stem) or stem
 
     for root, member in (
@@ -440,7 +440,7 @@ def _archive_activity(
     Returns:
         The last activity of the task and how many interventions it carries.
     """
-    root = archive.name.removesuffix(standards._ARCHIVE_SUFFIX)
+    root = archive.name.removesuffix(standards.ARCHIVE_SUFFIX)
 
     try:
         with zipfile.ZipFile(archive) as handle:
@@ -487,7 +487,7 @@ def _tasks_in(directory: Path) -> list[TaskEntry] | None:
 
     for entry in on_disk:
         if entry.is_dir():
-            parts = standards._task_date_and_title(entry.name)
+            parts = standards.split_date_and_title(entry.name)
             if parts is None:
                 continue
 
@@ -507,8 +507,8 @@ def _tasks_in(directory: Path) -> list[TaskEntry] | None:
                     )
                 )
         elif standards.is_task_archive(entry.name):
-            parts = standards._task_date_and_title(
-                entry.name.removesuffix(standards._ARCHIVE_SUFFIX)
+            parts = standards.split_date_and_title(
+                entry.name.removesuffix(standards.ARCHIVE_SUFFIX)
             )
             # is_task_archive already read the name as a task folder
             assert parts is not None
@@ -673,7 +673,7 @@ def _folded(text: str) -> str:
     Returns:
         The string with its accents removed and its letters lowercased.
     """
-    return standards._without_accents(text).casefold()
+    return standards.without_accents(text).casefold()
 
 
 class ContentHit(NamedTuple):

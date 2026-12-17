@@ -10,10 +10,10 @@ from pathlib import Path
 from . import helpers, parsing
 
 
-def _split_event_block(content: str) -> tuple[str, str]:
+def split_event_block(content: str) -> tuple[str, str]:
     """Splits the text into what precedes the final block of state events and
     the block itself, which mktsk keeps at the end of the file. A line is part
-    of the block when `parsing._event` reads it as one, so the block is cut
+    of the block when `parsing.read_event` reads it as one, so the block is cut
     exactly where the parser would read the events.
 
     Args:
@@ -27,7 +27,7 @@ def _split_event_block(content: str) -> tuple[str, str]:
     block_start = len(lines)
 
     for index in range(len(lines) - 1, -1, -1):
-        if parsing._event(index, lines[index]) is None:
+        if parsing.read_event(index, lines[index]) is None:
             break
         block_start = index
 
@@ -51,11 +51,11 @@ def _ends_with_section(prefix: str) -> bool:
     """
     last = ""
 
-    for _number, line in parsing._readable_lines(prefix):
+    for _number, line in parsing.readable_lines(prefix):
         if line.strip():
             last = line
 
-    return parsing._intervention(1, last) is not None
+    return parsing.read_intervention(1, last) is not None
 
 
 def current_state(content: str) -> str:
@@ -80,10 +80,10 @@ def with_state(content: str, state: str, now: datetime.datetime) -> str:
     if events and events[-1].state == state:
         return content
 
-    prefix, event_block = _split_event_block(parsing.without_bom(content))
+    prefix, event_block = split_event_block(parsing.without_bom(content))
     bom = parsing.BOM if parsing.has_bom(content) else ""
 
-    timestamp = now.strftime(parsing._EVENT_FORMAT)
+    timestamp = now.strftime(parsing.EVENT_FORMAT)
     new_event_line = f"[mktsk:{timestamp}]: # \"{state}\"\n"
     new_event_block = event_block + new_event_line
 

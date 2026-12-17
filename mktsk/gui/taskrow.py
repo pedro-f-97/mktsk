@@ -369,7 +369,7 @@ def _name_of(entry: listing.TaskEntry) -> str:
     """
     name = entry.file.name
     if standards.is_task_archive(name):
-        return name.removesuffix(standards._ARCHIVE_SUFFIX)
+        return name.removesuffix(standards.ARCHIVE_SUFFIX)
 
     return entry.file.parent.name
 
@@ -386,9 +386,9 @@ def _date_cell(entry: listing.TaskEntry) -> str:
         The date of the task as `dd/mm/yyyy`, or the raw prefix of its name.
     """
     name = _name_of(entry)
-    parts = standards._task_date_and_title(name)
+    parts = standards.split_date_and_title(name)
     if parts is None:
-        return name.partition(standards._TASK_NAME_SEPARATOR)[0]
+        return name.partition(standards.TASK_NAME_SEPARATOR)[0]
 
     return parts[0].strftime(helpers.DATE_FORMAT)
 
@@ -409,7 +409,7 @@ def _order_key(item: QListWidgetItem, column: int) -> datetime.date | str | int:
     entry = item.data(_ENTRY_ROLE)
 
     if column == 0:
-        parts = standards._task_date_and_title(_name_of(entry))
+        parts = standards.split_date_and_title(_name_of(entry))
         return parts[0] if parts is not None else datetime.date.max
 
     if column == 1:

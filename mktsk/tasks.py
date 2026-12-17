@@ -227,7 +227,7 @@ def rename_task(folder: Path, title: str, raw_title: str) -> TaskResult:
     if new_title == title:
         return TaskResult(file, f"Renamed: {folder.name}")
 
-    date_prefix = folder.name.partition(standards._TASK_NAME_SEPARATOR)[0]
+    date_prefix = folder.name.partition(standards.TASK_NAME_SEPARATOR)[0]
     renamed_folder = folder.parent / standards.build_folder_name(new_title, date_prefix)
 
     # the lookup ignores the date on purpose: a title is unique in a directory,
