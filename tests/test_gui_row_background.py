@@ -14,8 +14,8 @@ from PySide6.QtWidgets import (
 from mktsk.gui import selection
 from mktsk.gui.selection import (
     _SELECTION_TINT_WEIGHT,
-    _blend,
-    _colour_group,
+    blend,
+    colour_group,
 )
 from mktsk.gui.taskrow import (
     _GROUP_TITLE_GAP,
@@ -73,7 +73,7 @@ def _highlight(listing):
 def _tint(listing):
     """The faint colour a selected row is filled with."""
     palette = listing.viewport().palette()
-    return selection._blend(
+    return selection.blend(
         palette.color(QPalette.ColorRole.Base),
         palette.color(QPalette.ColorRole.Highlight),
         selection._SELECTION_TINT_WEIGHT,
@@ -82,7 +82,7 @@ def _tint(listing):
 
 def _arm(listing):
     """The whole width a line paints: the rail's thickness plus its reach."""
-    return selection._SELECTION_INDICATOR_WIDTH + selection._ROW_LINE_REACH
+    return selection.SELECTION_INDICATOR_WIDTH + selection.ROW_LINE_REACH
 
 
 def _assert_bracket(listing, image):
@@ -94,7 +94,7 @@ def _assert_bracket(listing, image):
     """
     highlight = _highlight(listing)
     tint = _tint(listing)
-    thickness = selection._SELECTION_INDICATOR_WIDTH
+    thickness = selection.SELECTION_INDICATOR_WIDTH
     reach = _arm(listing)
     rows = range(thickness)
     bottom = range(image.height() - thickness, image.height())
@@ -117,7 +117,7 @@ def test_the_lines_of_a_selected_row_carry_the_indicator_colour_and_thickness(
     listing, image = _selected_row(window, tmp_path, make_task)
     highlight = _highlight(listing)
     tint = _tint(listing)
-    thickness = selection._SELECTION_INDICATOR_WIDTH
+    thickness = selection.SELECTION_INDICATOR_WIDTH
     probe = _arm(listing) - 1
 
     # the indicator keeps its colour at the middle of the left edge
@@ -216,7 +216,7 @@ def test_the_indicator_of_a_selected_row_keeps_its_colour_and_its_width(
     listing, image = _selected_row(window, tmp_path, make_task)
     highlight = _highlight(listing)
     tint = _tint(listing)
-    thickness = selection._SELECTION_INDICATOR_WIDTH
+    thickness = selection.SELECTION_INDICATOR_WIDTH
 
     # the rail fills the left edge down the whole row, the lines inking the
     # corners its rounding leaves open...
@@ -230,21 +230,21 @@ def test_the_indicator_of_a_selected_row_keeps_its_colour_and_its_width(
 # The background and title of a category row.
 
 
-def test_blend_returns_the_endpoints_and_the_midpoint():
+def testblend_returns_the_endpoints_and_the_midpoint():
     base = QColor(10, 20, 30)
     text = QColor(110, 220, 230)
 
-    assert _blend(base, text, 0.0) == base
-    assert _blend(base, text, 1.0) == text
-    assert _blend(base, text, 0.5) == QColor(60, 120, 130)
+    assert blend(base, text, 0.0) == base
+    assert blend(base, text, 1.0) == text
+    assert blend(base, text, 0.5) == QColor(60, 120, 130)
 
 
-def test_blend_never_leaves_the_colour_range():
+def testblend_never_leaves_the_colour_range():
     base = QColor(0, 0, 0)
     text = QColor(255, 255, 255)
 
     for weight in (-0.5, 0.0, 0.03, 0.5, 0.97, 1.0, 1.5):
-        blended = _blend(base, text, weight)
+        blended = blend(base, text, weight)
         for channel in (blended.red(), blended.green(), blended.blue()):
             assert 0 <= channel <= 255
 
@@ -273,9 +273,9 @@ def test_a_selected_row_is_tinted(
     listing = task_listing(window)
     item = listing.item(1)
     base = listing.viewport().palette().color(QPalette.ColorRole.Base)
-    group = _colour_group(_SELECTED)
+    group = colour_group(_SELECTED)
     palette = listing.viewport().palette()
-    tint = _blend(
+    tint = blend(
         palette.color(group, QPalette.ColorRole.Base),
         palette.color(group, QPalette.ColorRole.Highlight),
         _SELECTION_TINT_WEIGHT,

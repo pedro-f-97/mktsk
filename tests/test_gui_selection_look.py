@@ -12,10 +12,10 @@ from PySide6.QtWidgets import (
 )
 
 from mktsk.gui.selection import (
-    _SELECTION_INDICATOR_WIDTH,
+    SELECTION_INDICATOR_WIDTH,
+    UnifiedSelectionDelegate,
     _contrast_ratio,
     _selection_tint,
-    _UnifiedSelectionDelegate,
 )
 from tests.gui_helpers import render_row, restore_style, row_background
 
@@ -50,7 +50,7 @@ def test_selected_item_with_empty_text_renders_without_crash(qapp):
     """A selected item with empty display text paints the selection without drawing text."""
     # Create a list widget with the unified selection delegate
     list_widget = QListWidget()
-    list_widget.setItemDelegate(_UnifiedSelectionDelegate(list_widget))
+    list_widget.setItemDelegate(UnifiedSelectionDelegate(list_widget))
 
     # Add an item with empty text
     item = QListWidgetItem("")
@@ -72,7 +72,7 @@ def test_selected_item_with_empty_text_renders_without_crash(qapp):
     # Check that the rail is painted at the left edge
     rail_pixels = [
         image.pixelColor(x, image.height() // 2).rgb()
-        for x in range(4)  # _SELECTION_INDICATOR_WIDTH = 4
+        for x in range(4)  # SELECTION_INDICATOR_WIDTH = 4
     ]
     assert all(colour == highlight.rgb() for colour in rail_pixels), (
         "Selection rail should be painted even with empty text"
@@ -90,7 +90,7 @@ def test_selected_item_with_empty_text_in_tree_renders_without_crash(qapp):
 
     tree = QTreeWidget()
     tree.setHeaderHidden(True)
-    tree.setItemDelegate(_UnifiedSelectionDelegate(tree, rail_at_left_edge=True))
+    tree.setItemDelegate(UnifiedSelectionDelegate(tree, rail_at_left_edge=True))
 
     # Add an item with empty text
     item = QTreeWidgetItem([""])
@@ -109,7 +109,7 @@ def test_selected_item_with_empty_text_in_tree_renders_without_crash(qapp):
     highlight = tree.viewport().palette().color(QPalette.ColorRole.Highlight)
     rail_pixels = [
         image.pixelColor(x, image.height() // 2).rgb()
-        for x in range(4)  # _SELECTION_INDICATOR_WIDTH = 4
+        for x in range(4)  # SELECTION_INDICATOR_WIDTH = 4
     ]
     assert all(colour == highlight.rgb() for colour in rail_pixels), (
         "Selection rail should be painted at left edge even with empty text"
@@ -158,7 +158,7 @@ def _ink_contrast(view, item, state):
     ink = max(
         (
             image.pixelColor(x, y)
-            for x in range(_SELECTION_INDICATOR_WIDTH, image.width())
+            for x in range(SELECTION_INDICATOR_WIDTH, image.width())
             for y in range(image.height())
         ),
         key=lambda colour: _contrast_ratio(colour, background),

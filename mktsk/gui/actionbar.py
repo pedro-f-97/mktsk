@@ -22,14 +22,14 @@ from .icons import (
     _icon_button,
 )
 
-_ACTION_BAR_PADDING = 4
+ACTION_BAR_PADDING = 4
 
 # the states the change-state action offers: `closed` only comes from closing
 # the task, which is a different operation
-_OFFERED_STATES = tuple(state for state in parsing.STATES if state != "closed")
+OFFERED_STATES = tuple(state for state in parsing.STATES if state != "closed")
 
 
-class _ActionBar(QWidget):
+class ActionBar(QWidget):
     """The actions offered for the selected task, aligned to the left.
 
     The buttons carry an icon and a tooltip rather than a label, which keeps the
@@ -42,7 +42,7 @@ class _ActionBar(QWidget):
         # the listing positions the bar, so the layout must not resize it
         layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(_ACTION_BAR_PADDING)
+        layout.setSpacing(ACTION_BAR_PADDING)
 
         self.open_button = _icon_button(
             self, "Open the task folder", _draw_folder, "OpenTask"
@@ -74,7 +74,7 @@ class _ActionBar(QWidget):
         self._reopening = False
         self._resume_tooltip = self.resume_button.toolTip()
         self.state_menu = QMenu(self.state_button)
-        for offered in _OFFERED_STATES:
+        for offered in OFFERED_STATES:
             self.state_menu.addAction(offered)
         self.state_button.setMenu(self.state_menu)
         # the menu opens from the click rather than from the press, so the

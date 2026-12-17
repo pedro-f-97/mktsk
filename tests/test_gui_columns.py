@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from mktsk import helpers, listing, parsing
-from mktsk.gui.selection import _SELECTION_INDICATOR_GAP
+from mktsk.gui.selection import SELECTION_INDICATOR_GAP
 from mktsk.gui.tasklist import _TASK_MAX_WIDTH, TaskListing, TaskPanel
 from mktsk.gui.taskrow import (
     AGE_ROLE,
@@ -110,7 +110,7 @@ def test_the_date_column_starts_as_wide_as_a_date(qtbot):
 
     assert header.sectionSize(0) == columns.date
     assert text <= header.sectionSize(0) <= text + 2 * COLUMN_PADDING
-    assert header.sectionSize(0) < 1.5 * text + _SELECTION_INDICATOR_GAP
+    assert header.sectionSize(0) < 1.5 * text + SELECTION_INDICATOR_GAP
 
 
 def test_the_state_column_starts_wide_enough_for_every_state(qtbot):

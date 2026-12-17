@@ -48,13 +48,13 @@ from .icons import (
     _stroked_icon_at,
 )
 from .selection import (
-    _ROW_LINE_REACH,
-    _SELECTION_INDICATOR_GAP,
-    _SELECTION_INDICATOR_WIDTH,
-    _blend,
-    _cell_pen,
-    _colour_group,
-    _paint_selection,
+    ROW_LINE_REACH,
+    SELECTION_INDICATOR_GAP,
+    SELECTION_INDICATOR_WIDTH,
+    blend,
+    cell_pen,
+    colour_group,
+    paint_selection,
 )
 from .theme import (
     GROUP_TITLE_LETTER_SPACING,
@@ -93,7 +93,7 @@ _STATE_FILTER_BUTTON_SPACE = _ICON_SIZE + COLUMN_PADDING
 # how far the heading of a drop target blends from Base towards Highlight
 _DROP_TINT_WEIGHT = 0.35
 
-_DATE_TEXT_LEFT_PADDING = _SELECTION_INDICATOR_GAP  # at least _INDICATOR_WIDTH + 2
+_DATE_TEXT_LEFT_PADDING = SELECTION_INDICATOR_GAP  # at least _INDICATOR_WIDTH + 2
 
 # the dot at the right end of the heading of the destination category
 _MARKER_RADIUS = 4.0
@@ -580,9 +580,9 @@ class TaskDelegate(QStyledItemDelegate):
                 and palette.
         """
         rect = option.rect
-        thickness = _SELECTION_INDICATOR_WIDTH
-        reach = thickness + _ROW_LINE_REACH
-        group = _colour_group(option.state)
+        thickness = SELECTION_INDICATOR_WIDTH
+        reach = thickness + ROW_LINE_REACH
+        group = colour_group(option.state)
         colour = option.palette.color(group, QPalette.ColorRole.Highlight)
         for top in (rect.top(), rect.bottom() + 1 - thickness):
             painter.fillRect(QRect(rect.left(), top, reach, thickness), colour)
@@ -755,7 +755,7 @@ class TaskDelegate(QStyledItemDelegate):
             # non-selectable item would otherwise be drawn in
             separator_option = QStyleOptionViewItem(option)
             separator_option.state |= QStyle.StateFlag.State_Enabled
-            group = _colour_group(separator_option.state)
+            group = colour_group(separator_option.state)
             # the view fills the option's palette from the row it is about to
             # paint, and a non-selectable row reads its text from the Disabled
             # group; the state alone does not carry the style past that, so the
@@ -766,7 +766,7 @@ class TaskDelegate(QStyledItemDelegate):
                 # long as the drag is over it
                 painter.fillRect(
                     option.rect,
-                    _blend(
+                    blend(
                         option.palette.color(group, QPalette.ColorRole.Base),
                         option.palette.color(group, QPalette.ColorRole.Highlight),
                         _DROP_TINT_WEIGHT,
@@ -818,14 +818,14 @@ class TaskDelegate(QStyledItemDelegate):
         # the style paints the row, then the delegate paints its own selection
         super().paint(painter, option, index)
         if option.state & QStyle.StateFlag.State_Selected:
-            _paint_selection(painter, option)
+            paint_selection(painter, option)
             self._paint_row_lines(painter, option)
 
         padding = self.header.style().pixelMetric(QStyle.PixelMetric.PM_HeaderMargin)
         entry = index.data(ENTRY_ROLE)
 
         painter.save()
-        pen_colour = _cell_pen(option)
+        pen_colour = cell_pen(option)
         painter.setPen(pen_colour)
         # the date, state, interventions and last activity cells are painted in
         # the mono metadata font; the task title keeps the application font,

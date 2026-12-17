@@ -24,12 +24,12 @@ from PySide6.QtWidgets import (
 # the selection is painted by the delegates rather than the style, so it looks
 # the same on every platform: a faint tint and a rounded Highlight rail on the
 # left. The gap is the rail plus a margin, which keeps content clear of it
-_SELECTION_INDICATOR_WIDTH = 4
+SELECTION_INDICATOR_WIDTH = 4
 _SELECTION_INDICATOR_RADIUS = 2.0
-_SELECTION_INDICATOR_GAP = _SELECTION_INDICATOR_WIDTH + 2
+SELECTION_INDICATOR_GAP = SELECTION_INDICATOR_WIDTH + 2
 
 # how far the top and bottom bracket lines reach past the rail
-_ROW_LINE_REACH = 8
+ROW_LINE_REACH = 8
 
 # how far the selection tint blends from Base towards Highlight
 _SELECTION_TINT_WEIGHT = 0.25
@@ -74,7 +74,7 @@ def _contrast_ratio(first: QColor, second: QColor) -> float:
     return (lighter + 0.05) / (darker + 0.05)
 
 
-def _blend(base: QColor, text: QColor, weight: float) -> QColor:
+def blend(base: QColor, text: QColor, weight: float) -> QColor:
     """Blends two colours, from `base` at weight 0 to `text` at weight 1.
 
     Args:
@@ -93,7 +93,7 @@ def _blend(base: QColor, text: QColor, weight: float) -> QColor:
     return QColor(*(max(0, min(255, value)) for value in channels))
 
 
-def _colour_group(state: QStyle.StateFlag) -> QPalette.ColorGroup:
+def colour_group(state: QStyle.StateFlag) -> QPalette.ColorGroup:
     """Returns the palette group the style paints a row of this state from.
 
     Args:
@@ -122,23 +122,23 @@ def _selection_tint(option: QStyleOption) -> QColor:
     Returns:
         The faint selection tint of the palette group of the state.
     """
-    group = _colour_group(option.state)
+    group = colour_group(option.state)
     palette = option.palette
-    return _blend(
+    return blend(
         palette.color(group, QPalette.ColorRole.Base),
         palette.color(group, QPalette.ColorRole.Highlight),
         _SELECTION_TINT_WEIGHT,
     )
 
 
-def _paint_selection(painter: QPainter, option: QStyleOptionViewItem) -> None:
+def paint_selection(painter: QPainter, option: QStyleOptionViewItem) -> None:
     """Paints the selection tint and the rail over the style's own selection.
 
     Args:
         painter: the painter the row is being drawn with.
         option: what the row is painted from, holding its rect and its state.
     """
-    group = _colour_group(option.state)
+    group = colour_group(option.state)
     painter.fillRect(option.rect, _selection_tint(option))
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -148,7 +148,7 @@ def _paint_selection(painter: QPainter, option: QStyleOptionViewItem) -> None:
         QRectF(
             option.rect.left(),
             option.rect.top(),
-            _SELECTION_INDICATOR_WIDTH,
+            SELECTION_INDICATOR_WIDTH,
             option.rect.height(),
         ),
         _SELECTION_INDICATOR_RADIUS,
@@ -168,7 +168,7 @@ def _paint_selection_lines(
         left: the column the rail starts at, or None for the left edge of the
             row's item, which is where a list without indentation starts.
     """
-    group = _colour_group(option.state)
+    group = colour_group(option.state)
     rect = option.rect
     left = rect.left() if left is None else left
     painter.save()
@@ -179,7 +179,7 @@ def _paint_selection_lines(
         QRectF(
             left,
             rect.top(),
-            _SELECTION_INDICATOR_WIDTH,
+            SELECTION_INDICATOR_WIDTH,
             rect.height(),
         ),
         _SELECTION_INDICATOR_RADIUS,
@@ -187,14 +187,14 @@ def _paint_selection_lines(
     )
     painter.restore()
     # Bracket lines: top and bottom, from the rail to rail width + reach
-    thickness = _SELECTION_INDICATOR_WIDTH
-    reach = thickness + _ROW_LINE_REACH
+    thickness = SELECTION_INDICATOR_WIDTH
+    reach = thickness + ROW_LINE_REACH
     colour = option.palette.color(group, QPalette.ColorRole.Highlight)
     for top in (rect.top(), rect.bottom() + 1 - thickness):
         painter.fillRect(QRect(left, top, reach, thickness), colour)
 
 
-class _UnifiedSelectionDelegate(QStyledItemDelegate):
+class UnifiedSelectionDelegate(QStyledItemDelegate):
     """Paints the shared selection look in the attachment list and the tree.
 
     Args:
@@ -248,11 +248,11 @@ class _UnifiedSelectionDelegate(QStyledItemDelegate):
             # Paint the text on top of the selection
             if text:
                 painter.save()
-                pen_colour = _cell_pen(option)
+                pen_colour = cell_pen(option)
                 painter.setPen(pen_colour)
                 # Use the same alignment as the style would: left + vcenter
                 text_rect = option.rect.adjusted(
-                    _SELECTION_INDICATOR_GAP, 0, 0, 0
+                    SELECTION_INDICATOR_GAP, 0, 0, 0
                 )
                 painter.drawText(
                     text_rect,
@@ -262,7 +262,7 @@ class _UnifiedSelectionDelegate(QStyledItemDelegate):
                 painter.restore()
 
 
-def _cell_pen(option: QStyleOptionViewItem) -> QColor:
+def cell_pen(option: QStyleOptionViewItem) -> QColor:
     """Returns the text colour of a cell.
 
     On a selected row, `HighlightedText` or `Text`, whichever contrasts better
@@ -274,7 +274,7 @@ def _cell_pen(option: QStyleOptionViewItem) -> QColor:
     Returns:
         The colour the row is drawn in.
     """
-    group = _colour_group(option.state)
+    group = colour_group(option.state)
     palette = option.palette
 
     if not (option.state & QStyle.StateFlag.State_Selected):

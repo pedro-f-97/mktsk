@@ -13,9 +13,9 @@ from PySide6.QtWidgets import QApplication, QListWidget, QListWidgetItem, QStyle
 
 from mktsk.gui import MainWindow
 from mktsk.gui.selection import (
-    _colour_group,
+    UnifiedSelectionDelegate,
     _relative_luminance,
-    _UnifiedSelectionDelegate,
+    colour_group,
 )
 from tests.gui_helpers import painted_texts
 
@@ -179,14 +179,14 @@ def test_a_dark_channel_is_read_linearly():
 
 def test_a_disabled_row_reads_the_disabled_palette_group():
     assert (
-        _colour_group(QStyle.StateFlag.State_None)
+        colour_group(QStyle.StateFlag.State_None)
         == QPalette.ColorGroup.Disabled
     )
 
 
 def test_a_selected_row_paints_its_text_over_the_tint(qtbot, monkeypatch):
     widget = QListWidget()
-    widget.setItemDelegate(_UnifiedSelectionDelegate(widget))
+    widget.setItemDelegate(UnifiedSelectionDelegate(widget))
     QListWidgetItem("attachment.txt", widget)
     widget.setCurrentRow(0)
     qtbot.addWidget(widget)
