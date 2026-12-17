@@ -1,6 +1,6 @@
 from unittest.mock import Mock
 
-from PySide6.QtCore import QEvent, QMargins, QPoint, QPointF, QSettings, Qt
+from PySide6.QtCore import QEvent, QMargins, QPoint, QPointF, QRect, QSettings, Qt
 from PySide6.QtGui import QColor, QMouseEvent, QPalette
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 
@@ -544,3 +544,24 @@ def test_task_select_requested_without_a_window_raises_nothing(qtbot, tmp_path):
     listing.task_select_requested.emit(
         tmp_path / "260918 - Foo" / "Foo.md"
     )
+
+
+def test_show_item_selects_the_row_and_runs_the_deferred_scroll(
+    window, tmp_path, make_task, qtbot
+):
+    for index in range(40):
+        make_task(tmp_path, "260918", f"Task{index:02d}")
+    window.navigate_to(tmp_path)
+    window.resize(420, 200)
+    qtbot.wait(1)
+    listing = task_listing(window)
+    last = listing.item(listing.count() - 1)
+    visible = QRect(QPoint(0, 0), listing.viewport().size())
+    listing.verticalScrollBar().setValue(0)
+
+    listing.show_item(last)
+    listing.verticalScrollBar().setValue(0)
+    QApplication.processEvents()
+
+    assert listing.currentItem() is last
+    assert visible.intersects(listing.visualItemRect(last))

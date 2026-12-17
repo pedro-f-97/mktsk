@@ -190,17 +190,26 @@ class TaskListing(QListWidget):
         """
         item = self.item_for(path)
         if item is not None:
-            self.setCurrentItem(item)
-            # The selection triggers _sync_preview which may show the preview
-            # panel and resize the table. Defer the scroll until the layout
-            # has settled, looking the row up again by path in case a refresh
-            # replaced the item.
-            QTimer.singleShot(0, lambda: self._scroll_to_path(path))
+            self.show_item(item)
             return True
 
         self._selection_handled = False
         self.task_select_requested.emit(path)
         return self._selection_handled
+
+    def show_item(self, item: QListWidgetItem) -> None:
+        """Selects a task row and scrolls it into view once the layout settles.
+
+        Args:
+            item: the task row to select.
+        """
+        entry = item.data(_ENTRY_ROLE)
+        self.setCurrentItem(item)
+        # The selection triggers _sync_preview which may show the preview
+        # panel and resize the table. Defer the scroll until the layout
+        # has settled, looking the row up again by path in case a refresh
+        # replaced the item.
+        QTimer.singleShot(0, lambda: self._scroll_to_path(entry.file))
 
     def item_for(self, path: Path) -> QListWidgetItem | None:
         """Returns the task row carrying a path, or None. Headings are skipped.

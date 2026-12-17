@@ -17,7 +17,6 @@ from PySide6.QtCore import (
     QSettings,
     QSize,
     Qt,
-    QTimer,
 )
 from PySide6.QtGui import (
     QAction,
@@ -1183,11 +1182,7 @@ class MainWindow(QMainWindow):
             # switch first, then select: the preview follows the selection of
             # the current tab, so it must already be the tab holding the row
             self._select_tab(self.tabs.tabText(index))
-            listing.setCurrentItem(item)
-            QTimer.singleShot(
-                0,
-                lambda listing=listing, path=path: listing._scroll_to_path(path),
-            )
+            listing.show_item(item)
             sender = self.sender()
             if isinstance(sender, TaskListing):
                 sender._selection_handled = True
