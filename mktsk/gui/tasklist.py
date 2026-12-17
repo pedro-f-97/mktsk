@@ -77,6 +77,7 @@ class TaskListing(QListWidget):
     rename_requested = Signal(object)
     state_requested = Signal(object, str)
     close_requested = Signal(object)
+    task_select_requested = Signal(object)
     order_changed = Signal(int, bool)
     destination_requested = Signal(str)
     move_requested = Signal(object, object)
@@ -113,6 +114,8 @@ class TaskListing(QListWidget):
         self._click_pos = QPoint()
         # the row of the group whose chevron cell the pointer is over, or -1
         self._hover_row = -1
+        # whether the window selected the row of the last task_select_requested
+        self._selection_handled = False
         # moves without a button reach the chevron cell as well
         self.viewport().setMouseTracking(True)
         self.setItemDelegate(self.delegate)
@@ -195,29 +198,9 @@ class TaskListing(QListWidget):
             QTimer.singleShot(0, lambda: self._scroll_to_path(path))
             return True
 
-        window = self.window()
-        tabs = getattr(window, "tabs", None)
-        select_tab = getattr(window, "_select_tab", None)
-        if tabs is None or select_tab is None:
-            # a listing standing on its own, as a test builds one, has no
-            # window to switch tabs in, so only its own rows can be selected
-            return False
-
-        for index in range(tabs.count()):
-            other = tabs.widget(index).listing
-            if other is self:
-                continue
-            item = other._item_for(path)
-            if item is None:
-                continue
-            # switch first, then select: the preview follows the selection of
-            # the current tab, so it must already be the tab holding the row
-            select_tab(tabs.tabText(index))
-            other.setCurrentItem(item)
-            QTimer.singleShot(0, lambda other=other, path=path: other._scroll_to_path(path))
-            return True
-
-        return False
+        self._selection_handled = False
+        self.task_select_requested.emit(path)
+        return self._selection_handled
 
     def _item_for(self, path: Path) -> QListWidgetItem | None:
         """Returns the task row carrying a path, or None. Headings are skipped.

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 from mktsk import tasks
 from mktsk.gui import MainWindow
 from mktsk.gui.app import main as gui_main
+from mktsk.gui.tasklist import TaskListing
 from mktsk.gui.titlebar import TITLEBAR_HEIGHT
 from mktsk.gui.tray import TrayController
 from mktsk.gui.window import (
@@ -517,3 +518,29 @@ def test_mouse_move_at_last_column_is_not_forwarded(window):
         ),
     )
     assert pressed == []
+
+
+def test_task_select_requested_switches_to_the_tab_holding_the_row(
+    window, tmp_path, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    closed = make_task(tmp_path / "Archive", "260924", "Old")
+    tasks.close_task(closed.parent, "Old")
+    window.navigate_to(tmp_path)
+
+    listing = task_listing(window, "Closed")
+    listing.task_select_requested.emit(file)
+
+    assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
+    assert (
+        window.tabs.currentWidget().listing.selected_entry().file == file
+    )
+
+
+def test_task_select_requested_without_a_window_raises_nothing(qtbot, tmp_path):
+    listing = TaskListing()
+    qtbot.addWidget(listing)
+
+    listing.task_select_requested.emit(
+        tmp_path / "260918 - Foo" / "Foo.md"
+    )

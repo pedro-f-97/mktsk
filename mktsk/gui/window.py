@@ -17,6 +17,7 @@ from PySide6.QtCore import (
     QSettings,
     QSize,
     Qt,
+    QTimer,
 )
 from PySide6.QtGui import (
     QAction,
@@ -1164,6 +1165,34 @@ class MainWindow(QMainWindow):
 
         panel.listing.select_task(path)
 
+    def _on_task_select_requested(self, path: Path) -> None:
+        """Selects a task in whichever tab holds it, switching tabs as needed.
+
+        The signal is only emitted when the path is not in the emitting tab's
+        own rows, so the search covers every tab's listing.
+
+        Args:
+            path: the .md of the task, or the archive that holds it.
+        """
+        for index in range(self.tabs.count()):
+            panel = cast(TaskPanel, self.tabs.widget(index))
+            listing = panel.listing
+            item = listing._item_for(path)
+            if item is None:
+                continue
+            # switch first, then select: the preview follows the selection of
+            # the current tab, so it must already be the tab holding the row
+            self._select_tab(self.tabs.tabText(index))
+            listing.setCurrentItem(item)
+            QTimer.singleShot(
+                0,
+                lambda listing=listing, path=path: listing._scroll_to_path(path),
+            )
+            sender = self.sender()
+            if isinstance(sender, TaskListing):
+                sender._selection_handled = True
+            return
+
     def _active_listing(self) -> TaskListing | None:
         """Returns the task listing of the current tab, or None."""
         panel = self.tabs.currentWidget()
@@ -1274,6 +1303,7 @@ class MainWindow(QMainWindow):
         )
         tab.destination_requested.connect(self.select_destination)
         tab.collapse_toggled.connect(self._on_collapse_toggled)
+        tab.task_select_requested.connect(self._on_task_select_requested)
         # the preview follows the selection through the same path the action
         # bar takes, so nothing of it needs a special case for `Esc` or a click
         # on a category heading
