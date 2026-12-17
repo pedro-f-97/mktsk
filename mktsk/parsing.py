@@ -15,7 +15,7 @@ STATES = ("open", "in-progress", "waiting", "closed")
 
 _ISO_YEAR_LENGTH = 4
 _TWO_DIGIT_YEAR_CENTURY = 2000
-_EVENT_FORMAT = "%Y-%m-%dT%H:%M"
+EVENT_FORMAT = "%Y-%m-%dT%H:%M"
 
 # a level 1 heading: one '#', a space and up to three spaces of indentation, so
 # '#hashtag' and '## 12/01/2026' are not one
@@ -120,7 +120,7 @@ def _fence(line: str) -> str | None:
     return None
 
 
-def _readable_lines(content: str) -> Iterator[tuple[int, str]]:
+def readable_lines(content: str) -> Iterator[tuple[int, str]]:
     """Yields the lines of the content that carry the format.
 
     Lines inside a code block are left out, so a date written in one is a date
@@ -192,7 +192,7 @@ def _first_date(text: str) -> datetime.date | None:
     return None
 
 
-def _intervention(line_number: int, line: str) -> Intervention | None:
+def read_intervention(line_number: int, line: str) -> Intervention | None:
     """Reads an intervention out of a line.
 
     Args:
@@ -215,7 +215,7 @@ def _intervention(line_number: int, line: str) -> Intervention | None:
     return Intervention(date=date, heading=heading.group(1).strip(), line=line_number)
 
 
-def _event(line_number: int, line: str) -> StateEvent | None:
+def read_event(line_number: int, line: str) -> StateEvent | None:
     """Reads a state event out of a line.
 
     An event that cannot be read is left out rather than refused, because a
@@ -240,7 +240,7 @@ def _event(line_number: int, line: str) -> StateEvent | None:
 
     try:
         # only the wall clock of the machine matters here, no zone to convert
-        parsed = datetime.datetime.strptime(timestamp, _EVENT_FORMAT)  # noqa: DTZ007
+        parsed = datetime.datetime.strptime(timestamp, EVENT_FORMAT)  # noqa: DTZ007
     except ValueError:
         return None
 
@@ -263,14 +263,14 @@ def parse_task(content: str) -> ParsedTask:
     interventions: list[Intervention] = []
     events: list[StateEvent] = []
 
-    for number, line in _readable_lines(without_bom(content)):
-        intervention = _intervention(number, line)
+    for number, line in readable_lines(without_bom(content)):
+        intervention = read_intervention(number, line)
 
         if intervention is not None:
             interventions.append(intervention)
             continue
 
-        event = _event(number, line)
+        event = read_event(number, line)
 
         if event is not None:
             events.append(event)
@@ -336,7 +336,7 @@ def is_legacy(content: str) -> bool:
     Returns:
         True when the file is in the old format.
     """
-    lines = [line for _number, line in _readable_lines(without_bom(content))]
+    lines = [line for _number, line in readable_lines(without_bom(content))]
 
     if _first_title(lines) is None:
         return False

@@ -226,7 +226,7 @@ def validate_category(
     if cleaned.startswith((".", "_")):
         raise ValueError("category name must not start with a dot or an underscore")
 
-    if standards.is_task_folder(cleaned) or standards._reserved_task_title(cleaned):
+    if standards.is_task_folder(cleaned) or standards.reserved_task_title(cleaned):
         raise ValueError("category name must not look like a task folder")
 
     if cleaned != cleaned.rstrip(" ."):
