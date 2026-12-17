@@ -77,6 +77,7 @@ class TaskListing(QListWidget):
     rename_requested = Signal(object)
     state_requested = Signal(object, str)
     close_requested = Signal(object)
+    task_select_requested = Signal(object)
     order_changed = Signal(int, bool)
     destination_requested = Signal(str)
     move_requested = Signal(object, object)
@@ -106,13 +107,15 @@ class TaskListing(QListWidget):
         self._category: Path | None = None
         # the base directory, used as the collapse key of the base group whose
         # heading carries no category
-        self._base_path: str | None = None
+        self.base_path: str | None = None
         # the destination paths of the groups collapsed in this listing, kept
         # in step with the window's shared set
         self._collapsed: set[str] = set()
         self._click_pos = QPoint()
         # the row of the group whose chevron cell the pointer is over, or -1
         self._hover_row = -1
+        # whether the window selected the row of the last task_select_requested
+        self._selection_handled = False
         # moves without a button reach the chevron cell as well
         self.viewport().setMouseTracking(True)
         self.setItemDelegate(self.delegate)
@@ -124,16 +127,16 @@ class TaskListing(QListWidget):
         self.setDragDropMode(QAbstractItemView.DragDropMode.DragDrop)
 
         self.action_bar.open_button.clicked.connect(
-            lambda: self._request(self.open_requested)
+            lambda: self.request(self.open_requested)
         )
         self.action_bar.resume_button.clicked.connect(
-            lambda: self._request(self.resume_requested)
+            lambda: self.request(self.resume_requested)
         )
         self.action_bar.rename_button.clicked.connect(
-            lambda: self._request(self.rename_requested)
+            lambda: self.request(self.rename_requested)
         )
         self.action_bar.close_button.clicked.connect(
-            lambda: self._request(self.close_requested)
+            lambda: self.request(self.close_requested)
         )
         self.action_bar.reminders_menu.actions()[0].triggered.connect(
             self._add_reminder
@@ -155,15 +158,15 @@ class TaskListing(QListWidget):
         # escape drops the selection only while the table, or a button on its
         # row, holds the focus, so the field and the selector above keep theirs
         self.escape_action = QAction("Deselect the current task", self)
-        self.escape_action.triggered.connect(lambda _checked=False: self._deselect())
+        self.escape_action.triggered.connect(lambda _checked=False: self.deselect())
         # Return and the keypad Enter resume the selected task, like its `+` button
         self.resume_action = QAction("Resume the selected task", self)
         self.resume_action.triggered.connect(
-            lambda _checked=False: self._request(self.resume_requested)
+            lambda _checked=False: self.request(self.resume_requested)
         )
         # Ctrl+W closes the selected task into its archive, like its archive button
         self.close_action = QAction("Close the selected task", self)
-        self.close_action.triggered.connect(lambda _checked=False: self._request_close())
+        self.close_action.triggered.connect(lambda _checked=False: self.request_close())
 
     def selected_entry(self) -> listing.TaskEntry | None:
         """Returns the task of the selected row, or None when none is."""
@@ -185,41 +188,34 @@ class TaskListing(QListWidget):
             of this listing or of another tab holds it, leaving the selection
             and the current tab unchanged.
         """
-        item = self._item_for(path)
+        item = self.item_for(path)
         if item is not None:
-            self.setCurrentItem(item)
-            # The selection triggers _sync_preview which may show the preview
-            # panel and resize the table. Defer the scroll until the layout
-            # has settled, looking the row up again by path in case a refresh
-            # replaced the item.
-            QTimer.singleShot(0, lambda: self._scroll_to_path(path))
+            self.show_item(item)
             return True
 
-        window = self.window()
-        tabs = getattr(window, "tabs", None)
-        select_tab = getattr(window, "_select_tab", None)
-        if tabs is None or select_tab is None:
-            # a listing standing on its own, as a test builds one, has no
-            # window to switch tabs in, so only its own rows can be selected
-            return False
+        self._selection_handled = False
+        self.task_select_requested.emit(path)
+        return self._selection_handled
 
-        for index in range(tabs.count()):
-            other = tabs.widget(index).listing
-            if other is self:
-                continue
-            item = other._item_for(path)
-            if item is None:
-                continue
-            # switch first, then select: the preview follows the selection of
-            # the current tab, so it must already be the tab holding the row
-            select_tab(tabs.tabText(index))
-            other.setCurrentItem(item)
-            QTimer.singleShot(0, lambda other=other, path=path: other._scroll_to_path(path))
-            return True
+    def mark_selection_handled(self) -> None:
+        """Records that the window selected the row of the last task request."""
+        self._selection_handled = True
 
-        return False
+    def show_item(self, item: QListWidgetItem) -> None:
+        """Selects a task row and scrolls it into view once the layout settles.
 
-    def _item_for(self, path: Path) -> QListWidgetItem | None:
+        Args:
+            item: the task row to select.
+        """
+        entry = item.data(_ENTRY_ROLE)
+        self.setCurrentItem(item)
+        # The selection triggers _sync_preview which may show the preview
+        # panel and resize the table. Defer the scroll until the layout
+        # has settled, looking the row up again by path in case a refresh
+        # replaced the item.
+        QTimer.singleShot(0, lambda: self._scroll_to_path(entry.file))
+
+    def item_for(self, path: Path) -> QListWidgetItem | None:
         """Returns the task row carrying a path, or None. Headings are skipped.
 
         Args:
@@ -242,7 +238,7 @@ class TaskListing(QListWidget):
         Args:
             path: the .md of the task, or the archive that holds it.
         """
-        item = self._item_for(path)
+        item = self.item_for(path)
         if item is not None:
             self.scrollToItem(item)
 
@@ -662,7 +658,7 @@ class TaskListing(QListWidget):
 
         current = self.currentItem()
         if current is not None and current.isHidden():
-            self._deselect()
+            self.deselect()
 
     def fit_task_column(self) -> None:
         """Widens the task column to the longest visible title, up to
@@ -732,7 +728,7 @@ class TaskListing(QListWidget):
         super().showEvent(event)
         self._sync_action_bar()
 
-    def _request(self, signal: SignalInstance) -> None:
+    def request(self, signal: SignalInstance) -> None:
         entry = self.selected_entry()
         if entry is not None:
             signal.emit(entry)
@@ -747,13 +743,13 @@ class TaskListing(QListWidget):
         if entry is not None:
             self.state_requested.emit(entry, new_state)
 
-    def _request_close(self) -> None:
+    def request_close(self) -> None:
         """Reports a close of the selected task, unless it is already closed."""
         entry = self.selected_entry()
         if entry is not None and entry.state != "closed":
             self.close_requested.emit(entry)
 
-    def _deselect(self) -> None:
+    def deselect(self) -> None:
         """Clears the current row, which hides the action bar with it."""
         self.setCurrentRow(-1)
 
@@ -823,7 +819,7 @@ class TaskListing(QListWidget):
             self._toggle_collapse(item)
             return
 
-        self._deselect()
+        self.deselect()
         self.destination_requested.emit(category)
 
     def _is_chevron_click(self, item: QListWidgetItem) -> bool:
@@ -862,7 +858,7 @@ class TaskListing(QListWidget):
                 path = item.data(_CATEGORY_ROLE)
                 if path is None:
                     # the base group: its destination key is the base directory
-                    path = self._base_path
+                    path = self.base_path
                 item.setData(_COLLAPSED_ROLE, str(path) in collapsed)
                 heading_path = str(path) if path is not None else None
                 continue

@@ -127,7 +127,7 @@ def test_select_task_deferred_scroll_survives_refresh(window, tmp_path, make_tas
 
     # The deferred scroll runs here (via processEvents above).
     # It calls _scroll_to_path on the old listing, which looks up the item by path.
-    # Since the old listing was cleared, _item_for returns None and the scroll is skipped.
+    # Since the old listing was cleared, item_for returns None and the scroll is skipped.
     # This exercises the `if item is not None:` branch where item is None.
     # No exception should be raised.
     # The new listing (from the refreshed tabs) has no selection.
