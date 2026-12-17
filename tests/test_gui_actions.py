@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication, QListWidgetItem
 from mktsk import listing
 from mktsk.gui import MainWindow
 from mktsk.gui.reminders_scheduler import ReminderScheduler
-from mktsk.gui.selection import _SELECTION_INDICATOR_GAP
+from mktsk.gui.selection import SELECTION_INDICATOR_GAP
 from mktsk.gui.shortcuts import ShortcutRegistry
 from mktsk.gui.tasklist import TaskListing
 from mktsk.gui.taskrow import COUNT_ROLE, ENTRY_ROLE
@@ -53,7 +53,7 @@ def test_action_bar_sits_over_the_selected_row(window, tmp_path, make_task):
 
     band_top = row.top() + listing.delegate.min_height
     assert listing.action_bar.geometry() == QRect(
-        row.left() + _SELECTION_INDICATOR_GAP,
+        row.left() + SELECTION_INDICATOR_GAP,
         band_top,
         listing.inset,
         row.height() - listing.delegate.min_height,
@@ -103,7 +103,7 @@ def test_action_bar_is_left_aligned(window, tmp_path, make_task):
     lefts = [button.geometry().left() for button in bar.buttons()]
 
     assert lefts == sorted(lefts)
-    assert bar.geometry().left() == row.left() + _SELECTION_INDICATOR_GAP
+    assert bar.geometry().left() == row.left() + SELECTION_INDICATOR_GAP
     assert bar.width() < row.width() / 2
     assert bar.buttons()[-1].geometry().right() <= bar.width()
 
@@ -513,7 +513,7 @@ def test_an_auxiliary_row_opens_below_the_selected_task(window, tmp_path, make_t
     assert row.height() == plain + rows.delegate.accordion_height
     assert rows.action_bar.isVisible() is True
     assert rows.action_bar.geometry() == QRect(
-        row.left() + _SELECTION_INDICATOR_GAP,
+        row.left() + SELECTION_INDICATOR_GAP,
         band_top,
         rows.inset,
         row.bottom() - band_top + 1,

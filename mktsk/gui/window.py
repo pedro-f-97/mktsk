@@ -56,7 +56,7 @@ from PySide6.QtWidgets import (
 
 from mktsk import config, files, helpers, listing, standards, state, tasks
 
-from .actionbar import _OFFERED_STATES
+from .actionbar import OFFERED_STATES
 from .app_icon import app_icon, set_app_identity
 from .icons import (
     _SMALL_ICON_SIZE,
@@ -337,7 +337,7 @@ class MainWindow(QMainWindow):
         self.state_filter_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.state_filter_menu = QMenu(self.state_filter_button)
         group = QActionGroup(self.state_filter_menu)
-        for offered in (None, *_OFFERED_STATES):
+        for offered in (None, *OFFERED_STATES):
             action = QAction(offered or "All states", group)
             action.setCheckable(True)
             action.setChecked(offered is None)

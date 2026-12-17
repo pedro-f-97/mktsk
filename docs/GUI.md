@@ -260,7 +260,7 @@
   that same tint, and an unselected row reads `Text` of the group, which is what keeps
   tasks and folders apart as they were. Two lines of the same colour and thickness run
   along the top and the bottom edge of the selected row, from its left edge a short arm
-  of the rail's thickness plus `_ROW_LINE_REACH`, so tuning how far they reach is one
+  of the rail's thickness plus `ROW_LINE_REACH`, so tuning how far they reach is one
   edit and the arm stays inside the first cell. The top line starts at the rail's first
   pixel row and the bottom line ends at its last, whatever the row height or the band the
   action bar opens, so the rail and the two lines read as a bracket around the whole
@@ -376,7 +376,7 @@
 - `Open` replaces the double click on a task; `Open` reveals the task folder in the file
   manager and touches nothing, `Resume` opens the `.md`, `Rename` does not open it, it
   just refreshes the list
-- The change-state button carries a menu of `_OFFERED_STATES`, the states of
+- The change-state button carries a menu of `OFFERED_STATES`, the states of
   `parsing.STATES` without `closed`, which only arrives by closing the task; the list of
   the three is never written down a second time. Picking one emits `state_requested` with
   the entry and the state, the window calls `set_state` on the `.md` of that task and

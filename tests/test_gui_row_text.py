@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from mktsk.gui import selection, taskrow
-from mktsk.gui.selection import _SELECTION_INDICATOR_GAP, _cell_pen, _contrast_ratio
+from mktsk.gui.selection import SELECTION_INDICATOR_GAP, _contrast_ratio, cell_pen
 from mktsk.gui.tasklist import TaskPanel
 from mktsk.gui.taskrow import AGE_ROLE
 from tests.gui_helpers import (
@@ -252,7 +252,7 @@ def _ink_contrast(view, item, state):
     ink = max(
         (
             image.pixelColor(x, y)
-            for x in range(selection._SELECTION_INDICATOR_WIDTH, image.width())
+            for x in range(selection.SELECTION_INDICATOR_WIDTH, image.width())
             for y in range(image.height())
         ),
         key=lambda colour: _contrast_ratio(colour, background),
@@ -505,8 +505,8 @@ def test_the_auxiliary_band_of_a_selected_row_carries_the_selection(
     # row hold the bottom line instead: the accent over the arm of the line
     # and the tint past it
     band_top = listing.delegate.min_height
-    line_height = selection._SELECTION_INDICATOR_WIDTH
-    arm = line_height + selection._ROW_LINE_REACH
+    line_height = selection.SELECTION_INDICATOR_WIDTH
+    arm = line_height + selection.ROW_LINE_REACH
     assert selected.height() > band_top
     for y in range(band_top, selected.height() - line_height):
         assert {selected.pixelColor(x, y).rgb() for x in range(line_height, selected.width())} == {tint.rgb()}
@@ -566,7 +566,7 @@ def test_a_disabled_cell_reads_its_pen_from_the_disabled_group():
         if _contrast_ratio(plain, tint) > _contrast_ratio(highlighted, tint)
         else highlighted
     )
-    assert _cell_pen(option) == expected
+    assert cell_pen(option) == expected
 
 
 def test_the_cells_of_an_unselected_row_stay_inside_their_columns(
@@ -712,7 +712,7 @@ def _rail_columns(image, colour):
     rows hold the colour across the arm of the lines rather than only at the
     rail.
     """
-    thickness = selection._SELECTION_INDICATOR_WIDTH
+    thickness = selection.SELECTION_INDICATOR_WIDTH
     rows = range(thickness, image.height() - thickness)
     return _columns_of_colour(image, colour, rows)
 
@@ -761,7 +761,7 @@ def test_a_selected_row_keeps_the_indicator_at_the_left_edge(
     image = _render_row(listing, item, _SELECTED_ACTIVE, base)
     indicator = _rail_columns(image, highlight)
 
-    assert indicator == list(range(selection._SELECTION_INDICATOR_WIDTH))
+    assert indicator == list(range(selection.SELECTION_INDICATOR_WIDTH))
     expected = max(padding, taskrow._DATE_TEXT_LEFT_PADDING)
     first_ink = _first_ink_x(image, _background_pixel(image))
     # the text starts on the padding the date is drawn from, give or take
@@ -790,8 +790,8 @@ def test_a_selected_row_keeps_the_indicator_clear_of_the_action_bar(
 
     assert indicator
     assert bar_left > max(indicator)
-    assert bar_left >= _SELECTION_INDICATOR_GAP
-    first_glyph = _first_glyph_x(image, _cell_pen(option), 0)
+    assert bar_left >= SELECTION_INDICATOR_GAP
+    first_glyph = _first_glyph_x(image, cell_pen(option), 0)
     assert first_glyph >= max(padding, taskrow._DATE_TEXT_LEFT_PADDING)
 
 
@@ -812,7 +812,7 @@ def test_the_indicator_of_a_selected_row_is_rounded_at_both_ends(
     image = QImage(option.rect.size(), QImage.Format.Format_RGB32)
     image.fill(base)
     painter = QPainter(image)
-    selection._paint_selection(painter, option)
+    selection.paint_selection(painter, option)
     painter.end()
 
     # the rail runs at full height between its ends, and a rounded corner
@@ -832,7 +832,7 @@ def test_the_selected_area_is_tinted_from_the_task_row_to_the_bottom_of_the_band
     palette = listing.viewport().palette()
     base = palette.color(QPalette.ColorRole.Base)
     highlight = palette.color(QPalette.ColorRole.Highlight)
-    tint = selection._blend(base, highlight, selection._SELECTION_TINT_WEIGHT)
+    tint = selection.blend(base, highlight, selection._SELECTION_TINT_WEIGHT)
     band_top = listing.delegate.min_height
 
     image = _render_row(listing, item, _SELECTED_ACTIVE, base)
@@ -841,12 +841,12 @@ def test_the_selected_area_is_tinted_from_the_task_row_to_the_bottom_of_the_band
     # and the faint tint across the rest, under the action bar included
     assert image.height() > band_top
     for y in (band_top // 2, band_top + 2):
-        rail = {image.pixelColor(x, y).rgb() for x in range(selection._SELECTION_INDICATOR_WIDTH)}
+        rail = {image.pixelColor(x, y).rgb() for x in range(selection.SELECTION_INDICATOR_WIDTH)}
         assert rail == {highlight.rgb()}
     # the tint crosses the task row just past the rail, and fills the band,
     # where no cell is painted, from the rail to the right edge
-    assert image.pixelColor(selection._SELECTION_INDICATOR_WIDTH, band_top // 2) == tint
-    assert {image.pixelColor(x, band_top + 2).rgb() for x in range(selection._SELECTION_INDICATOR_WIDTH, image.width())} == {tint.rgb()}
+    assert image.pixelColor(selection.SELECTION_INDICATOR_WIDTH, band_top // 2) == tint
+    assert {image.pixelColor(x, band_top + 2).rgb() for x in range(selection.SELECTION_INDICATOR_WIDTH, image.width())} == {tint.rgb()}
     # the tint reads apart from the plain background and from the full rail
     assert tint != base
     assert tint != highlight

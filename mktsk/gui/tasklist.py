@@ -34,13 +34,13 @@ from PySide6.QtWidgets import (
 from mktsk import helpers, listing, standards
 
 from .actionbar import (
-    _ACTION_BAR_PADDING,
-    _ActionBar,
+    ACTION_BAR_PADDING,
+    ActionBar,
 )
 from .reminders_scheduler import ReminderScheduler
 from .reminders_ui import AddReminderDialog, RemindersDialog
 from .selection import (
-    _SELECTION_INDICATOR_GAP,
+    SELECTION_INDICATOR_GAP,
 )
 from .taskrow import (
     CATEGORY_ROLE,
@@ -85,8 +85,8 @@ class TaskListing(QListWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.action_bar = _ActionBar(self.viewport())
-        self.inset = self.action_bar.minimumSizeHint().width() + 2 * _ACTION_BAR_PADDING
+        self.action_bar = ActionBar(self.viewport())
+        self.inset = self.action_bar.minimumSizeHint().width() + 2 * ACTION_BAR_PADDING
         self.header = ColumnHeader(
             self.action_bar.minimumSizeHint().height()
         )
@@ -901,7 +901,7 @@ class TaskListing(QListWidget):
 
         # the bar grows with the reminder buttons, so the room the selected
         # row gives it is read back now that they stand or went away
-        self.inset = self.action_bar.minimumSizeHint().width() + 2 * _ACTION_BAR_PADDING
+        self.inset = self.action_bar.minimumSizeHint().width() + 2 * ACTION_BAR_PADDING
         self.delegate.inset_row = self.currentRow()
         self.doItemsLayout()
         self.viewport().update()
@@ -925,7 +925,7 @@ class TaskListing(QListWidget):
         band = self.delegate.content_band(rect)
         top = band.bottom() + 1
         self.action_bar.setGeometry(
-            rect.left() + _SELECTION_INDICATOR_GAP,
+            rect.left() + SELECTION_INDICATOR_GAP,
             top,
             self.inset,
             rect.bottom() - top + 1,

@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from mktsk import helpers, listing, standards
 
-from .selection import _UnifiedSelectionDelegate
+from .selection import UnifiedSelectionDelegate
 
 
 def _task_text(file: Path) -> str:
@@ -105,7 +105,7 @@ class PreviewPanel(QSplitter):
         self.preview_list.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.preview_list.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         self.preview_list.setAlternatingRowColors(True)
-        self.preview_list.setItemDelegate(_UnifiedSelectionDelegate(self.preview_list))
+        self.preview_list.setItemDelegate(UnifiedSelectionDelegate(self.preview_list))
         self.preview_list.itemDoubleClicked.connect(self.open_attachment)
         self.preview_list.keyPressEvent = self._list_key_press
 
