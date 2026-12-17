@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QMessageBox, QSystemTrayIcon
 
 from mktsk import config, gui
 from mktsk.gui import MainWindow, ReminderScheduler
+from mktsk.gui.app import main
 from mktsk.gui.app_icon import app_icon
 from mktsk.gui.single_instance import acquire_instance_lock
 from mktsk.gui.tray import TrayController
@@ -149,11 +150,11 @@ def _startup(monkeypatch, tmp_path, tray_is_available):
         windows.append(created)
         return created
 
-    monkeypatch.setattr("mktsk.gui.QApplication", _FakeApplication)
-    monkeypatch.setattr("mktsk.gui.MainWindow", window)
-    monkeypatch.setattr("mktsk.gui.ensure_base_folder", lambda: tmp_path)
-    monkeypatch.setattr("mktsk.gui.acquire_instance_lock", lambda directory: object())
-    monkeypatch.setattr("mktsk.gui.tray_available", lambda: tray_is_available)
+    monkeypatch.setattr("mktsk.gui.app.QApplication", _FakeApplication)
+    monkeypatch.setattr("mktsk.gui.app.MainWindow", window)
+    monkeypatch.setattr("mktsk.gui.app.ensure_base_folder", lambda: tmp_path)
+    monkeypatch.setattr("mktsk.gui.app.acquire_instance_lock", lambda directory: object())
+    monkeypatch.setattr("mktsk.gui.app.tray_available", lambda: tray_is_available)
     return windows, instances, quit_on_last_closed
 
 
@@ -179,7 +180,7 @@ def test_startup_sets_quit_on_last_window_closed_only_when_tray_available(
         windows, applications, quit_on_last_closed = _startup(
             monkeypatch, tmp_path, available
         )
-        assert gui.main() == 7
+        assert main() == 7
         assert quit_on_last_closed == expected
         assert len(windows) == 1
         assert windows[0].shown is True
@@ -349,12 +350,12 @@ def _scheduler_startup(monkeypatch, tmp_path, tray_is_available):
         trays.append(created)
         return created
 
-    monkeypatch.setattr("mktsk.gui.QApplication", _FakeApplication)
-    monkeypatch.setattr("mktsk.gui.MainWindow", window)
-    monkeypatch.setattr("mktsk.gui.ensure_base_folder", lambda: tmp_path)
-    monkeypatch.setattr("mktsk.gui.acquire_instance_lock", lambda directory: object())
-    monkeypatch.setattr("mktsk.gui.tray_available", lambda: tray_is_available)
-    monkeypatch.setattr("mktsk.gui.TrayController", tray_controller)
+    monkeypatch.setattr("mktsk.gui.app.QApplication", _FakeApplication)
+    monkeypatch.setattr("mktsk.gui.app.MainWindow", window)
+    monkeypatch.setattr("mktsk.gui.app.ensure_base_folder", lambda: tmp_path)
+    monkeypatch.setattr("mktsk.gui.app.acquire_instance_lock", lambda directory: object())
+    monkeypatch.setattr("mktsk.gui.app.tray_available", lambda: tray_is_available)
+    monkeypatch.setattr("mktsk.gui.app.TrayController", tray_controller)
     return windows, trays, instances, quit_on_last_closed
 
 
@@ -387,13 +388,13 @@ def test_startup_with_tray_creates_scheduler_checks_before_start(monkeypatch, tm
         def start(self):
             order.append("start")
 
-    monkeypatch.setattr("mktsk.gui.ReminderScheduler", _FakeScheduler)
+    monkeypatch.setattr("mktsk.gui.app.ReminderScheduler", _FakeScheduler)
     monkeypatch.setattr(
-        "mktsk.gui.reminders_path", lambda: tmp_path / "reminders.json"
+        "mktsk.gui.app.reminders_path", lambda: tmp_path / "reminders.json"
     )
 
     windows, trays, _, _ = _scheduler_startup(monkeypatch, tmp_path, True)
-    assert gui.main() == 7
+    assert main() == 7
     assert len(windows) == 1 and windows[0].shown is True
     assert len(trays) == 1
     assert len(created) == 1
@@ -410,13 +411,13 @@ def test_startup_without_tray_creates_no_scheduler_and_touches_nothing(
         def __init__(self, tray, path, parent=None):
             created.append((tray, path))
 
-    monkeypatch.setattr("mktsk.gui.ReminderScheduler", _FakeScheduler)
+    monkeypatch.setattr("mktsk.gui.app.ReminderScheduler", _FakeScheduler)
     monkeypatch.setattr(
-        "mktsk.gui.reminders_path", lambda: tmp_path / "reminders.json"
+        "mktsk.gui.app.reminders_path", lambda: tmp_path / "reminders.json"
     )
 
     windows, trays, _, _ = _scheduler_startup(monkeypatch, tmp_path, False)
-    assert gui.main() == 7
+    assert main() == 7
     assert len(windows) == 1 and windows[0].shown is True
     assert len(trays) == 0
     assert created == []
@@ -490,17 +491,17 @@ def test_startup_with_lock_held_shows_message_and_returns_zero(
         windows.append(created)
         return created
 
-    monkeypatch.setattr(gui, "QApplication", application)
-    monkeypatch.setattr(gui, "MainWindow", window)
-    monkeypatch.setattr(gui, "ensure_base_folder", lambda: tmp_path)
-    monkeypatch.setattr(gui, "acquire_instance_lock", lambda directory: None)
+    monkeypatch.setattr("mktsk.gui.app.QApplication", application)
+    monkeypatch.setattr("mktsk.gui.app.MainWindow", window)
+    monkeypatch.setattr("mktsk.gui.app.ensure_base_folder", lambda: tmp_path)
+    monkeypatch.setattr("mktsk.gui.app.acquire_instance_lock", lambda directory: None)
 
     messages = []
     monkeypatch.setattr(
         QMessageBox, "information", lambda *args: messages.append(args[2])
     )
 
-    assert gui.main() == 0
+    assert main() == 0
     assert instances[0].executed is False
     assert windows == []
     assert messages == [

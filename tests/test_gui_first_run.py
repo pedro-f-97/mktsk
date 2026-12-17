@@ -6,8 +6,9 @@ import pytest
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 
-from mktsk import config, gui
+from mktsk import config
 from mktsk.gui import MainWindow, first_run
+from mktsk.gui.app import main
 from mktsk.gui.first_run import (
     MissingChoice,
     SetupDialog,
@@ -390,11 +391,11 @@ def test_startup_exits_one_without_a_base_folder(monkeypatch):
         return app
 
     windows = []
-    monkeypatch.setattr(gui, "QApplication", application)
-    monkeypatch.setattr(gui, "MainWindow", lambda **kwargs: windows.append(kwargs))
-    monkeypatch.setattr(gui, "ensure_base_folder", lambda: None)
+    monkeypatch.setattr("mktsk.gui.app.QApplication", application)
+    monkeypatch.setattr("mktsk.gui.app.MainWindow", lambda **kwargs: windows.append(kwargs))
+    monkeypatch.setattr("mktsk.gui.app.ensure_base_folder", lambda: None)
 
-    assert gui.main() == 1
+    assert main() == 1
     assert windows == []
     assert applications[0].executed is False
 
@@ -410,11 +411,11 @@ def test_startup_opens_the_window_on_the_base_folder(monkeypatch, tmp_path):
         windows.append(created)
         return created
 
-    monkeypatch.setattr(gui, "QApplication", application)
-    monkeypatch.setattr(gui, "MainWindow", window)
-    monkeypatch.setattr(gui, "ensure_base_folder", lambda: tmp_path)
+    monkeypatch.setattr("mktsk.gui.app.QApplication", application)
+    monkeypatch.setattr("mktsk.gui.app.MainWindow", window)
+    monkeypatch.setattr("mktsk.gui.app.ensure_base_folder", lambda: tmp_path)
 
-    assert gui.main() == 7
+    assert main() == 7
     assert windows[0].kwargs == {"base_folder": tmp_path}
     assert windows[0].shown is True
 
