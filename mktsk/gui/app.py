@@ -35,7 +35,7 @@ def main() -> int:
         return 0
 
     window = MainWindow(base_folder=base_folder)
-    window._instance_lock = lock
+    window.instance_lock = lock
 
     window.show()
 

@@ -86,7 +86,7 @@ def test_quit_releases_the_instance_lock(qtbot, tmp_path, monkeypatch):
         def unlock(self):
             released.append(True)
 
-    window._instance_lock = cast(QLockFile, _FakeLock())
+    window.instance_lock = cast(QLockFile, _FakeLock())
     monkeypatch.setattr("mktsk.gui.window.QApplication.quit", lambda: None)
     window.quit_application()
     assert released == [True]

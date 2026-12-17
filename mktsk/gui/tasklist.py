@@ -107,7 +107,7 @@ class TaskListing(QListWidget):
         self._category: Path | None = None
         # the base directory, used as the collapse key of the base group whose
         # heading carries no category
-        self._base_path: str | None = None
+        self.base_path: str | None = None
         # the destination paths of the groups collapsed in this listing, kept
         # in step with the window's shared set
         self._collapsed: set[str] = set()
@@ -127,16 +127,16 @@ class TaskListing(QListWidget):
         self.setDragDropMode(QAbstractItemView.DragDropMode.DragDrop)
 
         self.action_bar.open_button.clicked.connect(
-            lambda: self._request(self.open_requested)
+            lambda: self.request(self.open_requested)
         )
         self.action_bar.resume_button.clicked.connect(
-            lambda: self._request(self.resume_requested)
+            lambda: self.request(self.resume_requested)
         )
         self.action_bar.rename_button.clicked.connect(
-            lambda: self._request(self.rename_requested)
+            lambda: self.request(self.rename_requested)
         )
         self.action_bar.close_button.clicked.connect(
-            lambda: self._request(self.close_requested)
+            lambda: self.request(self.close_requested)
         )
         self.action_bar.reminders_menu.actions()[0].triggered.connect(
             self._add_reminder
@@ -158,15 +158,15 @@ class TaskListing(QListWidget):
         # escape drops the selection only while the table, or a button on its
         # row, holds the focus, so the field and the selector above keep theirs
         self.escape_action = QAction("Deselect the current task", self)
-        self.escape_action.triggered.connect(lambda _checked=False: self._deselect())
+        self.escape_action.triggered.connect(lambda _checked=False: self.deselect())
         # Return and the keypad Enter resume the selected task, like its `+` button
         self.resume_action = QAction("Resume the selected task", self)
         self.resume_action.triggered.connect(
-            lambda _checked=False: self._request(self.resume_requested)
+            lambda _checked=False: self.request(self.resume_requested)
         )
         # Ctrl+W closes the selected task into its archive, like its archive button
         self.close_action = QAction("Close the selected task", self)
-        self.close_action.triggered.connect(lambda _checked=False: self._request_close())
+        self.close_action.triggered.connect(lambda _checked=False: self.request_close())
 
     def selected_entry(self) -> listing.TaskEntry | None:
         """Returns the task of the selected row, or None when none is."""
@@ -645,7 +645,7 @@ class TaskListing(QListWidget):
 
         current = self.currentItem()
         if current is not None and current.isHidden():
-            self._deselect()
+            self.deselect()
 
     def fit_task_column(self) -> None:
         """Widens the task column to the longest visible title, up to
@@ -715,7 +715,7 @@ class TaskListing(QListWidget):
         super().showEvent(event)
         self._sync_action_bar()
 
-    def _request(self, signal: SignalInstance) -> None:
+    def request(self, signal: SignalInstance) -> None:
         entry = self.selected_entry()
         if entry is not None:
             signal.emit(entry)
@@ -730,13 +730,13 @@ class TaskListing(QListWidget):
         if entry is not None:
             self.state_requested.emit(entry, new_state)
 
-    def _request_close(self) -> None:
+    def request_close(self) -> None:
         """Reports a close of the selected task, unless it is already closed."""
         entry = self.selected_entry()
         if entry is not None and entry.state != "closed":
             self.close_requested.emit(entry)
 
-    def _deselect(self) -> None:
+    def deselect(self) -> None:
         """Clears the current row, which hides the action bar with it."""
         self.setCurrentRow(-1)
 
@@ -806,7 +806,7 @@ class TaskListing(QListWidget):
             self._toggle_collapse(item)
             return
 
-        self._deselect()
+        self.deselect()
         self.destination_requested.emit(category)
 
     def _is_chevron_click(self, item: QListWidgetItem) -> bool:
@@ -845,7 +845,7 @@ class TaskListing(QListWidget):
                 path = item.data(_CATEGORY_ROLE)
                 if path is None:
                     # the base group: its destination key is the base directory
-                    path = self._base_path
+                    path = self.base_path
                 item.setData(_COLLAPSED_ROLE, str(path) in collapsed)
                 heading_path = str(path) if path is not None else None
                 continue

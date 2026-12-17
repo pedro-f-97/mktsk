@@ -250,7 +250,7 @@ class MainWindow(QMainWindow):
     # entry point once the window exists
     tray_controller: TrayController | None = None
     # the instance lock, kept alive for the whole run and released on quit
-    _instance_lock: QLockFile | None = None
+    instance_lock: QLockFile | None = None
 
     def __init__(
         self, settings: QSettings | None = None, base_folder: Path | None = None
@@ -1234,7 +1234,7 @@ class MainWindow(QMainWindow):
         if self._focus_is_in_active_listing(focus):
             listing = self._active_listing()
             if listing is not None:
-                listing._deselect()
+                listing.deselect()
             self._clear_destination()
 
     def _on_task_resume(self) -> None:
@@ -1251,7 +1251,7 @@ class MainWindow(QMainWindow):
             return
         listing = self._active_listing()
         if listing is not None and self._focus_is_in_active_listing(focus):
-            listing._request(listing.resume_requested)
+            listing.request(listing.resume_requested)
 
     def _on_task_close(self) -> None:
         """Closes the selected task in the active listing.
@@ -1264,7 +1264,7 @@ class MainWindow(QMainWindow):
             return
         listing = self._active_listing()
         if listing is not None:
-            listing._request_close()
+            listing.request_close()
 
     def _sections(self) -> list[tuple[str, listing.TaskGroup]]:
         """Pairs every task group with its tab title.
@@ -1339,7 +1339,7 @@ class MainWindow(QMainWindow):
         for index in range(self.tabs.count()):
             panel = cast(TaskPanel, self.tabs.widget(index))
             listing = panel.listing
-            listing._base_path = str(self.current_directory)
+            listing.base_path = str(self.current_directory)
             listing.set_collapsed_paths(self._collapsed_groups)
 
     def _on_collapse_toggled(self, path: str, collapsed: bool) -> None:
@@ -1693,8 +1693,8 @@ class MainWindow(QMainWindow):
         """
         self._quitting = True
         self._save_state()
-        if self._instance_lock is not None:
-            self._instance_lock.unlock()
+        if self.instance_lock is not None:
+            self.instance_lock.unlock()
         QApplication.quit()
 
     def closeEvent(self, event: QCloseEvent) -> None:
