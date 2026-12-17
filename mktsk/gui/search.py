@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 
 from mktsk import helpers, listing
 
-from .icons import _SMALL_ICON_SIZE, _draw_content, _icon_button
+from .icons import SMALL_ICON_SIZE, draw_content, icon_button
 from .taskrow import COLUMN_PADDING, date_cell
 from .theme import current_tokens, mono_font
 
@@ -345,14 +345,14 @@ class SearchPanel(QWidget):
             0, Qt.Orientation.Horizontal, "Search", Qt.ItemDataRole.DisplayRole
         )
 
-        self.search_content_checkbox = _icon_button(
-            self.search_header, "Search in content", _draw_content, "ContentToggle"
+        self.search_content_checkbox = icon_button(
+            self.search_header, "Search in content", draw_content, "ContentToggle"
         )
         self.search_content_checkbox.setCheckable(True)
         self.search_content_checkbox.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.search_content_checkbox.setChecked(False)
         self.search_content_checkbox.setIconSize(
-            QSize(_SMALL_ICON_SIZE, _SMALL_ICON_SIZE)
+            QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE)
         )
         self.search_header.geometriesChanged.connect(self._place_header_toggle)
         # the Title column gives way when the pane cannot hold every column,

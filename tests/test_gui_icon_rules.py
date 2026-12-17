@@ -9,9 +9,9 @@ from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from mktsk.gui.icons import (
-    _ROW_ICON_SIZE,
-    _draw_clip,
-    _stroked_icon_at,
+    ROW_ICON_SIZE,
+    draw_clip,
+    stroked_icon_at,
 )
 from mktsk.gui.theme import (
     Scheme,
@@ -24,14 +24,14 @@ from mktsk.gui.titlebar import TitleBar
 
 
 def test_row_icon_size_is_sixteen():
-    assert _ROW_ICON_SIZE == 16
+    assert ROW_ICON_SIZE == 16
 
 
 def test_clip_icon_is_row_icon_size_square(qapp):
-    icon = _stroked_icon_at(QColor("black"), _draw_clip, _ROW_ICON_SIZE)
-    pixmap = icon.pixmap(QSize(_ROW_ICON_SIZE, _ROW_ICON_SIZE))
-    assert pixmap.width() == _ROW_ICON_SIZE
-    assert pixmap.height() == _ROW_ICON_SIZE
+    icon = stroked_icon_at(QColor("black"), draw_clip, ROW_ICON_SIZE)
+    pixmap = icon.pixmap(QSize(ROW_ICON_SIZE, ROW_ICON_SIZE))
+    assert pixmap.width() == ROW_ICON_SIZE
+    assert pixmap.height() == ROW_ICON_SIZE
 
 
 @pytest.mark.parametrize("scheme", list(Scheme))

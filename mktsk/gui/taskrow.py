@@ -39,13 +39,13 @@ from PySide6.QtWidgets import (
 from mktsk import helpers, listing, parsing, standards
 
 from .icons import (
-    _ICON_SIZE,
-    _ROW_ICON_SIZE,
-    _SMALL_ICON_SIZE,
-    _draw_chevron_down,
-    _draw_chevron_right,
-    _draw_clip,
-    _stroked_icon_at,
+    ICON_SIZE,
+    ROW_ICON_SIZE,
+    SMALL_ICON_SIZE,
+    draw_chevron_down,
+    draw_chevron_right,
+    draw_clip,
+    stroked_icon_at,
 )
 from .selection import (
     ROW_LINE_REACH,
@@ -88,7 +88,7 @@ COLUMN_PADDING = 6
 # extra width reserved in the State column so the state text never overlaps
 # the funnel filter button, which sits at the column's right edge. The button
 # is wider than the drawn icon because of QToolButton padding.
-_STATE_FILTER_BUTTON_SPACE = _ICON_SIZE + COLUMN_PADDING
+_STATE_FILTER_BUTTON_SPACE = ICON_SIZE + COLUMN_PADDING
 
 # how far the heading of a drop target blends from Base towards Highlight
 _DROP_TINT_WEIGHT = 0.35
@@ -104,7 +104,7 @@ _GROUP_TITLE_PADDING = COLUMN_PADDING
 _GROUP_TITLE_GAP = 8
 # the chevron glyph keeps the beside-text size; the cell and the hover box
 # around it grow with the row, so the style frame stays inside the row
-_GROUP_CHEVRON_CELL = _SMALL_ICON_SIZE
+_GROUP_CHEVRON_CELL = SMALL_ICON_SIZE
 # the free room the square cell keeps above and below it inside the row
 _GROUP_CHEVRON_MARGIN = 2
 
@@ -315,7 +315,7 @@ def _column_widths() -> _Columns:
 
     return _Columns(
         body.horizontalAdvance("dd/mm/yyyy") + 2 * COLUMN_PADDING,
-        _ICON_SIZE + body.horizontalAdvance("44") + 2 * COLUMN_PADDING,
+        ICON_SIZE + body.horizontalAdvance("44") + 2 * COLUMN_PADDING,
         max(
             _heading_width(3),
             widest_state + 2 * COLUMN_PADDING + _STATE_FILTER_BUTTON_SPACE,
@@ -731,10 +731,10 @@ class TaskDelegate(QStyledItemDelegate):
             rect: the group row rectangle.
             collapsed: whether the group is collapsed.
         """
-        draw = _draw_chevron_right if collapsed else _draw_chevron_down
+        draw = draw_chevron_right if collapsed else draw_chevron_down
         color = current_tokens().color("text_muted")
-        icon = _stroked_icon_at(color, draw, _SMALL_ICON_SIZE)
-        pixmap = icon.pixmap(QSize(_SMALL_ICON_SIZE, _SMALL_ICON_SIZE))
+        icon = stroked_icon_at(color, draw, SMALL_ICON_SIZE)
+        pixmap = icon.pixmap(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
         painter.drawPixmap(_group_chevron_box(rect), pixmap)
 
     def paint(
@@ -876,19 +876,19 @@ class TaskDelegate(QStyledItemDelegate):
                 if selected
                 else option.palette.color(QPalette.ColorRole.ButtonText)
             )
-            clip_icon = _stroked_icon_at(clip_colour, _draw_clip, _ROW_ICON_SIZE)
+            clip_icon = stroked_icon_at(clip_colour, draw_clip, ROW_ICON_SIZE)
             clip_pixmap = clip_icon.pixmap(
-                QSize(_ROW_ICON_SIZE, _ROW_ICON_SIZE)
+                QSize(ROW_ICON_SIZE, ROW_ICON_SIZE)
             )
             target = QRect(
                 clip_cell.left() + COLUMN_PADDING,
-                clip_cell.top() + (clip_cell.height() - _ROW_ICON_SIZE) // 2,
-                _ROW_ICON_SIZE,
-                _ROW_ICON_SIZE,
+                clip_cell.top() + (clip_cell.height() - ROW_ICON_SIZE) // 2,
+                ROW_ICON_SIZE,
+                ROW_ICON_SIZE,
             )
             painter.drawPixmap(target, clip_pixmap)
             painter.restore()
-            clip_cell.setLeft(clip_cell.left() + COLUMN_PADDING + _ROW_ICON_SIZE)
+            clip_cell.setLeft(clip_cell.left() + COLUMN_PADDING + ROW_ICON_SIZE)
         clip_text = str(attachments) if attachments else ""
         painter.drawText(
             clip_cell,

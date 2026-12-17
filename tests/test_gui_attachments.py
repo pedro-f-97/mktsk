@@ -7,7 +7,7 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import QApplication, QMessageBox, QStyle
 
-from mktsk.gui.icons import _ICON_SIZE
+from mktsk.gui.icons import ICON_SIZE
 from mktsk.gui.taskrow import COLUMN_PADDING, ENTRY_ROLE, _column_widths
 from tests.gui_helpers import (
     click_heading,
@@ -37,7 +37,7 @@ def _clip_text(monkeypatch, listing, item):
 
 def _clip_ink(image, clip):
     """Counts the dark marks painted in the paperclip half of the clip column."""
-    icon = QRect(clip.left() + COLUMN_PADDING, 0, _ICON_SIZE, image.height())
+    icon = QRect(clip.left() + COLUMN_PADDING, 0, ICON_SIZE, image.height())
     return sum(
         1
         for x in range(icon.left(), icon.right() + 1)
@@ -130,7 +130,7 @@ def test_the_clip_column_fits_a_paperclip_and_two_digits(window, tmp_path, make_
 
     assert listing.header.sectionSize(2) == columns.clip
     text = QFontMetrics(QApplication.font()).horizontalAdvance("44")
-    assert columns.clip >= _ICON_SIZE + text
+    assert columns.clip >= ICON_SIZE + text
 
 
 # Opening attachments from the preview list.

@@ -11,11 +11,11 @@ from PySide6.QtGui import QColor, QPainterPath, QPainterPathStroker
 
 from mktsk.gui import MainWindow
 from mktsk.gui.icons import (
-    _SMALL_ICON_SIZE,
-    _draw_chevron_down,
-    _draw_chevron_right,
-    _icon_pen,
-    _stroked_icon_at,
+    SMALL_ICON_SIZE,
+    draw_chevron_down,
+    draw_chevron_right,
+    icon_pen,
+    stroked_icon_at,
 )
 from mktsk.gui.taskrow import (
     _GROUP_CHEVRON_CELL,
@@ -400,11 +400,11 @@ def test_the_chevron_icon_follows_a_scheme_change(
     colours = []
 
     def spy(color, draw, size):
-        if draw in (_draw_chevron_right, _draw_chevron_down):
+        if draw in (draw_chevron_right, draw_chevron_down):
             colours.append(QColor(color))
-        return _stroked_icon_at(color, draw, size)
+        return stroked_icon_at(color, draw, size)
 
-    monkeypatch.setattr("mktsk.gui.taskrow._stroked_icon_at", spy)
+    monkeypatch.setattr("mktsk.gui.taskrow.stroked_icon_at", spy)
 
     listing.viewport().repaint()
     qapp.processEvents()
@@ -582,18 +582,18 @@ class _LineRecorder:
 def _ink_bounds(draw):
     """The ink of a chevron, stroked with the real pen, in the 12 px box."""
     recorder = _LineRecorder()
-    draw(recorder, QRectF(0, 0, _SMALL_ICON_SIZE, _SMALL_ICON_SIZE))
+    draw(recorder, QRectF(0, 0, SMALL_ICON_SIZE, SMALL_ICON_SIZE))
     path = QPainterPath()
     path.moveTo(recorder.points[0])
     for point in recorder.points[1:]:
         path.lineTo(point)
-    stroker = QPainterPathStroker(_icon_pen(QColor("black")))
+    stroker = QPainterPathStroker(icon_pen(QColor("black")))
     return stroker.createStroke(path).boundingRect()
 
 
-@pytest.mark.parametrize("draw", [_draw_chevron_right, _draw_chevron_down])
+@pytest.mark.parametrize("draw", [draw_chevron_right, draw_chevron_down])
 def test_the_chevron_ink_is_centred_inside_the_small_box(draw):
-    box = QRectF(0, 0, _SMALL_ICON_SIZE, _SMALL_ICON_SIZE)
+    box = QRectF(0, 0, SMALL_ICON_SIZE, SMALL_ICON_SIZE)
     ink = _ink_bounds(draw)
 
     assert ink.left() - box.left() >= 1

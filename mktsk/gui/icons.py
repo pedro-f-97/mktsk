@@ -23,12 +23,12 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QToolButton, QWidget
 
-_ICON_SIZE = 18
+ICON_SIZE = 18
 _ICON_STROKE = 2.0
 
 # the size of an icon that sits beside a line of text rather than alone in a
 # header, so it reads as part of the line instead of as a button of its own
-_SMALL_ICON_SIZE = 12
+SMALL_ICON_SIZE = 12
 
 _CLIP_TOP = 3.5
 _CLIP_BOTTOM = 14.5
@@ -44,7 +44,7 @@ _BUTTON_PRESSED_ROLE = QPalette.ColorRole.Mid
 # the size the clip icon is rendered at: the geometry is laid out for the 18
 # unit grid and 16 px fits the row line height, so it stays square at 16 px
 # with the same 2.0 stroke as every other icon
-_ROW_ICON_SIZE = 16
+ROW_ICON_SIZE = 16
 
 
 def _device_scale() -> int:
@@ -61,7 +61,7 @@ def _device_scale() -> int:
     return max(1, math.ceil(ratio))
 
 
-def _icon_pen(color: QColor) -> QPen:
+def icon_pen(color: QColor) -> QPen:
     """Builds the pen every icon is stroked with.
 
     Args:
@@ -76,7 +76,7 @@ def _icon_pen(color: QColor) -> QPen:
     return pen
 
 
-def _draw_folder(painter: QPainter, box: QRectF) -> None:
+def draw_folder(painter: QPainter, box: QRectF) -> None:
     """Draws a closed folder with a tab, for showing where a task lives."""
     painter.drawPolygon(
         QPolygonF([
@@ -90,19 +90,19 @@ def _draw_folder(painter: QPainter, box: QRectF) -> None:
     )
 
 
-def _draw_plus(painter: QPainter, box: QRectF) -> None:
+def draw_plus(painter: QPainter, box: QRectF) -> None:
     """Draws a plus, for adding an intervention to a task."""
     painter.drawLine(QPointF(9, 4), QPointF(9, 14))
     painter.drawLine(QPointF(4, 9), QPointF(14, 9))
 
 
-def _draw_cross(painter: QPainter, box: QRectF) -> None:
+def draw_cross(painter: QPainter, box: QRectF) -> None:
     """Draws two crossing strokes, for clearing the destination."""
     painter.drawLine(QPointF(5, 5), QPointF(13, 13))
     painter.drawLine(QPointF(13, 5), QPointF(5, 13))
 
 
-def _draw_pencil(painter: QPainter, box: QRectF) -> None:
+def draw_pencil(painter: QPainter, box: QRectF) -> None:
     """Draws a pencil, for changing the title of a task."""
     painter.drawPolygon(
         QPolygonF([
@@ -116,13 +116,13 @@ def _draw_pencil(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(10.4, 5.5), QPointF(12.5, 7.6))
 
 
-def _draw_state(painter: QPainter, box: QRectF) -> None:
+def draw_state(painter: QPainter, box: QRectF) -> None:
     """Draws a ring with a dot, for the state a task is in."""
     painter.drawEllipse(QPointF(9, 9), 6, 6)
     painter.drawEllipse(QPointF(9, 9), 1.5, 1.5)
 
 
-def _draw_clip(painter: QPainter, box: QRectF) -> None:
+def draw_clip(painter: QPainter, box: QRectF) -> None:
     """Draws a paperclip, for the attachments a task carries.
 
     A slim wire of two straight legs joined by a wide rounded turn at the
@@ -154,24 +154,24 @@ def _draw_clip(painter: QPainter, box: QRectF) -> None:
     painter.drawPath(path)
 
 
-def _draw_close(painter: QPainter, box: QRectF) -> None:
+def draw_close(painter: QPainter, box: QRectF) -> None:
     """Draws an archive box with a lid, for closing a task into one."""
     painter.drawRect(QRectF(2, 3, 14, 5))
     painter.drawRect(QRectF(4, 8, 10, 7))
     painter.drawLine(QPointF(7.5, 5.5), QPointF(10.5, 5.5))
 
 
-def _draw_minimize(painter: QPainter, box: QRectF) -> None:
+def draw_minimize(painter: QPainter, box: QRectF) -> None:
     """Draws a horizontal line, for minimizing the window."""
     painter.drawLine(QPointF(4, 9), QPointF(14, 9))
 
 
-def _draw_maximize(painter: QPainter, box: QRectF) -> None:
+def draw_maximize(painter: QPainter, box: QRectF) -> None:
     """Draws a square outline, for maximizing the window."""
     painter.drawRect(QRectF(4, 4, 10, 10))
 
 
-def _draw_restore(painter: QPainter, box: QRectF) -> None:
+def draw_restore(painter: QPainter, box: QRectF) -> None:
     """Draws two overlapping squares, for restoring the window.
 
     The front square sits down-left and is drawn whole; the back square sits
@@ -182,13 +182,13 @@ def _draw_restore(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(16, 2), QPointF(16, 10))
 
 
-def _draw_window_close(painter: QPainter, box: QRectF) -> None:
+def draw_window_close(painter: QPainter, box: QRectF) -> None:
     """Draws two crossing diagonals, for closing the window."""
     painter.drawLine(QPointF(4, 4), QPointF(14, 14))
     painter.drawLine(QPointF(14, 4), QPointF(4, 14))
 
 
-def _draw_menu(painter: QPainter, box: QRectF) -> None:
+def draw_menu(painter: QPainter, box: QRectF) -> None:
     """Draws three horizontal bars, for the settings button.
 
     The bars share the width, spacing and stroke of the window control icons,
@@ -199,14 +199,14 @@ def _draw_menu(painter: QPainter, box: QRectF) -> None:
         painter.drawLine(QPointF(4, y), QPointF(14, y))
 
 
-def _draw_reopen(painter: QPainter, box: QRectF) -> None:
+def draw_reopen(painter: QPainter, box: QRectF) -> None:
     """Draws a circular arrow turning counter-clockwise, for restoring."""
     painter.drawArc(QRectF(4, 4, 10, 10), 1440, 4320)
     painter.drawLine(QPointF(14, 9), QPointF(11.9, 11.1))
     painter.drawLine(QPointF(14, 9), QPointF(16.1, 11.1))
 
 
-def _draw_bell(painter: QPainter, box: QRectF) -> None:
+def draw_bell(painter: QPainter, box: QRectF) -> None:
     """Draws a bell with a clapper, for the reminders of a task.
 
     Args:
@@ -227,14 +227,14 @@ def _draw_bell(painter: QPainter, box: QRectF) -> None:
     painter.drawArc(QRectF(7.6, 12, 2.8, 2.8), 180 * 16, 180 * 16)
 
 
-def _draw_refresh(painter: QPainter, box: QRectF) -> None:
+def draw_refresh(painter: QPainter, box: QRectF) -> None:
     """Draws a circular arrow turning clockwise, for reloading the listing."""
     painter.drawArc(QRectF(4, 4, 10, 10), 1440, -4320)
     painter.drawLine(QPointF(4, 9), QPointF(6.1, 11.1))
     painter.drawLine(QPointF(4, 9), QPointF(1.9, 11.1))
 
 
-def _draw_create(painter: QPainter, box: QRectF) -> None:
+def draw_create(painter: QPainter, box: QRectF) -> None:
     """Draws an enter arrow, for creating a new task.
 
     A short vertical stroke down from the upper right, turning left in a
@@ -246,19 +246,19 @@ def _draw_create(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(5, 9), QPointF(7, 11))
 
 
-def _draw_chevron_right(painter: QPainter, box: QRectF) -> None:
+def draw_chevron_right(painter: QPainter, box: QRectF) -> None:
     """Draws a chevron pointing right, for a collapsed group."""
     painter.drawLine(QPointF(4, 3), QPointF(8, 6))
     painter.drawLine(QPointF(8, 6), QPointF(4, 9))
 
 
-def _draw_chevron_down(painter: QPainter, box: QRectF) -> None:
+def draw_chevron_down(painter: QPainter, box: QRectF) -> None:
     """Draws a chevron pointing down, for an expanded group."""
     painter.drawLine(QPointF(3, 4), QPointF(6, 8))
     painter.drawLine(QPointF(6, 8), QPointF(9, 4))
 
 
-def _draw_content(painter: QPainter, box: QRectF) -> None:
+def draw_content(painter: QPainter, box: QRectF) -> None:
     """Draws a document with two text lines, for searching inside tasks."""
     painter.drawLine(QPointF(2, 2), QPointF(14, 2))
     painter.drawLine(QPointF(14, 2), QPointF(14, 10))
@@ -270,7 +270,7 @@ def _draw_content(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(4, 11), QPointF(12, 11))
 
 
-def _draw_filter(painter: QPainter, box: QRectF) -> None:
+def draw_filter(painter: QPainter, box: QRectF) -> None:
     """Draws a funnel, for filtering the tasks by state."""
     painter.drawLine(QPointF(2, 3), QPointF(16, 3))
     painter.drawLine(QPointF(2, 3), QPointF(7.5, 9.5))
@@ -280,7 +280,7 @@ def _draw_filter(painter: QPainter, box: QRectF) -> None:
     painter.drawLine(QPointF(7.5, 15.5), QPointF(10.5, 13.5))
 
 
-def _stroked_icon_at(
+def stroked_icon_at(
     color: QColor, draw: Callable[[QPainter, QRectF], None], size: int
 ) -> QIcon:
     """Renders a stroked icon at a given size through the shared pen.
@@ -309,7 +309,7 @@ def _stroked_icon_at(
 
     painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(_icon_pen(color))
+    painter.setPen(icon_pen(color))
     draw(painter, QRectF(0, 0, size, size))
     painter.end()
 
@@ -326,10 +326,10 @@ def _stroked_icon(color: QColor, draw: Callable[[QPainter, QRectF], None]) -> QI
     Returns:
         The rendered icon.
     """
-    return _stroked_icon_at(color, draw, _ICON_SIZE)
+    return stroked_icon_at(color, draw, ICON_SIZE)
 
 
-class _IconButton(QToolButton):
+class IconButton(QToolButton):
     """A tool button whose icon is redrawn whenever the palette changes.
 
     The icon colour comes from the enabled `ButtonText` role, so a light or
@@ -342,7 +342,7 @@ class _IconButton(QToolButton):
 
     The button uses the native `QToolButton` painting, so it keeps the
     platform hover outline. Only the window title bar buttons are painted
-    differently: `_FlatIconButton` fills the whole button on hover and while
+    differently: `FlatIconButton` fills the whole button on hover and while
     pressed.
 
     Args:
@@ -370,7 +370,7 @@ class _IconButton(QToolButton):
         self.setToolTip(tooltip)
         self.setAccessibleName(tooltip)
         self.setAutoRaise(True)
-        self.setIconSize(QSize(_ICON_SIZE, _ICON_SIZE))
+        self.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
         self.set_draw(draw)
 
     def _apply_icons(self) -> None:
@@ -395,12 +395,12 @@ class _IconButton(QToolButton):
             self._draw,
         )
         self._normal_icon.addPixmap(
-            faded.pixmap(QSize(_ICON_SIZE, _ICON_SIZE)), QIcon.Mode.Disabled
+            faded.pixmap(QSize(ICON_SIZE, ICON_SIZE)), QIcon.Mode.Disabled
         )
         if self._hover_color is not None:
             self._hover_icon = _stroked_icon(self._hover_color, self._draw)
             self._hover_icon.addPixmap(
-                faded.pixmap(QSize(_ICON_SIZE, _ICON_SIZE)), QIcon.Mode.Disabled
+                faded.pixmap(QSize(ICON_SIZE, ICON_SIZE)), QIcon.Mode.Disabled
             )
         self._set_icon_for_hover()
 
@@ -457,7 +457,7 @@ class _IconButton(QToolButton):
         self.update()
 
 
-class _FlatIconButton(_IconButton):
+class FlatIconButton(IconButton):
     """A window title bar button that paints itself flat.
 
     On hover and while pressed the fill covers the whole button, with no
@@ -465,7 +465,7 @@ class _FlatIconButton(_IconButton):
     controls reach the window edges. The native hover outline is not drawn.
 
     The hover state and the forced-hover mirroring are inherited from
-    `_IconButton`; only the painting differs.
+    `IconButton`; only the painting differs.
     """
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -490,13 +490,13 @@ class _FlatIconButton(_IconButton):
             painter.drawPixmap(x, y, icon.pixmap(size))
 
 
-def _icon_button(
+def icon_button(
     parent: QWidget,
     tooltip: str,
     draw: Callable[[QPainter, QRectF], None],
     name: str,
     hover_color: QColor | None = None,
-) -> _IconButton:
+) -> IconButton:
     """Builds a button that carries an icon and a tooltip rather than a label.
 
     The icon is drawn from the enabled palette, so a disabled button fades with
@@ -516,4 +516,4 @@ def _icon_button(
     Returns:
         The button.
     """
-    return _IconButton(parent, tooltip, draw, name, hover_color=hover_color)
+    return IconButton(parent, tooltip, draw, name, hover_color=hover_color)

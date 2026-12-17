@@ -26,12 +26,12 @@ from PySide6.QtWidgets import (
 )
 
 from .icons import (
-    _draw_maximize,
-    _draw_menu,
-    _draw_minimize,
-    _draw_restore,
-    _draw_window_close,
-    _FlatIconButton,
+    FlatIconButton,
+    draw_maximize,
+    draw_menu,
+    draw_minimize,
+    draw_restore,
+    draw_window_close,
 )
 from .theme import (
     ThemeMode,
@@ -75,8 +75,8 @@ class TitleBar(QWidget):
         layout.setContentsMargins(4, 0, 0, 0)
         layout.setSpacing(0)
 
-        self.settings_button = _FlatIconButton(
-            self, "Settings", _draw_menu, "titlebar-settings"
+        self.settings_button = FlatIconButton(
+            self, "Settings", draw_menu, "titlebar-settings"
         )
         self.settings_button.setObjectName("titlebar-settings")
         self.settings_button.setSizePolicy(
@@ -109,8 +109,8 @@ class TitleBar(QWidget):
         self._drag_pending = False
         window.installEventFilter(self)
 
-        self.minimize_button = _FlatIconButton(
-            self, "Minimize", _draw_minimize, "titlebar-minimize"
+        self.minimize_button = FlatIconButton(
+            self, "Minimize", draw_minimize, "titlebar-minimize"
         )
         self.minimize_button.setObjectName("titlebar-minimize")
         self.minimize_button.clicked.connect(window.showMinimized)
@@ -119,8 +119,8 @@ class TitleBar(QWidget):
         )
         layout.addWidget(self.minimize_button)
 
-        self.maximize_button = _FlatIconButton(
-            self, "Maximize", _draw_maximize, "titlebar-maximize"
+        self.maximize_button = FlatIconButton(
+            self, "Maximize", draw_maximize, "titlebar-maximize"
         )
         self.maximize_button.setObjectName("titlebar-maximize")
         self.maximize_button.clicked.connect(self._on_maximize_clicked)
@@ -129,10 +129,10 @@ class TitleBar(QWidget):
         )
         layout.addWidget(self.maximize_button)
 
-        self.close_button = _FlatIconButton(
+        self.close_button = FlatIconButton(
             self,
             "Close",
-            _draw_window_close,
+            draw_window_close,
             "titlebar-close",
             hover_color=current_tokens().color("danger"),
         )
@@ -217,17 +217,17 @@ class TitleBar(QWidget):
     def _sync_maximize_button(self) -> None:
         """Sets the maximize button's icon and tooltip to match the window."""
         if self._window.isMaximized():
-            self._set_maximize_button(_draw_restore, "Restore")
+            self._set_maximize_button(draw_restore, "Restore")
         else:
-            self._set_maximize_button(_draw_maximize, "Maximize")
+            self._set_maximize_button(draw_maximize, "Maximize")
 
     def _set_maximize_button(
         self, draw: Callable[[QPainter, QRectF], None], tooltip: str
     ) -> None:
         """Swaps the maximize button's drawer and redraws it for the palette.
 
-        Updating the drawer via :meth:`_IconButton.set_draw` keeps
-        palette-change redraw working: :meth:`_IconButton.changeEvent`
+        Updating the drawer via :meth:`IconButton.set_draw` keeps
+        palette-change redraw working: :meth:`IconButton.changeEvent`
         re-uses the drawer whenever the theme switches.
         """
         button = self.maximize_button

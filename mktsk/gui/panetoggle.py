@@ -4,7 +4,7 @@ from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QPainter, QPainterPath, QPaintEvent, QPalette
 from PySide6.QtWidgets import QToolButton, QWidget
 
-from .icons import _icon_pen
+from .icons import icon_pen
 
 
 class PaneToggle(QToolButton):
@@ -41,7 +41,7 @@ class PaneToggle(QToolButton):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         colour = self.palette().color(QPalette.ColorRole.ButtonText)
-        painter.setPen(_icon_pen(colour))
+        painter.setPen(icon_pen(colour))
 
         rect = self.rect()
         centre = rect.center()

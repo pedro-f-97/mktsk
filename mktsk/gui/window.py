@@ -59,13 +59,13 @@ from mktsk import config, files, helpers, listing, standards, state, tasks
 from .actionbar import OFFERED_STATES
 from .app_icon import app_icon, set_app_identity
 from .icons import (
-    _SMALL_ICON_SIZE,
-    _draw_create,
-    _draw_cross,
-    _draw_filter,
-    _draw_refresh,
-    _icon_button,
-    _IconButton,
+    SMALL_ICON_SIZE,
+    IconButton,
+    draw_create,
+    draw_cross,
+    draw_filter,
+    draw_refresh,
+    icon_button,
 )
 from .panetoggle import PaneToggle
 from .preview import PreviewPanel
@@ -325,13 +325,13 @@ class MainWindow(QMainWindow):
         # of that column. It keeps a fixed parent so a closed tab cannot destroy
         # it; it is only repositioned over whichever header is current.
         self._state_filter: str | None = None
-        self.state_filter_button = _icon_button(
-            self.tabs, "Filter by state", _draw_filter, "StateFilter"
+        self.state_filter_button = icon_button(
+            self.tabs, "Filter by state", draw_filter, "StateFilter"
         )
         # the header icons are small; match them so the filter button
         # reads as part of the same icon set rather than standing out larger
         self.state_filter_button.setIconSize(
-            QSize(_SMALL_ICON_SIZE, _SMALL_ICON_SIZE)
+            QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE)
         )
         self.state_filter_button.setCheckable(True)
         self.state_filter_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -359,8 +359,8 @@ class MainWindow(QMainWindow):
         self.table_splitter.setStretchFactor(0, 3)
         self.table_splitter.setStretchFactor(1, 2)
         self.rail = QWidget()
-        self.refresh_button = _icon_button(
-            self.rail, "Refresh", _draw_refresh, "Refresh"
+        self.refresh_button = icon_button(
+            self.rail, "Refresh", draw_refresh, "Refresh"
         )
         # the rail is exactly as wide as the Refresh button it carries; no
         # padding is added to the width, so it stays as narrow as the button
@@ -392,8 +392,8 @@ class MainWindow(QMainWindow):
         # the Create button lives inside the title field, flush to its right
         # edge; it shares the icon machinery with the other icon buttons and
         # is redrawn with the palette
-        self.create_button = _icon_button(
-            self.title_input, "Create (Enter)", _draw_create, "Create"
+        self.create_button = icon_button(
+            self.title_input, "Create (Enter)", draw_create, "Create"
         )
         self.create_button.setAccessibleName("Create")
         # a fixed width makes it an easy click target at the right end of the
@@ -419,10 +419,10 @@ class MainWindow(QMainWindow):
         # on top of it
         self.bottom_bar.setAutoFillBackground(True)
         self.bottom_bar.setBackgroundRole(_CREATE_BAR_BACKGROUND_ROLE)
-        self.clear_target_button = _icon_button(
-            self.bottom_bar, "Clear destination", _draw_cross, "ClearTarget"
+        self.clear_target_button = icon_button(
+            self.bottom_bar, "Clear destination", draw_cross, "ClearTarget"
         )
-        self.clear_target_button.setIconSize(QSize(_SMALL_ICON_SIZE, _SMALL_ICON_SIZE))
+        self.clear_target_button.setIconSize(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
         self.clear_target_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.clear_target_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clear_target_button.hide()
@@ -935,7 +935,7 @@ class MainWindow(QMainWindow):
             QEvent.Type.MouseMove,
             QEvent.Type.HoverMove,
         ):
-            close = cast(_IconButton, self.title_bar.close_button)
+            close = cast(IconButton, self.title_bar.close_button)
             last_column_x = close.mapTo(self, QPoint(close.width() - 1, 0)).x()
             mouse = cast(QMouseEvent, event)
             if _forward_to_close_button(
@@ -953,7 +953,7 @@ class MainWindow(QMainWindow):
             QEvent.Type.Leave,
             QEvent.Type.HoverLeave,
         ):
-            close = cast(_IconButton, self.title_bar.close_button)
+            close = cast(IconButton, self.title_bar.close_button)
             close.set_forced_hover(False)
             self._close_hover_forced = False
 

@@ -1,7 +1,7 @@
 from freezegun import freeze_time
 from PySide6.QtCore import QPoint, QSize, Qt
 
-from mktsk.gui.icons import _ICON_SIZE
+from mktsk.gui.icons import ICON_SIZE
 from mktsk.gui.taskrow import STATE_ROLE
 from mktsk.tasks import close_task
 from tests.gui_helpers import (
@@ -253,14 +253,14 @@ def test_a_closed_row_offers_only_the_resume_action(window, tmp_path, make_task)
 
 def _rendered(button):
     """The pixels of the icon a button carries, for comparing two of them."""
-    image = button.icon().pixmap(QSize(_ICON_SIZE, _ICON_SIZE)).toImage()
+    image = button.icon().pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
     step = image.width() / image.deviceIndependentSize().width()
     return [
         [
             image.pixelColor(round(x * step), round(y * step)).rgba()
-            for x in range(_ICON_SIZE)
+            for x in range(ICON_SIZE)
         ]
-        for y in range(_ICON_SIZE)
+        for y in range(ICON_SIZE)
     ]
 
 

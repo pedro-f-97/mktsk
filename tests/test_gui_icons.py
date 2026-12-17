@@ -23,47 +23,47 @@ from mktsk.gui.app_icon import (
     set_app_identity,
 )
 from mktsk.gui.icons import (
-    _ICON_SIZE,
-    _draw_close,
-    _draw_folder,
-    _draw_maximize,
-    _draw_menu,
-    _draw_minimize,
-    _draw_plus,
-    _draw_refresh,
-    _draw_reopen,
-    _draw_restore,
-    _draw_state,
-    _draw_window_close,
-    _icon_button,
-    _IconButton,
+    ICON_SIZE,
+    IconButton,
     _stroked_icon,
+    draw_close,
+    draw_folder,
+    draw_maximize,
+    draw_menu,
+    draw_minimize,
+    draw_plus,
+    draw_refresh,
+    draw_reopen,
+    draw_restore,
+    draw_state,
+    draw_window_close,
+    icon_button,
 )
 
 
 def _ink(draw):
     """Renders an icon and returns its ink, one cell per logical pixel."""
     icon = _stroked_icon(QColor("#000000"), draw)
-    image = icon.pixmap(QSize(_ICON_SIZE, _ICON_SIZE)).toImage()
+    image = icon.pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
     step = image.width() / image.deviceIndependentSize().width()
     return [
         [
             image.pixelColor(round(x * step), round(y * step)).alpha() > 0
-            for x in range(_ICON_SIZE)
+            for x in range(ICON_SIZE)
         ]
-        for y in range(_ICON_SIZE)
+        for y in range(ICON_SIZE)
     ]
 
 
 def _painted(ink, along, at):
     """Whether a line of the icon has ink, across a row or a column."""
     if along == "column":
-        return any(ink[y][at] for y in range(_ICON_SIZE))
+        return any(ink[y][at] for y in range(ICON_SIZE))
     return any(ink[at])
 
 
 def test_the_folder_outline_is_closed(qapp):
-    ink = _ink(_draw_folder)
+    ink = _ink(draw_folder)
 
     # every side of a closed folder is drawn, the left one like the right one
     assert _painted(ink, "column", 1) is True
@@ -75,7 +75,7 @@ def test_the_folder_outline_is_closed(qapp):
 
 
 def test_the_folder_has_a_tab_and_not_just_a_box(qapp):
-    ink = _ink(_draw_folder)
+    ink = _ink(draw_folder)
 
     # the tab stands above the body, so the top is inked on the left only
     assert ink[4][5] is True
@@ -84,21 +84,21 @@ def test_the_folder_has_a_tab_and_not_just_a_box(qapp):
 
 
 def test_the_plus_is_symmetric_about_its_centre(qapp):
-    ink = _ink(_draw_plus)
-    last = _ICON_SIZE - 1
-    centre = _ICON_SIZE // 2
+    ink = _ink(draw_plus)
+    last = ICON_SIZE - 1
+    centre = ICON_SIZE // 2
 
     # the bars cross at the middle of the icon, and reach as far either side
     assert ink[centre][centre] is True
-    for offset in range(_ICON_SIZE):
+    for offset in range(ICON_SIZE):
         assert ink[centre][offset] == ink[centre][last - offset]
         assert ink[offset][centre] == ink[last - offset][centre]
 
 
 def test_the_state_icon_is_a_ring_with_a_dot(qapp):
-    ink = _ink(_draw_state)
-    last = _ICON_SIZE - 1
-    centre = _ICON_SIZE // 2
+    ink = _ink(draw_state)
+    last = ICON_SIZE - 1
+    centre = ICON_SIZE // 2
 
     # the ring and the dot inside it both sit on the middle of the icon
     assert ink[centre][centre] is True
@@ -106,12 +106,12 @@ def test_the_state_icon_is_a_ring_with_a_dot(qapp):
     assert ink[centre][5] is False
 
     # and the ring is a ring: the same on both sides of the middle
-    for offset in range(_ICON_SIZE):
+    for offset in range(ICON_SIZE):
         assert ink[centre][offset] == ink[centre][last - offset]
 
 
 def test_the_close_icon_is_a_box_with_a_lid(qapp):
-    ink = _ink(_draw_close)
+    ink = _ink(draw_close)
 
     # the lid is a band across the top, with a slot in the middle of it
     assert _painted(ink, "row", 3) is True
@@ -125,17 +125,17 @@ def test_the_close_icon_is_a_box_with_a_lid(qapp):
 def test_the_reopen_icon_is_not_the_resume_icon(qapp):
     # reopening an archived task is not adding a note, so the two icons must
     # draw different images
-    assert _ink(_draw_reopen) != _ink(_draw_plus)
+    assert _ink(draw_reopen) != _ink(draw_plus)
 
 
 def test_the_refresh_icon_is_not_the_reopen_icon(qapp):
     # reloading the listing turns one way, restoring a task the other
-    assert _ink(_draw_refresh) != _ink(_draw_reopen)
+    assert _ink(draw_refresh) != _ink(draw_reopen)
 
 
 def _leading_ink(icon):
     """The first painted pixel of an icon, which is its stroke colour."""
-    image = icon.pixmap(QSize(_ICON_SIZE, _ICON_SIZE)).toImage()
+    image = icon.pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
     for y in range(image.height()):
         for x in range(image.width()):
             color = image.pixelColor(x, y)
@@ -151,16 +151,16 @@ def test_the_button_icon_follows_the_palette(qapp):
     palette.setColor(QPalette.ColorRole.ButtonText, QColor("#ffffff"))
     dark.setPalette(palette)
 
-    light_button = _icon_button(light, "Up", _draw_refresh, "Up")
-    dark_button = _icon_button(dark, "Up", _draw_refresh, "Up")
+    light_button = icon_button(light, "Up", draw_refresh, "Up")
+    dark_button = icon_button(dark, "Up", draw_refresh, "Up")
 
     assert _leading_ink(light_button.icon()) != _leading_ink(dark_button.icon())
 
 
 def test_the_disabled_icon_differs_from_the_enabled_one(qapp):
     parent = QWidget()
-    button = _icon_button(parent, "Up", _draw_refresh, "Up")
-    size = QSize(_ICON_SIZE, _ICON_SIZE)
+    button = icon_button(parent, "Up", draw_refresh, "Up")
+    size = QSize(ICON_SIZE, ICON_SIZE)
 
     enabled = button.icon().pixmap(size, QIcon.Mode.Normal).toImage()
     disabled = button.icon().pixmap(size, QIcon.Mode.Disabled).toImage()
@@ -177,20 +177,20 @@ def _same_colour(a, b):
     )
 
 
-def test_a_plain_icon_button_is_not_flat_filled_on_hover(qapp, qtbot):
+def test_a_plainicon_button_is_not_flat_filled_on_hover(qapp, qtbot):
     """A button outside the title bar keeps native painting on hover.
 
     Only the window title bar buttons use the custom full-button fill. A plain
-    _IconButton keeps the native QToolButton painting, so a hover does not
+    IconButton keeps the native QToolButton painting, so a hover does not
     colour the whole button with the hover colour.
     """
     parent = QWidget()
     qtbot.addWidget(parent)
 
-    button = _icon_button(parent, "Up", _draw_refresh, "Up")
+    button = icon_button(parent, "Up", draw_refresh, "Up")
     button.resize(button.sizeHint())
 
-    cast(_IconButton, button)._hovered = True
+    cast(IconButton, button)._hovered = True
     button.update()
 
     image = QImage(button.size(), QImage.Format.Format_ARGB32_Premultiplied)
@@ -659,7 +659,7 @@ def test_the_drawn_icon_follows_the_palette(window, qapp):
 
 
 def test_the_menu_icon_draws_three_horizontal_bars(qapp):
-    ink = _ink(_draw_menu)
+    ink = _ink(draw_menu)
 
     # three separate bars, at the width of the window control icons
     for y in (5, 9, 13):
@@ -675,22 +675,22 @@ def test_the_menu_icon_draws_three_horizontal_bars(qapp):
 
 
 def test_the_menu_icon_matches_the_window_control_scale(qapp):
-    menu = _ink(_draw_menu)
-    minimize = _ink(_draw_minimize)
+    menu = _ink(draw_menu)
+    minimize = _ink(draw_minimize)
 
     # a bar is drawn exactly like the minimize line, on its own row
     assert menu[5] == minimize[9]
 
 
 def test_the_menu_icon_builds_a_non_null_icon(qapp):
-    assert not _stroked_icon(QColor("#000000"), _draw_menu).isNull()
+    assert not _stroked_icon(QColor("#000000"), draw_menu).isNull()
 
 
 _WINDOW_CONTROL_ICONS = (
-    _draw_minimize,
-    _draw_maximize,
-    _draw_restore,
-    _draw_window_close,
+    draw_minimize,
+    draw_maximize,
+    draw_restore,
+    draw_window_close,
 )
 
 
@@ -721,6 +721,6 @@ def test_the_window_control_icons_follow_the_palette(qapp):
     dark.setPalette(dark_palette)
 
     for draw in _WINDOW_CONTROL_ICONS:
-        light_button = _icon_button(light, "Minimize", draw, "Minimize")
-        dark_button = _icon_button(dark, "Minimize", draw, "Minimize")
+        light_button = icon_button(light, "Minimize", draw, "Minimize")
+        dark_button = icon_button(dark, "Minimize", draw, "Minimize")
         assert _leading_ink(light_button.icon()) != _leading_ink(dark_button.icon())
