@@ -1,6 +1,7 @@
 """The main window, over the task logic the CLI uses."""
 
 import datetime
+import functools
 import sys
 from pathlib import Path
 from typing import cast
@@ -1164,13 +1165,14 @@ class MainWindow(QMainWindow):
 
         panel.listing.select_task(path)
 
-    def _on_task_select_requested(self, path: Path) -> None:
+    def _on_task_select_requested(self, source: TaskListing, path: Path) -> None:
         """Selects a task in whichever tab holds it, switching tabs as needed.
 
         The signal is only emitted when the path is not in the emitting tab's
         own rows, so the search covers every tab's listing.
 
         Args:
+            source: the listing that emitted the request.
             path: the .md of the task, or the archive that holds it.
         """
         for index in range(self.tabs.count()):
@@ -1183,9 +1185,7 @@ class MainWindow(QMainWindow):
             # the current tab, so it must already be the tab holding the row
             self._select_tab(self.tabs.tabText(index))
             listing.show_item(item)
-            sender = self.sender()
-            if isinstance(sender, TaskListing):
-                sender._selection_handled = True
+            source.mark_selection_handled()
             return
 
     def _active_listing(self) -> TaskListing | None:
@@ -1298,7 +1298,9 @@ class MainWindow(QMainWindow):
         )
         tab.destination_requested.connect(self.select_destination)
         tab.collapse_toggled.connect(self._on_collapse_toggled)
-        tab.task_select_requested.connect(self._on_task_select_requested)
+        tab.task_select_requested.connect(
+            functools.partial(self._on_task_select_requested, tab)
+        )
         # the preview follows the selection through the same path the action
         # bar takes, so nothing of it needs a special case for `Esc` or a click
         # on a category heading

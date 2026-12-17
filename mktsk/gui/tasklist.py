@@ -197,6 +197,10 @@ class TaskListing(QListWidget):
         self.task_select_requested.emit(path)
         return self._selection_handled
 
+    def mark_selection_handled(self) -> None:
+        """Records that the window selected the row of the last task request."""
+        self._selection_handled = True
+
     def show_item(self, item: QListWidgetItem) -> None:
         """Selects a task row and scrolls it into view once the layout settles.
 

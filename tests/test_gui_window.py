@@ -565,3 +565,17 @@ def test_show_item_selects_the_row_and_runs_the_deferred_scroll(
 
     assert listing.currentItem() is last
     assert visible.intersects(listing.visualItemRect(last))
+
+
+def test_select_handler_marks_the_emitting_listing_as_handled(
+    window, tmp_path, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    closed = make_task(tmp_path / "Archive", "260924", "Old")
+    tasks.close_task(closed.parent, "Old")
+    window.navigate_to(tmp_path)
+    closed_listing = task_listing(window, "Closed")
+
+    window._on_task_select_requested(closed_listing, file)
+
+    assert closed_listing.select_task(file) is True
