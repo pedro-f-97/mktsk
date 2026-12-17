@@ -27,7 +27,7 @@ Issues = "https://github.com/pedro-f-97/mktsk/issues"
 
 [project.scripts]
 mktsk = "mktsk.main:main"
-mktsk-gui = "mktsk.gui:main"
+mktsk-gui = "mktsk.gui.app:main"
 
 [project.optional-dependencies]
 # Pinned to the versions in .venv so CI results are reproducible: a new ruff with

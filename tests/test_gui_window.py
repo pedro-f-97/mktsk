@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 
 from mktsk import tasks
 from mktsk.gui import MainWindow
-from mktsk.gui import main as gui_main
+from mktsk.gui.app import main as gui_main
 from mktsk.gui.titlebar import TITLEBAR_HEIGHT
 from mktsk.gui.tray import TrayController
 from mktsk.gui.window import (
