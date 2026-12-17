@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
 )
 
-from mktsk.gui.taskrow import _ENTRY_ROLE
+from mktsk.gui.taskrow import ENTRY_ROLE
 
 
 def fill_task(file, activity, state, count):
@@ -99,7 +99,7 @@ def find_task(window, path, title="Active"):
     listing = task_listing(window, title)
     for index in range(listing.count()):
         item = listing.item(index)
-        entry = item.data(_ENTRY_ROLE)
+        entry = item.data(ENTRY_ROLE)
         if entry is not None and entry.file == path:
             return item
     raise AssertionError(f"{path} is not listed in the {title} tab")

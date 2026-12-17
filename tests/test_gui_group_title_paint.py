@@ -2,7 +2,7 @@
 
 from PySide6.QtWidgets import QStyledItemDelegate
 
-from mktsk.gui.taskrow import _COUNT_ROLE
+from mktsk.gui.taskrow import COUNT_ROLE
 from tests.gui_helpers import find_task, task_listing
 
 
@@ -28,7 +28,7 @@ def test_a_group_row_skips_the_base_paint(window, tmp_path, make_task, monkeypat
 
     listing.viewport().repaint()
 
-    assert heading.data(_COUNT_ROLE) is None
+    assert heading.data(COUNT_ROLE) is None
     assert listing.row(heading) not in painted
 
 
@@ -41,5 +41,5 @@ def test_a_task_row_keeps_the_base_paint(window, tmp_path, make_task, monkeypatc
 
     listing.viewport().repaint()
 
-    assert task.data(_COUNT_ROLE) is not None
+    assert task.data(COUNT_ROLE) is not None
     assert listing.row(task) in painted

@@ -13,7 +13,7 @@ from mktsk.gui.reminders_scheduler import ReminderScheduler
 from mktsk.gui.selection import _SELECTION_INDICATOR_GAP
 from mktsk.gui.shortcuts import ShortcutRegistry
 from mktsk.gui.tasklist import TaskListing
-from mktsk.gui.taskrow import _COUNT_ROLE, _ENTRY_ROLE
+from mktsk.gui.taskrow import COUNT_ROLE, ENTRY_ROLE
 from mktsk.tasks import close_task
 from tests.gui_helpers import (
     action_bar,
@@ -475,8 +475,8 @@ def _listing_of(qtbot, count):
     )
     for index in range(count):
         item = QListWidgetItem(f"18/09/2026  Task {index}")
-        item.setData(_ENTRY_ROLE, entry)
-        item.setData(_COUNT_ROLE, "1")
+        item.setData(ENTRY_ROLE, entry)
+        item.setData(COUNT_ROLE, "1")
         rows.addItem(item)
     QApplication.processEvents()
     return rows

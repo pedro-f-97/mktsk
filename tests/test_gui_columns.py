@@ -19,17 +19,17 @@ from mktsk import helpers, listing, parsing
 from mktsk.gui.selection import _SELECTION_INDICATOR_GAP
 from mktsk.gui.tasklist import _TASK_MAX_WIDTH, TaskListing, TaskPanel
 from mktsk.gui.taskrow import (
-    _AGE_ROLE,
-    _COLUMN_PADDING,
-    _COUNT_ROLE,
-    _ENTRY_ROLE,
-    _STATE_ROLE,
+    AGE_ROLE,
+    COLUMN_PADDING,
+    COUNT_ROLE,
+    ENTRY_ROLE,
+    STATE_ROLE,
     _column_widths,
-    _date_cell,
     _FlatHeaderStyle,
     _header_hairline,
     _heading_width,
-    _relative_age,
+    date_cell,
+    relative_age,
 )
 from mktsk.gui.theme import ThemeMode, apply_theme_mode, mono_font
 from tests.gui_helpers import (
@@ -109,7 +109,7 @@ def test_the_date_column_starts_as_wide_as_a_date(qtbot):
     text = QFontMetrics(QApplication.font()).horizontalAdvance("dd/mm/yyyy")
 
     assert header.sectionSize(0) == columns.date
-    assert text <= header.sectionSize(0) <= text + 2 * _COLUMN_PADDING
+    assert text <= header.sectionSize(0) <= text + 2 * COLUMN_PADDING
     assert header.sectionSize(0) < 1.5 * text + _SELECTION_INDICATOR_GAP
 
 
@@ -118,7 +118,7 @@ def test_the_state_column_starts_wide_enough_for_every_state(qtbot):
     body = QFontMetrics(QApplication.font())
     widest = max(body.horizontalAdvance(state) for state in parsing.STATES)
 
-    assert panel.header.sectionSize(3) >= widest + 2 * _COLUMN_PADDING
+    assert panel.header.sectionSize(3) >= widest + 2 * COLUMN_PADDING
 
 
 def test_the_date_section_can_be_dragged_narrower_and_wider(qtbot):
@@ -175,13 +175,13 @@ def _task_entry(folder, title):
     )
 
 
-def test_the_date_cell_reads_the_date_of_a_task_folder(tmp_path):
+def test_thedate_cell_reads_the_date_of_a_task_folder(tmp_path):
     entry = _task_entry(tmp_path / "260918 - Foo", "Foo")
 
-    assert _date_cell(entry) == "18/09/2026"
+    assert date_cell(entry) == "18/09/2026"
 
 
-def test_the_date_cell_reads_a_closed_task_from_its_archive(tmp_path):
+def test_thedate_cell_reads_a_closed_task_from_its_archive(tmp_path):
     entry = listing.TaskEntry(
         date=datetime.date(2026, 9, 18),
         title="Foo",
@@ -191,13 +191,13 @@ def test_the_date_cell_reads_a_closed_task_from_its_archive(tmp_path):
         state="closed",
     )
 
-    assert _date_cell(entry) == "18/09/2026"
+    assert date_cell(entry) == "18/09/2026"
 
 
-def test_the_date_cell_falls_back_to_the_raw_prefix(tmp_path):
+def test_thedate_cell_falls_back_to_the_raw_prefix(tmp_path):
     entry = _task_entry(tmp_path / "991332 - Foo", "Foo")
 
-    assert _date_cell(entry) == "991332"
+    assert date_cell(entry) == "991332"
 
 
 def test_a_task_row_paints_the_date_in_the_date_column(
@@ -229,7 +229,7 @@ def test_a_task_row_paints_only_the_description_in_the_task_column(
     assert "18/09/2026" not in texts[1][2]
 
 
-def test_a_row_that_is_not_a_task_gets_no_date_cell(
+def test_a_row_that_is_not_a_task_gets_nodate_cell(
     monkeypatch, window, tmp_path, make_task
 ):
     make_task(tmp_path, "260918", "Foo")
@@ -240,7 +240,7 @@ def test_a_row_that_is_not_a_task_gets_no_date_cell(
 
     texts = [text for _, _, text, _ in row_texts(painted_texts(monkeypatch, rows), row)]
 
-    assert heading.data(_COUNT_ROLE) is None
+    assert heading.data(COUNT_ROLE) is None
     # the group title is painted, followed by the group's task count; the row
     # still carries no date cell
     assert texts == [heading.text().upper(), "1"]
@@ -300,8 +300,8 @@ def _entry(title):
 
 def _add(rows, title):
     item = QListWidgetItem(helpers.readable_title(title))
-    item.setData(_ENTRY_ROLE, _entry(title))
-    item.setData(_COUNT_ROLE, "1")
+    item.setData(ENTRY_ROLE, _entry(title))
+    item.setData(COUNT_ROLE, "1")
     rows.addItem(item)
     return item
 
@@ -327,14 +327,14 @@ def _title_of_width(font, target):
 
 def _title_width(item):
     """The width the description of a row needs, with its padding."""
-    title = helpers.readable_title(item.data(_ENTRY_ROLE).title)
-    return QFontMetrics(item.font()).horizontalAdvance(title) + 2 * _COLUMN_PADDING
+    title = helpers.readable_title(item.data(ENTRY_ROLE).title)
+    return QFontMetrics(item.font()).horizontalAdvance(title) + 2 * COLUMN_PADDING
 
 
 def _growing_title(rows):
     """A title that lands between the default task width and the cap."""
     default = rows.header.default_task_width
-    target = default + (_TASK_MAX_WIDTH - default) // 2 - _COLUMN_PADDING
+    target = default + (_TASK_MAX_WIDTH - default) // 2 - COLUMN_PADDING
     return _title_of_width(rows.font(), target)
 
 
@@ -373,7 +373,7 @@ def test_a_description_past_the_cap_stops_the_column_and_elides(qtbot, monkeypat
     painted = painted_texts(monkeypatch, rows)
     row = QRect(rows.visualItemRect(item))
     task_text = row_texts(painted, row)[1][2]
-    assert task_text != helpers.readable_title(item.data(_ENTRY_ROLE).title)
+    assert task_text != helpers.readable_title(item.data(ENTRY_ROLE).title)
     assert task_text.endswith("\N{HORIZONTAL ELLIPSIS}")
 
 
@@ -437,20 +437,20 @@ TODAY = datetime.date(2026, 10, 2)
 
 
 def test_activity_of_today_reads_today():
-    assert _relative_age(TODAY, TODAY) == "today"
+    assert relative_age(TODAY, TODAY) == "today"
 
 
 def test_activity_of_yesterday_reads_yesterday():
-    assert _relative_age(TODAY - datetime.timedelta(days=1), TODAY) == "yesterday"
+    assert relative_age(TODAY - datetime.timedelta(days=1), TODAY) == "yesterday"
 
 
 def test_activity_of_an_older_day_counts_the_days():
-    assert _relative_age(TODAY - datetime.timedelta(days=5), TODAY) == "5 days ago"
+    assert relative_age(TODAY - datetime.timedelta(days=5), TODAY) == "5 days ago"
 
 
 def test_activity_of_a_day_to_come_reads_today():
     # a folder named with a date that has not come yet is still a task here
-    assert _relative_age(TODAY + datetime.timedelta(days=3), TODAY) == "today"
+    assert relative_age(TODAY + datetime.timedelta(days=3), TODAY) == "today"
 
 
 def test_a_column_rect_comes_from_the_header(window, tmp_path, make_task):
@@ -549,9 +549,9 @@ def test_a_heading_fits_the_column_it_sits_over(qtbot):
 
 def _header(qtbot, width):
     """A header of its own, over a row as wide as the test asks for."""
-    from mktsk.gui.taskrow import _ColumnHeader
+    from mktsk.gui.taskrow import ColumnHeader
 
-    header = _ColumnHeader(25)
+    header = ColumnHeader(25)
     qtbot.addWidget(header)
     header.setFixedHeight(25)
     header.resize(width, header.sizeHint().height())
@@ -645,7 +645,7 @@ def test_a_row_carries_the_number_of_interventions_of_the_task(
 
     window.navigate_to(tmp_path)
 
-    assert find_task(window, file).data(_COUNT_ROLE) == "2"
+    assert find_task(window, file).data(COUNT_ROLE) == "2"
 
 
 @freeze_time("2026-10-02")
@@ -655,7 +655,7 @@ def test_a_task_without_interventions_carries_none(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert find_task(window, file).data(_COUNT_ROLE) == "0"
+    assert find_task(window, file).data(COUNT_ROLE) == "0"
 
 
 @freeze_time("2026-10-02")
@@ -664,7 +664,7 @@ def test_a_row_carries_the_age_of_the_last_activity(window, tmp_path, make_task)
 
     window.navigate_to(tmp_path)
 
-    assert find_task(window, file).data(_AGE_ROLE) == "14 days ago"
+    assert find_task(window, file).data(AGE_ROLE) == "14 days ago"
 
 
 @freeze_time("2026-10-02")
@@ -673,7 +673,7 @@ def test_a_task_worked_on_today_reads_today(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert find_task(window, file).data(_AGE_ROLE) == "today"
+    assert find_task(window, file).data(AGE_ROLE) == "today"
 
 
 @freeze_time("2026-10-02")
@@ -683,8 +683,8 @@ def test_a_heading_carries_no_activity(window, tmp_path, make_task):
     window.navigate_to(tmp_path)
     heading = task_listing(window).item(0)
 
-    assert heading.data(_COUNT_ROLE) is None
-    assert heading.data(_AGE_ROLE) is None
+    assert heading.data(COUNT_ROLE) is None
+    assert heading.data(AGE_ROLE) is None
 
 
 @freeze_time("2026-10-02")
@@ -703,9 +703,9 @@ def test_the_tasks_keep_the_order_the_listing_gives(window, tmp_path, make_task)
     ]
     rows = task_listing(window)
     shown = [
-        rows.item(index).data(_ENTRY_ROLE).file
+        rows.item(index).data(ENTRY_ROLE).file
         for index in range(rows.count())
-        if rows.item(index).data(_ENTRY_ROLE) is not None
+        if rows.item(index).data(ENTRY_ROLE) is not None
     ]
 
     assert shown == listed
@@ -721,8 +721,8 @@ def test_resuming_a_task_shows_the_intervention_it_added(
 
     action_bar(window, file).resume_button.click()
 
-    assert find_task(window, file).data(_COUNT_ROLE) == "2"
-    assert find_task(window, file).data(_AGE_ROLE) == "today"
+    assert find_task(window, file).data(COUNT_ROLE) == "2"
+    assert find_task(window, file).data(AGE_ROLE) == "today"
 
 
 def test_the_state_is_painted_over_the_state_column(window, tmp_path, make_task):
@@ -776,7 +776,7 @@ def test_the_state_column_fits_the_widest_bracketed_state_in_mono(qtbot):
     mono = QFontMetrics(mono_font(QApplication.font()))
     widest = max(mono.horizontalAdvance(f"[{state}]") for state in parsing.STATES)
 
-    assert panel.header.sectionSize(3) >= widest + 2 * _COLUMN_PADDING
+    assert panel.header.sectionSize(3) >= widest + 2 * COLUMN_PADDING
 
 
 def test_the_state_tag_is_painted_in_the_mono_font(qtbot, monkeypatch):
@@ -793,9 +793,9 @@ def test_the_state_tag_is_painted_in_the_mono_font(qtbot, monkeypatch):
         interventions=0,
         state="open",
     )
-    item.setData(_ENTRY_ROLE, entry)
-    item.setData(_STATE_ROLE, "open")
-    item.setData(_COUNT_ROLE, "0")
+    item.setData(ENTRY_ROLE, entry)
+    item.setData(STATE_ROLE, "open")
+    item.setData(COUNT_ROLE, "0")
     rows.addItem(item)
 
     painted = painted_texts(monkeypatch, rows)
@@ -847,9 +847,9 @@ def test_changing_the_theme_scheme_recolours_the_state_tag_without_rebuilding_th
         interventions=0,
         state="open",
     )
-    item.setData(_ENTRY_ROLE, entry)
-    item.setData(_STATE_ROLE, "open")
-    item.setData(_COUNT_ROLE, "0")
+    item.setData(ENTRY_ROLE, entry)
+    item.setData(STATE_ROLE, "open")
+    item.setData(COUNT_ROLE, "0")
     rows.addItem(item)
 
     # the same listing is repainted after the scheme changes: it is not rebuilt

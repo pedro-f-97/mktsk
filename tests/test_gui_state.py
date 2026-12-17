@@ -2,7 +2,7 @@ from freezegun import freeze_time
 from PySide6.QtCore import QPoint, QSize, Qt
 
 from mktsk.gui.icons import _ICON_SIZE
-from mktsk.gui.taskrow import _STATE_ROLE
+from mktsk.gui.taskrow import STATE_ROLE
 from mktsk.tasks import close_task
 from tests.gui_helpers import (
     action_bar,
@@ -21,7 +21,7 @@ def test_a_row_carries_the_state_of_the_task(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert find_task(window, file).data(_STATE_ROLE) == "open"
+    assert find_task(window, file).data(STATE_ROLE) == "open"
 
 
 def test_a_row_carries_the_state_written_in_the_file(window, tmp_path, make_task):
@@ -33,7 +33,7 @@ def test_a_row_carries_the_state_written_in_the_file(window, tmp_path, make_task
 
     window.navigate_to(tmp_path)
 
-    assert find_task(window, file).data(_STATE_ROLE) == "waiting"
+    assert find_task(window, file).data(STATE_ROLE) == "waiting"
 
 
 def test_a_heading_carries_no_state(window, tmp_path, make_task):
@@ -41,7 +41,7 @@ def test_a_heading_carries_no_state(window, tmp_path, make_task):
 
     window.navigate_to(tmp_path)
 
-    assert task_listing(window).item(0).data(_STATE_ROLE) is None
+    assert task_listing(window).item(0).data(STATE_ROLE) is None
 
 
 def test_the_action_offers_the_three_open_states(window, tmp_path, make_task):
@@ -80,7 +80,7 @@ def test_the_action_changes_the_state_and_the_list(window, tmp_path, make_task):
     assert file.read_text(encoding="utf-8") == (
         '# 18/09/2026\n\n\n[mktsk:2026-10-02T09:40]: # "in-progress"\n'
     )
-    assert find_task(window, file).data(_STATE_ROLE) == "in-progress"
+    assert find_task(window, file).data(STATE_ROLE) == "in-progress"
 
 
 @freeze_time("2026-10-02 09:40")
@@ -92,7 +92,7 @@ def test_the_action_keeps_the_active_tab(window, tmp_path, make_task):
     bar.state_button.menu().actions()[2].trigger()
 
     assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
-    assert find_task(window, file).data(_STATE_ROLE) == "waiting"
+    assert find_task(window, file).data(STATE_ROLE) == "waiting"
 
 
 def test_the_action_without_a_selection_changes_nothing(
@@ -190,7 +190,7 @@ def test_closing_moves_the_task_to_the_closed_tab(window, tmp_path, make_task):
     assert tab_titles(window) == ["Active", "Closed"]
     assert tab_labels(window) == []
     assert tab_labels(window, "Closed") == [tmp_path.name, "18/09/2026  Foo"]
-    assert task_listing(window, "Closed").item(1).data(_STATE_ROLE) == "closed"
+    assert task_listing(window, "Closed").item(1).data(STATE_ROLE) == "closed"
 
 
 def test_closed_tasks_are_hidden_from_the_other_tabs(window, tmp_path, make_task):
@@ -291,7 +291,7 @@ def test_resuming_a_closed_task_reopens_it(window, tmp_path, make_task, fake_ope
     # the task is back among the open ones and its .md is opened
     assert tab_titles(window) == ["Active"]
     assert fake_open == [folder / "Foo.md"]
-    assert find_task(window, folder / "Foo.md").data(_STATE_ROLE) == "in-progress"
+    assert find_task(window, folder / "Foo.md").data(STATE_ROLE) == "in-progress"
 
 
 def test_resuming_a_closed_task_reports_a_failure(

@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 from mktsk.gui import selection, taskrow
 from mktsk.gui.selection import _SELECTION_INDICATOR_GAP, _cell_pen, _contrast_ratio
 from mktsk.gui.tasklist import TaskPanel
-from mktsk.gui.taskrow import _AGE_ROLE
+from mktsk.gui.taskrow import AGE_ROLE
 from tests.gui_helpers import (
     find_task,
     painted_texts,
@@ -657,7 +657,7 @@ def test_a_selected_row_elides_at_the_cut_edge(
     item = listing.currentItem()
     full = QRect(0, 0, listing.header.length(), listing.delegate.min_height)
     activity = listing.column_rect(full, 5)
-    advance = QFontMetrics(listing.font()).horizontalAdvance(item.data(_AGE_ROLE))
+    advance = QFontMetrics(listing.font()).horizontalAdvance(item.data(AGE_ROLE))
     # paint at a width that really cuts the age cell
     visible = min(advance - 2, activity.width() - 1)
     width = activity.left() + visible
@@ -667,8 +667,8 @@ def test_a_selected_row_elides_at_the_cut_edge(
 
     assert visible > 0
     fm = QFontMetrics(listing.font())
-    age_text = texts[5][2] if len(texts) > 5 else item.data(_AGE_ROLE)
-    assert age_text != item.data(_AGE_ROLE)
+    age_text = texts[5][2] if len(texts) > 5 else item.data(AGE_ROLE)
+    assert age_text != item.data(AGE_ROLE)
     assert fm.horizontalAdvance(age_text) <= visible
     for rect, flags, text, font in texts:
         if not text or not row.intersects(rect):

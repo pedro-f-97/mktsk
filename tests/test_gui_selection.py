@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QApplication
 
 from mktsk import tasks
 from mktsk.gui.tasklist import TaskListing
-from mktsk.gui.taskrow import _ENTRY_ROLE
+from mktsk.gui.taskrow import ENTRY_ROLE
 from tests.gui_helpers import (
     find_task,
     select_directory,
@@ -26,7 +26,7 @@ def test_select_task_selects_the_row_and_scrolls_it_into_view(
     qtbot.wait(1)
     listing = task_listing(window)
     last = listing.item(listing.count() - 1)
-    file = last.data(_ENTRY_ROLE).file
+    file = last.data(ENTRY_ROLE).file
     visible = QRect(QPoint(0, 0), listing.viewport().size())
     listing.verticalScrollBar().setValue(0)
 
@@ -142,7 +142,7 @@ def test_scroll_to_path_on_cleared_listing_does_nothing(qapp):
 
     from mktsk import listing
     from mktsk.gui.tasklist import TaskListing
-    from mktsk.gui.taskrow import _ENTRY_ROLE
+    from mktsk.gui.taskrow import ENTRY_ROLE
 
     task_list = TaskListing()
     entry = listing.TaskEntry(
@@ -156,7 +156,7 @@ def test_scroll_to_path_on_cleared_listing_does_nothing(qapp):
     )
     from PySide6.QtWidgets import QListWidgetItem
     item = QListWidgetItem()
-    item.setData(_ENTRY_ROLE, entry)
+    item.setData(ENTRY_ROLE, entry)
     task_list.addItem(item)
 
     # Clear the listing

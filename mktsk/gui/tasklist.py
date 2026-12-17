@@ -43,16 +43,16 @@ from .selection import (
     _SELECTION_INDICATOR_GAP,
 )
 from .taskrow import (
-    _CATEGORY_ROLE,
-    _COLLAPSED_ROLE,
-    _COLUMN_PADDING,
-    _COUNT_ROLE,
-    _ENTRY_ROLE,
-    _GROUP_COUNT_ROLE,
-    _ColumnHeader,
-    _group_chevron_cell,
-    _order_key,
-    _TaskDelegate,
+    CATEGORY_ROLE,
+    COLLAPSED_ROLE,
+    COLUMN_PADDING,
+    COUNT_ROLE,
+    ENTRY_ROLE,
+    GROUP_COUNT_ROLE,
+    ColumnHeader,
+    TaskDelegate,
+    group_chevron_cell,
+    order_key,
 )
 
 # the mime type a drag of a task carries: the folder of the task, so a drop
@@ -87,11 +87,11 @@ class TaskListing(QListWidget):
         super().__init__(parent)
         self.action_bar = _ActionBar(self.viewport())
         self.inset = self.action_bar.minimumSizeHint().width() + 2 * _ACTION_BAR_PADDING
-        self.header = _ColumnHeader(
+        self.header = ColumnHeader(
             self.action_bar.minimumSizeHint().height()
         )
         self.accordion_height = self.action_bar.sizeHint().height()
-        self.delegate = _TaskDelegate(
+        self.delegate = TaskDelegate(
             self.action_bar.minimumSizeHint().height(),
             self.accordion_height,
             self.header,
@@ -174,7 +174,7 @@ class TaskListing(QListWidget):
         if not selected_items:
             return None
         item = selected_items[0]
-        return item.data(_ENTRY_ROLE) if item else None
+        return item.data(ENTRY_ROLE) if item else None
 
     def select_task(self, path: Path) -> bool:
         """Selects the row of a task, switching to the tab that holds it.
@@ -207,7 +207,7 @@ class TaskListing(QListWidget):
         Args:
             item: the task row to select.
         """
-        entry = item.data(_ENTRY_ROLE)
+        entry = item.data(ENTRY_ROLE)
         self.setCurrentItem(item)
         # The selection triggers _sync_preview which may show the preview
         # panel and resize the table. Defer the scroll until the layout
@@ -226,7 +226,7 @@ class TaskListing(QListWidget):
         """
         for index in range(self.count()):
             item = self.item(index)
-            entry = item.data(_ENTRY_ROLE)
+            entry = item.data(ENTRY_ROLE)
             if entry is not None and entry.file == path:
                 return item
         return None
@@ -273,7 +273,7 @@ class TaskListing(QListWidget):
         if item is None:
             return None
 
-        entry = item.data(_ENTRY_ROLE)
+        entry = item.data(ENTRY_ROLE)
         if entry is None or standards.is_task_archive(entry.file.name):
             return None
 
@@ -356,12 +356,12 @@ class TaskListing(QListWidget):
         if item is None:
             return -1
 
-        count = item.data(_GROUP_COUNT_ROLE)
+        count = item.data(GROUP_COUNT_ROLE)
         if count is None or count <= 0:
             return -1
 
         row = self.row(item)
-        if not _group_chevron_cell(self.visualItemRect(item)).contains(pos):
+        if not group_chevron_cell(self.visualItemRect(item)).contains(pos):
             return -1
 
         return row
@@ -416,7 +416,7 @@ class TaskListing(QListWidget):
         """
         for index in range(row - 1, -1, -1):
             item = self.item(index)
-            if item is not None and item.data(_COUNT_ROLE) is None:
+            if item is not None and item.data(COUNT_ROLE) is None:
                 return index
 
         return -1
@@ -438,7 +438,7 @@ class TaskListing(QListWidget):
             return self._category, -1
 
         item = self.item(heading)
-        category = item.data(_CATEGORY_ROLE) if item is not None else None
+        category = item.data(CATEGORY_ROLE) if item is not None else None
         if category is None:
             return self._category, heading
 
@@ -459,8 +459,8 @@ class TaskListing(QListWidget):
             return None, -1
 
         row = self.row(item)
-        if item.data(_COUNT_ROLE) is None:
-            category = item.data(_CATEGORY_ROLE)
+        if item.data(COUNT_ROLE) is None:
+            category = item.data(CATEGORY_ROLE)
             return (Path(category) if category is not None else None), row
 
         return self._category_of(row)
@@ -576,7 +576,7 @@ class TaskListing(QListWidget):
         rows = [self.item(index) for index in range(self.count())]
         blocks: list[tuple[QListWidgetItem | None, list[QListWidgetItem]]] = []
         for row in rows:
-            if row.data(_COUNT_ROLE) is None:
+            if row.data(COUNT_ROLE) is None:
                 blocks.append((row, []))
             elif not blocks:
                 # a tab that holds no separator opens on its first task
@@ -586,14 +586,14 @@ class TaskListing(QListWidget):
 
         for _, tasks in blocks:
             tasks.sort(
-                key=lambda row: _order_key(row, column),
+                key=lambda row: order_key(row, column),
                 reverse=descending,
             )
 
         populated = [block for block in blocks if block[1]]
         empty = [block for block in blocks if not block[1]]
         populated.sort(
-            key=lambda block: _order_key(block[1][0], column),
+            key=lambda block: order_key(block[1][0], column),
             reverse=descending,
         )
 
@@ -636,14 +636,14 @@ class TaskListing(QListWidget):
         heading_visible = False
         for index in range(self.count()):
             item = self.item(index)
-            entry = item.data(_ENTRY_ROLE)
+            entry = item.data(ENTRY_ROLE)
             if entry is None:
                 # a heading: hide it when a state is filtered and none of its
                 # tasks is visible (whether by state or by collapsing)
                 if heading is not None:
                     heading.setHidden(state is not None and not heading_visible)
                 heading, heading_visible = item, False
-                heading_collapsed = bool(item.data(_COLLAPSED_ROLE))
+                heading_collapsed = bool(item.data(COLLAPSED_ROLE))
                 continue
             state_hidden = state is not None and entry.state != state
             hidden = state_hidden or heading_collapsed
@@ -672,7 +672,7 @@ class TaskListing(QListWidget):
         widest = 0
         for index in range(self.count()):
             item = self.item(index)
-            entry = item.data(_ENTRY_ROLE)
+            entry = item.data(ENTRY_ROLE)
             if entry is None or item.isHidden():
                 continue
             text = helpers.readable_title(entry.title)
@@ -682,7 +682,7 @@ class TaskListing(QListWidget):
 
         target = max(
             self.header.default_task_width,
-            min(widest + 2 * _COLUMN_PADDING, _TASK_MAX_WIDTH),
+            min(widest + 2 * COLUMN_PADDING, _TASK_MAX_WIDTH),
         )
         if target == self.header.sectionSize(1):
             return
@@ -807,13 +807,13 @@ class TaskListing(QListWidget):
         Args:
             item: the row that was clicked.
         """
-        category = item.data(_CATEGORY_ROLE)
+        category = item.data(CATEGORY_ROLE)
         if category is None:
             return
 
         if self._is_chevron_click(item):
             # empty groups show no chevron and cannot collapse
-            count = item.data(_GROUP_COUNT_ROLE)
+            count = item.data(GROUP_COUNT_ROLE)
             if count is None or count <= 0:
                 return
             self._toggle_collapse(item)
@@ -833,7 +833,7 @@ class TaskListing(QListWidget):
             True when the click position is inside the chevron cell.
         """
         rect = self.visualItemRect(item)
-        return _group_chevron_cell(rect).contains(self._click_pos)
+        return group_chevron_cell(rect).contains(self._click_pos)
 
     def set_collapsed_paths(self, paths: set[str]) -> None:
         """Records which groups are collapsed and re-applies the visibility and
@@ -852,19 +852,19 @@ class TaskListing(QListWidget):
         heading_path: str | None = None
         for index in range(self.count()):
             item = self.item(index)
-            if item.data(_COUNT_ROLE) is None:
+            if item.data(COUNT_ROLE) is None:
                 # a heading: record its collapse state; its visibility is
                 # managed by the state filter, not by collapsing
-                path = item.data(_CATEGORY_ROLE)
+                path = item.data(CATEGORY_ROLE)
                 if path is None:
                     # the base group: its destination key is the base directory
                     path = self.base_path
-                item.setData(_COLLAPSED_ROLE, str(path) in collapsed)
+                item.setData(COLLAPSED_ROLE, str(path) in collapsed)
                 heading_path = str(path) if path is not None else None
                 continue
             # a task row: hidden when filtered by state or when its group is
             # collapsed
-            entry = item.data(_ENTRY_ROLE)
+            entry = item.data(ENTRY_ROLE)
             state_hidden = (
                 self._state_filter is not None and entry.state != self._state_filter
             )
@@ -879,7 +879,7 @@ class TaskListing(QListWidget):
         Args:
             item: the heading whose group is toggled.
         """
-        path = str(item.data(_CATEGORY_ROLE))
+        path = str(item.data(CATEGORY_ROLE))
         collapsed = path not in self._collapsed
         if collapsed:
             self._collapsed.add(path)
@@ -918,7 +918,7 @@ class TaskListing(QListWidget):
 
     def _place_action_bar(self) -> None:
         item = self.currentItem()
-        if item is None or item.data(_ENTRY_ROLE) is None:
+        if item is None or item.data(ENTRY_ROLE) is None:
             return
 
         rect = self.visualItemRect(item)

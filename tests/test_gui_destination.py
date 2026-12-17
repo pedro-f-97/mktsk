@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QStyle
 
-from mktsk.gui.taskrow import _ENTRY_ROLE
+from mktsk.gui.taskrow import ENTRY_ROLE
 from mktsk.gui.window import _CREATE_BAR_PADDING
 from tests.gui_helpers import (
     fill_task,
@@ -28,7 +28,7 @@ def _separator(listing, title):
     """The category row with the given name, which carries no task."""
     for index in range(listing.count()):
         item = listing.item(index)
-        if item.data(_ENTRY_ROLE) is None and item.text() == title:
+        if item.data(ENTRY_ROLE) is None and item.text() == title:
             return item
 
     raise AssertionError(f"there is no {title} separator")

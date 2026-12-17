@@ -8,7 +8,7 @@ from PySide6.QtGui import QFont, QFontDatabase, QFontMetrics
 from PySide6.QtWidgets import QApplication, QStyleOptionViewItem
 
 from mktsk.gui import theme
-from mktsk.gui.taskrow import _COUNT_ROLE, _group_title_font
+from mktsk.gui.taskrow import COUNT_ROLE, _group_title_font
 from tests.gui_helpers import find_task, painted_texts, row_texts, task_listing
 
 
@@ -21,7 +21,7 @@ def _heading(listing):
     """The first group row of a listing, which carries no task entry."""
     for index in range(listing.count()):
         item = listing.item(index)
-        if item.data(_COUNT_ROLE) is None:
+        if item.data(COUNT_ROLE) is None:
             return item
 
     raise AssertionError("the listing holds no group heading")

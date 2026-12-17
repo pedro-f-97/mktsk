@@ -66,29 +66,29 @@ from .theme import (
     text_font,
 )
 
-_ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
-_COUNT_ROLE = Qt.ItemDataRole.UserRole + 2
-_AGE_ROLE = Qt.ItemDataRole.UserRole + 3
-_STATE_ROLE = Qt.ItemDataRole.UserRole + 4
+ENTRY_ROLE = Qt.ItemDataRole.UserRole + 1
+COUNT_ROLE = Qt.ItemDataRole.UserRole + 2
+AGE_ROLE = Qt.ItemDataRole.UserRole + 3
+STATE_ROLE = Qt.ItemDataRole.UserRole + 4
 # the category a heading stands for, carried by the `All` headings alone: an
 # archive heading lists no folder that a new task could land in, so it has none
-_CATEGORY_ROLE = Qt.ItemDataRole.UserRole + 5
+CATEGORY_ROLE = Qt.ItemDataRole.UserRole + 5
 # the number of tasks of the group a heading stands for in the current tab,
 # painted at paint time and never stored in the item text
-_GROUP_COUNT_ROLE = Qt.ItemDataRole.UserRole + 6
+GROUP_COUNT_ROLE = Qt.ItemDataRole.UserRole + 6
 # whether a heading's group is collapsed, keyed by the group's destination
 # path; shared by the Active and Closed tabs
-_COLLAPSED_ROLE = Qt.ItemDataRole.UserRole + 7
+COLLAPSED_ROLE = Qt.ItemDataRole.UserRole + 7
 
 # the clip column has no heading: the paperclip says it
-_HEADINGS = ("Date", "Task", "", "State", "Interventions", "Last activity")
+HEADINGS = ("Date", "Task", "", "State", "Interventions", "Last activity")
 
-_COLUMN_PADDING = 6
+COLUMN_PADDING = 6
 
 # extra width reserved in the State column so the state text never overlaps
 # the funnel filter button, which sits at the column's right edge. The button
 # is wider than the drawn icon because of QToolButton padding.
-_STATE_FILTER_BUTTON_SPACE = _ICON_SIZE + _COLUMN_PADDING
+_STATE_FILTER_BUTTON_SPACE = _ICON_SIZE + COLUMN_PADDING
 
 # how far the heading of a drop target blends from Base towards Highlight
 _DROP_TINT_WEIGHT = 0.35
@@ -100,7 +100,7 @@ _MARKER_RADIUS = 4.0
 _MARKER_INSET = 12
 
 # the room a group title keeps at its left and the gap between it and its line
-_GROUP_TITLE_PADDING = _COLUMN_PADDING
+_GROUP_TITLE_PADDING = COLUMN_PADDING
 _GROUP_TITLE_GAP = 8
 # the chevron glyph keeps the beside-text size; the cell and the hover box
 # around it grow with the row, so the style frame stays inside the row
@@ -115,7 +115,7 @@ _CELL_ALIGNMENT = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 _COUNT_ALIGNMENT = int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
 
 
-def _group_chevron_cell(row: QRect) -> QRect:
+def group_chevron_cell(row: QRect) -> QRect:
     """Returns the square cell reserved at the left of a group row.
 
     The cell is the click area and the hover box, and it keeps the same margin
@@ -149,7 +149,7 @@ def _group_chevron_box(row: QRect) -> QRect:
     Returns:
         The box of the chevron glyph, inside its cell.
     """
-    cell = _group_chevron_cell(row)
+    cell = group_chevron_cell(row)
     offset = (cell.width() - _GROUP_CHEVRON_CELL) // 2
     return QRect(
         cell.left() + offset,
@@ -172,7 +172,7 @@ def _group_title_left(row: QRect) -> int:
     Returns:
         The left edge of the title.
     """
-    return _group_chevron_cell(row).right() + 1 + _GROUP_TITLE_GAP
+    return group_chevron_cell(row).right() + 1 + _GROUP_TITLE_GAP
 
 
 def _row_background(
@@ -291,7 +291,7 @@ def _heading_width(column: int) -> int:
     """
     font = QFont(QApplication.font())
     font.setBold(True)
-    return QFontMetrics(font).horizontalAdvance(_HEADINGS[column]) + 2 * _COLUMN_PADDING
+    return QFontMetrics(font).horizontalAdvance(HEADINGS[column]) + 2 * COLUMN_PADDING
 
 
 def _column_widths() -> _Columns:
@@ -314,18 +314,18 @@ def _column_widths() -> _Columns:
     )
 
     return _Columns(
-        body.horizontalAdvance("dd/mm/yyyy") + 2 * _COLUMN_PADDING,
-        _ICON_SIZE + body.horizontalAdvance("44") + 2 * _COLUMN_PADDING,
+        body.horizontalAdvance("dd/mm/yyyy") + 2 * COLUMN_PADDING,
+        _ICON_SIZE + body.horizontalAdvance("44") + 2 * COLUMN_PADDING,
         max(
             _heading_width(3),
-            widest_state + 2 * _COLUMN_PADDING + _STATE_FILTER_BUTTON_SPACE,
+            widest_state + 2 * COLUMN_PADDING + _STATE_FILTER_BUTTON_SPACE,
         ),
         _heading_width(4),
         _heading_width(5),
     )
 
 
-def _state_column_min_width() -> int:
+def state_column_min_width() -> int:
     """Minimum width of the State column so its text never overlaps the
     funnel filter button that sits at the column's right edge.
 
@@ -335,7 +335,7 @@ def _state_column_min_width() -> int:
     return 66
 
 
-def _relative_age(last_activity: datetime.date, today: datetime.date) -> str:
+def relative_age(last_activity: datetime.date, today: datetime.date) -> str:
     """Says how long ago a task was worked on: today, yesterday or N days ago.
 
     A future date reads as today.
@@ -374,7 +374,7 @@ def _name_of(entry: listing.TaskEntry) -> str:
     return entry.file.parent.name
 
 
-def _date_cell(entry: listing.TaskEntry) -> str:
+def date_cell(entry: listing.TaskEntry) -> str:
     """Returns the date of a task as the Date column shows it.
 
     A name that is not a task name gives its raw prefix.
@@ -393,7 +393,7 @@ def _date_cell(entry: listing.TaskEntry) -> str:
     return parts[0].strftime(helpers.DATE_FORMAT)
 
 
-def _order_key(item: QListWidgetItem, column: int) -> datetime.date | str | int:
+def order_key(item: QListWidgetItem, column: int) -> datetime.date | str | int:
     """Returns the value a row sorts by in a column.
 
     Dates sort by folder date (other names last), titles without case, states in
@@ -406,7 +406,7 @@ def _order_key(item: QListWidgetItem, column: int) -> datetime.date | str | int:
     Returns:
         The value the row sorts by.
     """
-    entry = item.data(_ENTRY_ROLE)
+    entry = item.data(ENTRY_ROLE)
 
     if column == 0:
         parts = standards.split_date_and_title(_name_of(entry))
@@ -448,7 +448,7 @@ class _FlatHeaderStyle(QProxyStyle):
         super().drawControl(element, option, painter, widget)
 
 
-class _ColumnHeader(QHeaderView):
+class ColumnHeader(QHeaderView):
     """The column headings, and the single source of column geometry.
 
     Sections resize by dragging, except the fixed clip column. The task column
@@ -462,7 +462,7 @@ class _ColumnHeader(QHeaderView):
         )
         self.setFixedHeight(height)
         model = QStandardItemModel(0, 6, self)
-        for i, text in enumerate(_HEADINGS):
+        for i, text in enumerate(HEADINGS):
             item = QStandardItem(text)
             if i == 4:
                 item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -493,7 +493,7 @@ class _ColumnHeader(QHeaderView):
         self.resizeSection(5, cols.activity)
 
 
-class _TaskDelegate(QStyledItemDelegate):
+class TaskDelegate(QStyledItemDelegate):
     """Paints a task row as the columns of the header, and headings across the
     row.
 
@@ -510,7 +510,7 @@ class _TaskDelegate(QStyledItemDelegate):
     """
 
     def __init__(
-        self, min_height: int, accordion_height: int, header: _ColumnHeader
+        self, min_height: int, accordion_height: int, header: ColumnHeader
     ) -> None:
         super().__init__()
         self.min_height = min_height
@@ -601,7 +601,7 @@ class _TaskDelegate(QStyledItemDelegate):
             index: the index of the row being painted.
         """
         super().initStyleOption(option, index)
-        if index.data(_COUNT_ROLE) is not None:
+        if index.data(COUNT_ROLE) is not None:
             option.text = ""
 
     def _paint_group_title(
@@ -625,7 +625,7 @@ class _TaskDelegate(QStyledItemDelegate):
         font = _group_title_font(QApplication.font())
         metrics = QFontMetrics(font)
         text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
-        count = index.data(_GROUP_COUNT_ROLE)
+        count = index.data(GROUP_COUNT_ROLE)
         count_text = str(count) if count is not None else ""
         left = _group_title_left(option.rect)
         right = option.rect.right() - _GROUP_TITLE_PADDING
@@ -641,7 +641,7 @@ class _TaskDelegate(QStyledItemDelegate):
         )
         width = metrics.horizontalAdvance(title)
 
-        collapsed = bool(index.data(_COLLAPSED_ROLE))
+        collapsed = bool(index.data(COLLAPSED_ROLE))
         if count is not None and count > 0:
             # the chevron, painted only when the group holds at least one task;
             # empty groups keep the reserved cell but show no glyph
@@ -699,7 +699,7 @@ class _TaskDelegate(QStyledItemDelegate):
             index: the group row whose chevron cell is hovered.
         """
         panel = QStyleOptionToolButton()
-        panel.rect = _group_chevron_cell(option.rect)
+        panel.rect = group_chevron_cell(option.rect)
         panel.state = (
             QStyle.StateFlag.State_Enabled
             | QStyle.StateFlag.State_MouseOver
@@ -743,7 +743,7 @@ class _TaskDelegate(QStyledItemDelegate):
         option: QStyleOptionViewItem,
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
-        count = index.data(_COUNT_ROLE)
+        count = index.data(COUNT_ROLE)
         # no row carries a background of its own: the fill is a no-op, so the
         # palette shows through under every row
         painter.fillRect(option.rect, _row_background(index))
@@ -785,9 +785,9 @@ class _TaskDelegate(QStyledItemDelegate):
                 widget,
             )
             has_dot = self.destination is not None and (
-                index.data(_CATEGORY_ROLE) == self.destination
+                index.data(CATEGORY_ROLE) == self.destination
             )
-            group_count = index.data(_GROUP_COUNT_ROLE)
+            group_count = index.data(GROUP_COUNT_ROLE)
             if (
                 index.row() == self.hover_row
                 and group_count is not None
@@ -822,7 +822,7 @@ class _TaskDelegate(QStyledItemDelegate):
             self._paint_row_lines(painter, option)
 
         padding = self.header.style().pixelMetric(QStyle.PixelMetric.PM_HeaderMargin)
-        entry = index.data(_ENTRY_ROLE)
+        entry = index.data(ENTRY_ROLE)
 
         painter.save()
         pen_colour = _cell_pen(option)
@@ -835,15 +835,15 @@ class _TaskDelegate(QStyledItemDelegate):
         task = text_font(QApplication.font())
         task_metrics = QFontMetrics(task)
 
-        date_cell = self.content_rect(cells, 0)
+        date_rect = self.content_rect(cells, 0)
         # keep the first glyph clear of the selection rail
-        date_cell.setLeft(date_cell.left() + max(padding, _DATE_TEXT_LEFT_PADDING))
+        date_rect.setLeft(date_rect.left() + max(padding, _DATE_TEXT_LEFT_PADDING))
         date_text = mono_metrics.elidedText(
-            _date_cell(entry), Qt.TextElideMode.ElideRight, date_cell.width()
+            date_cell(entry), Qt.TextElideMode.ElideRight, date_rect.width()
         )
         painter.setFont(mono)
         painter.drawText(
-            date_cell,
+            date_rect,
             _CELL_ALIGNMENT,
             date_text,
         )
@@ -881,14 +881,14 @@ class _TaskDelegate(QStyledItemDelegate):
                 QSize(_ROW_ICON_SIZE, _ROW_ICON_SIZE)
             )
             target = QRect(
-                clip_cell.left() + _COLUMN_PADDING,
+                clip_cell.left() + COLUMN_PADDING,
                 clip_cell.top() + (clip_cell.height() - _ROW_ICON_SIZE) // 2,
                 _ROW_ICON_SIZE,
                 _ROW_ICON_SIZE,
             )
             painter.drawPixmap(target, clip_pixmap)
             painter.restore()
-            clip_cell.setLeft(clip_cell.left() + _COLUMN_PADDING + _ROW_ICON_SIZE)
+            clip_cell.setLeft(clip_cell.left() + COLUMN_PADDING + _ROW_ICON_SIZE)
         clip_text = str(attachments) if attachments else ""
         painter.drawText(
             clip_cell,
@@ -899,7 +899,7 @@ class _TaskDelegate(QStyledItemDelegate):
         )
 
         state_cell = self.content_rect(cells, 3)
-        state = index.data(_STATE_ROLE) or ""
+        state = index.data(STATE_ROLE) or ""
         # the bracketed state tag is painted in its state colour, read live
         state_text = mono_metrics.elidedText(
             f"[{state}]", Qt.TextElideMode.ElideRight, state_cell.width()
@@ -917,7 +917,7 @@ class _TaskDelegate(QStyledItemDelegate):
         painter.setPen(pen_colour)
         count_cell = self.content_rect(cells, 4)
         count_text = mono_metrics.elidedText(
-            index.data(_COUNT_ROLE) or "",
+            index.data(COUNT_ROLE) or "",
             Qt.TextElideMode.ElideRight,
             count_cell.width(),
         )
@@ -929,7 +929,7 @@ class _TaskDelegate(QStyledItemDelegate):
         )
         age_cell = self.content_rect(cells, 5)
         age_text = mono_metrics.elidedText(
-            index.data(_AGE_ROLE) or "",
+            index.data(AGE_ROLE) or "",
             Qt.TextElideMode.ElideRight,
             age_cell.width(),
         )
@@ -954,7 +954,7 @@ class _TaskDelegate(QStyledItemDelegate):
         if (
             index.isValid()
             and index.row() == self.inset_row
-            and index.data(_ENTRY_ROLE) is not None
+            and index.data(ENTRY_ROLE) is not None
         ):
             height += self.accordion_height
         size.setHeight(height)

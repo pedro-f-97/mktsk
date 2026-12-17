@@ -2,7 +2,7 @@
 
 from PySide6.QtCore import Qt
 
-from mktsk.gui.taskrow import _ENTRY_ROLE, _GROUP_COUNT_ROLE
+from mktsk.gui.taskrow import ENTRY_ROLE, GROUP_COUNT_ROLE
 from mktsk.tasks import close_task
 from tests.gui_helpers import (
     find_task,
@@ -22,8 +22,8 @@ def _group_count(listing, title):
     None when the group has no heading in the tab."""
     for index in range(listing.count()):
         item = listing.item(index)
-        if item.data(_ENTRY_ROLE) is None and item.text() == title:
-            return item.data(_GROUP_COUNT_ROLE)
+        if item.data(ENTRY_ROLE) is None and item.text() == title:
+            return item.data(GROUP_COUNT_ROLE)
     return None
 
 
@@ -92,8 +92,8 @@ def test_group_item_text_is_unchanged_by_the_count(window, tmp_path, make_task):
     listing = task_listing(window)
     heading = listing.item(0)
     assert heading.text() == "Veritas"
-    assert heading.data(_ENTRY_ROLE) is None
-    assert heading.data(_GROUP_COUNT_ROLE) == 1
+    assert heading.data(ENTRY_ROLE) is None
+    assert heading.data(GROUP_COUNT_ROLE) == 1
     assert heading.flags() == Qt.ItemFlag.NoItemFlags
 
 

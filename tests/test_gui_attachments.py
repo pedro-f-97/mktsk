@@ -8,7 +8,7 @@ from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import QApplication, QMessageBox, QStyle
 
 from mktsk.gui.icons import _ICON_SIZE
-from mktsk.gui.taskrow import _COLUMN_PADDING, _ENTRY_ROLE, _column_widths
+from mktsk.gui.taskrow import COLUMN_PADDING, ENTRY_ROLE, _column_widths
 from tests.gui_helpers import (
     click_heading,
     find_task,
@@ -37,7 +37,7 @@ def _clip_text(monkeypatch, listing, item):
 
 def _clip_ink(image, clip):
     """Counts the dark marks painted in the paperclip half of the clip column."""
-    icon = QRect(clip.left() + _COLUMN_PADDING, 0, _ICON_SIZE, image.height())
+    icon = QRect(clip.left() + COLUMN_PADDING, 0, _ICON_SIZE, image.height())
     return sum(
         1
         for x in range(icon.left(), icon.right() + 1)
@@ -86,9 +86,9 @@ def _titles(window, title="Active"):
     """The titles of the task rows of a tab, in order."""
     listing = task_listing(window, title)
     return [
-        listing.item(index).data(_ENTRY_ROLE).title
+        listing.item(index).data(ENTRY_ROLE).title
         for index in range(listing.count())
-        if listing.item(index).data(_ENTRY_ROLE) is not None
+        if listing.item(index).data(ENTRY_ROLE) is not None
     ]
 
 
