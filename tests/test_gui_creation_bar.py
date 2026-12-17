@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
 
-from mktsk.gui.icons import _ICON_SIZE, _draw_create, _icon_button
+from mktsk.gui.icons import ICON_SIZE, draw_create, icon_button
 from mktsk.gui.window import (
     _CREATE_BAR_BACKGROUND_ROLE,
     _CREATE_BAR_GAP,
@@ -20,7 +20,7 @@ from mktsk.gui.window import (
 
 def _leading_ink(icon):
     """The first painted pixel of an icon, which is its stroke colour."""
-    image = icon.pixmap(QSize(_ICON_SIZE, _ICON_SIZE)).toImage()
+    image = icon.pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
     for y in range(image.height()):
         for x in range(image.width()):
             color = image.pixelColor(x, y)
@@ -99,8 +99,8 @@ def test_the_create_icon_follows_the_palette(qapp):
     dark_palette.setColor(QPalette.ColorRole.ButtonText, QColor("#ffffff"))
     dark.setPalette(dark_palette)
 
-    light_button = _icon_button(light, "Create (Enter)", _draw_create, "Create")
-    dark_button = _icon_button(dark, "Create (Enter)", _draw_create, "Create")
+    light_button = icon_button(light, "Create (Enter)", draw_create, "Create")
+    dark_button = icon_button(dark, "Create (Enter)", draw_create, "Create")
 
     assert not light_button.icon().isNull()
     assert light_button.text() == ""

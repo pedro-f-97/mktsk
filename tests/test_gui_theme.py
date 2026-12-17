@@ -12,11 +12,11 @@ from PySide6.QtWidgets import QApplication
 
 from mktsk.gui import MainWindow
 from mktsk.gui.icons import (
-    _ICON_SIZE,
-    _draw_cross,
-    _draw_plus,
-    _IconButton,
+    ICON_SIZE,
+    IconButton,
     _stroked_icon,
+    draw_cross,
+    draw_plus,
 )
 from mktsk.gui.theme import (
     MONO_SIZE_FACTOR,
@@ -40,7 +40,7 @@ from tests.gui_helpers import action_bar
 
 def test_cached_icon_rebuilds_when_the_palette_changes(qapp, qtbot):
     original = QPalette(qapp.palette())
-    button = _IconButton(None, "Probe", _draw_cross, "probe")
+    button = IconButton(None, "Probe", draw_cross, "probe")
     qtbot.addWidget(button)
     before = button.icon().cacheKey()
 
@@ -61,7 +61,7 @@ def test_cached_icon_rebuilds_when_the_palette_changes(qapp, qtbot):
 
 def test_a_palette_change_keeps_the_configured_icon_size(qapp, qtbot):
     original = QPalette(qapp.palette())
-    button = _IconButton(None, "Probe", _draw_cross, "probe")
+    button = IconButton(None, "Probe", draw_cross, "probe")
     qtbot.addWidget(button)
     small = QSize(12, 12)
     button.setIconSize(small)
@@ -88,7 +88,7 @@ def test_the_resume_icon_follows_a_palette_change_without_a_hover(
     window.navigate_to(tmp_path)
     bar = action_bar(window, file)
     before = bar.resume_button.icon().pixmap(
-        QSize(_ICON_SIZE, _ICON_SIZE)
+        QSize(ICON_SIZE, ICON_SIZE)
     ).toImage()
     original = QPalette(qapp.palette())
     palette = QPalette(original)
@@ -102,7 +102,7 @@ def test_the_resume_icon_follows_a_palette_change_without_a_hover(
         qapp.processEvents()
         bar.set_reopening(False)
         after = bar.resume_button.icon().pixmap(
-            QSize(_ICON_SIZE, _ICON_SIZE)
+            QSize(ICON_SIZE, ICON_SIZE)
         ).toImage()
 
         assert after != before
@@ -118,7 +118,7 @@ def test_the_reopen_icon_follows_a_palette_change_without_a_hover(
     bar = action_bar(window, file)
     bar.set_reopening(True)
     before = bar.resume_button.icon().pixmap(
-        QSize(_ICON_SIZE, _ICON_SIZE)
+        QSize(ICON_SIZE, ICON_SIZE)
     ).toImage()
     original = QPalette(qapp.palette())
     palette = QPalette(original)
@@ -131,7 +131,7 @@ def test_the_reopen_icon_follows_a_palette_change_without_a_hover(
         qapp.setPalette(palette)
         qapp.processEvents()
         after = bar.resume_button.icon().pixmap(
-            QSize(_ICON_SIZE, _ICON_SIZE)
+            QSize(ICON_SIZE, ICON_SIZE)
         ).toImage()
 
         assert after != before
@@ -140,38 +140,38 @@ def test_the_reopen_icon_follows_a_palette_change_without_a_hover(
 
 
 def test_set_draw_renders_new_glyph_from_live_palette(qapp, qtbot):
-    button = _IconButton(None, "Probe", _draw_cross, "probe")
+    button = IconButton(None, "Probe", draw_cross, "probe")
     qtbot.addWidget(button)
 
     palette = button.palette()
     color = palette.color(QPalette.ColorRole.ButtonText)
-    expected = _stroked_icon(color, _draw_plus).pixmap(
-        QSize(_ICON_SIZE, _ICON_SIZE)
+    expected = _stroked_icon(color, draw_plus).pixmap(
+        QSize(ICON_SIZE, ICON_SIZE)
     ).toImage()
 
-    button.set_draw(_draw_plus)
+    button.set_draw(draw_plus)
 
-    actual = button.icon().pixmap(QSize(_ICON_SIZE, _ICON_SIZE)).toImage()
+    actual = button.icon().pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
     assert actual == expected
-    assert button._draw is _draw_plus
+    assert button._draw is draw_plus
 
 
 def test_init_installs_glyph_through_set_draw(qapp):
     calls: list[Callable] = []
 
-    original_set_draw = _IconButton.set_draw
+    original_set_draw = IconButton.set_draw
 
     def spy_set_draw(self, draw: Callable) -> None:
         calls.append(draw)
         return original_set_draw(self, draw)
 
-    _IconButton.set_draw = spy_set_draw
+    IconButton.set_draw = spy_set_draw
     try:
-        _IconButton(None, "Probe", _draw_cross, "probe")
+        IconButton(None, "Probe", draw_cross, "probe")
     finally:
-        _IconButton.set_draw = original_set_draw
+        IconButton.set_draw = original_set_draw
 
-    assert calls == [_draw_cross]
+    assert calls == [draw_cross]
 
 
 class _Hints:

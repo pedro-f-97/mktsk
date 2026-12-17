@@ -12,14 +12,14 @@ from PySide6.QtWidgets import (
 from mktsk import parsing
 
 from .icons import (
-    _draw_bell,
-    _draw_close,
-    _draw_folder,
-    _draw_pencil,
-    _draw_plus,
-    _draw_reopen,
-    _draw_state,
-    _icon_button,
+    draw_bell,
+    draw_close,
+    draw_folder,
+    draw_pencil,
+    draw_plus,
+    draw_reopen,
+    draw_state,
+    icon_button,
 )
 
 ACTION_BAR_PADDING = 4
@@ -44,24 +44,24 @@ class ActionBar(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(ACTION_BAR_PADDING)
 
-        self.open_button = _icon_button(
-            self, "Open the task folder", _draw_folder, "OpenTask"
+        self.open_button = icon_button(
+            self, "Open the task folder", draw_folder, "OpenTask"
         )
-        self.resume_button = _icon_button(
-            self, "Add a note for today", _draw_plus, "ResumeTask"
+        self.resume_button = icon_button(
+            self, "Add a note for today", draw_plus, "ResumeTask"
         )
-        self.rename_button = _icon_button(
-            self, "Rename this task", _draw_pencil, "RenameTask"
+        self.rename_button = icon_button(
+            self, "Rename this task", draw_pencil, "RenameTask"
         )
-        self.state_button = _icon_button(
-            self, "Change the state of this task", _draw_state, "ChangeState"
+        self.state_button = icon_button(
+            self, "Change the state of this task", draw_state, "ChangeState"
         )
-        self.close_button = _icon_button(self, "Close this task", _draw_close, "CloseTask")
+        self.close_button = icon_button(self, "Close this task", draw_close, "CloseTask")
         # the reminders button speaks to the reminders of the task rather than
         # to the task itself, and stands only when the window carries a
         # scheduler behind them, so a run without a tray never offers it
-        self.reminders_button = _icon_button(
-            self, "Reminders", _draw_bell, "Reminders"
+        self.reminders_button = icon_button(
+            self, "Reminders", draw_bell, "Reminders"
         )
         self.reminders_menu = QMenu(self.reminders_button)
         self.reminders_menu.addAction("Add reminder...")
@@ -151,8 +151,8 @@ class ActionBar(QWidget):
         self._update_reminder_buttons()
 
         if reopening:
-            self.resume_button.set_draw(_draw_reopen)
+            self.resume_button.set_draw(draw_reopen)
             self.resume_button.setToolTip("Reopen this task")
         else:
-            self.resume_button.set_draw(_draw_plus)
+            self.resume_button.set_draw(draw_plus)
             self.resume_button.setToolTip(self._resume_tooltip)

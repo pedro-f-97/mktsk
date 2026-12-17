@@ -7,7 +7,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
 from PySide6.QtGui import QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from mktsk.gui.icons import _IconButton
+from mktsk.gui.icons import IconButton
 from mktsk.gui.resize_grips import (
     GRIP_CORNER,
     GRIP_THICKNESS,
@@ -155,7 +155,7 @@ def _window_move(window, x: float, y: float) -> None:
 
 
 def _hovered(button) -> bool:
-    return cast(_IconButton, button)._hovered
+    return cast(IconButton, button)._hovered
 
 
 def _x_is_red(button) -> bool:

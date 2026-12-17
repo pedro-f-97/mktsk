@@ -17,11 +17,11 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 
 from mktsk.gui.icons import (
-    _ICON_SIZE,
-    _draw_maximize,
-    _draw_restore,
-    _IconButton,
+    ICON_SIZE,
+    IconButton,
     _stroked_icon,
+    draw_maximize,
+    draw_restore,
 )
 from mktsk.gui.titlebar import TITLEBAR_HEIGHT, TitleBar
 
@@ -55,12 +55,12 @@ def _render(draw, color=None):
     if color is None:
         color = QColor("#000000")
     icon = _stroked_icon(color, draw)
-    return icon.pixmap(QSize(_ICON_SIZE, _ICON_SIZE)).toImage()
+    return icon.pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
 
 
 def _icon_image(button):
     """The image currently shown by an icon button."""
-    return button.icon().pixmap(QSize(_ICON_SIZE, _ICON_SIZE)).toImage()
+    return button.icon().pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
 
 
 def _text_color(button):
@@ -130,7 +130,7 @@ def test_titlebar_settings_button_exists(qapp, qtbot):
     assert button.toolTip() == "Settings"
     assert button.accessibleName() == "Settings"
     assert not button.icon().isNull()
-    assert button.iconSize() == QSize(_ICON_SIZE, _ICON_SIZE)
+    assert button.iconSize() == QSize(ICON_SIZE, ICON_SIZE)
 
 
 def test_titlebar_settings_menu_opens_on_click(qapp, qtbot):
@@ -248,7 +248,7 @@ def test_maximize_button_matches_window_state(qapp, qtbot):
     # normal: maximize icon and tooltip
     assert bar.maximize_button.toolTip() == "Maximize"
     normal_image = _icon_image(bar.maximize_button)
-    assert normal_image == _render(_draw_maximize, _text_color(bar.maximize_button))
+    assert normal_image == _render(draw_maximize, _text_color(bar.maximize_button))
 
     # maximized: restore icon and tooltip, a different icon
     window.setWindowState(Qt.WindowState.WindowMaximized)
@@ -256,7 +256,7 @@ def test_maximize_button_matches_window_state(qapp, qtbot):
 
     assert bar.maximize_button.toolTip() == "Restore"
     maximized_image = _icon_image(bar.maximize_button)
-    assert maximized_image == _render(_draw_restore, _text_color(bar.maximize_button))
+    assert maximized_image == _render(draw_restore, _text_color(bar.maximize_button))
     assert maximized_image != normal_image
 
 
@@ -276,7 +276,7 @@ def test_maximize_button_follows_outside_state_change(qapp, qtbot):
     qapp.sendEvent(window, QWindowStateChangeEvent(Qt.WindowState.WindowNoState))
     assert bar.maximize_button.toolTip() == "Restore"
     assert _icon_image(bar.maximize_button) == _render(
-        _draw_restore, _text_color(bar.maximize_button)
+        draw_restore, _text_color(bar.maximize_button)
     )
     assert _icon_image(bar.maximize_button) != normal_image
 
@@ -628,7 +628,7 @@ def test_click_at_button_top_edge_triggers_signal(qtbot, monkeypatch):
 
 def _set_hovered(button: QToolButton, hovered: bool) -> None:
     """Forces the hover state of a window button and repaints it."""
-    cast(_IconButton, button)._hovered = hovered
+    cast(IconButton, button)._hovered = hovered
     button.update()
 
 
