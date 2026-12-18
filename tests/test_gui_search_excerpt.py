@@ -159,13 +159,13 @@ def test_content_search_passes_search_context_words(
     window.search_panel.search_content_checkbox.setChecked(True)
 
     seen = []
-    original = listing.search_task_contents
+    original = listing.search_groups_contents
 
-    def capture(base, query, *, context_words=6):
+    def capture(groups, query, *, context_words=6):
         seen.append(context_words)
-        return original(base, query, context_words=context_words)
+        return original(groups, query, context_words=context_words)
 
-    monkeypatch.setattr(listing, "search_task_contents", capture)
+    monkeypatch.setattr(listing, "search_groups_contents", capture)
     qtbot.keyClicks(window.search_panel.search_input, "findsecret")
     window.search_panel.search_input.setFocus()
     qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
@@ -424,6 +424,51 @@ def test_excerpt_column_sends_no_text_to_the_style(window, tmp_path, make_task, 
         style.calls.clear()
         _paint_result_cell(results, row, column, active)
         assert any(text for text, _state in style.calls)
+
+
+def test_content_search_reuses_the_groups_of_the_reload(
+    window, tmp_path, make_task, qtbot, monkeypatch
+):
+    first = make_task(tmp_path, "260918", "SocietyLaunch")
+    first.write_text("# 18/09/2026\n\nfindsecret here\n\n", encoding="utf-8")
+    second = make_task(tmp_path / "Veritas", "260917", "SocietyEcho")
+    second.write_text("# 17/09/2026\n\nfindsecret there\n\n", encoding="utf-8")
+
+    calls = []
+    original = listing.find_task_groups
+
+    def spy(location):
+        calls.append(location)
+        return original(location)
+
+    monkeypatch.setattr(listing, "find_task_groups", spy)
+    window.navigate_to(tmp_path)
+    after_navigation = len(calls)
+    window.search_panel.search_content_checkbox.setChecked(True)
+    qtbot.keyClicks(window.search_panel.search_input, "findsecret")
+    window.search_panel.search_input.setFocus()
+    qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
+
+    assert after_navigation >= 1
+    assert len(calls) == after_navigation
+    assert len(_results(window)) == 2
+
+
+def test_content_search_without_groups_reads_the_directory(
+    window, tmp_path, make_task, qtbot
+):
+    window.navigate_to(tmp_path)
+    window.search_panel.set_entries([], tmp_path, tmp_path.name)
+    file = make_task(tmp_path, "260918", "LateTask")
+    file.write_text("# 18/09/2026\n\nlateword here\n\n", encoding="utf-8")
+    window.search_panel.search_content_checkbox.setChecked(True)
+    qtbot.keyClicks(window.search_panel.search_input, "lateword")
+    window.search_panel.search_input.setFocus()
+    qtbot.keyClick(window.search_panel.search_input, Qt.Key.Key_Return)
+
+    rows = _results(window)
+    assert len(rows) == 1
+    assert "lateword" in rows[0].text(_EXCERPT_COLUMN)
 
 
 def test_selected_and_hovered_excerpt_rows_keep_their_chrome(

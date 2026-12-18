@@ -306,6 +306,9 @@ class SearchPanel(QWidget):
         super().__init__(parent)
         # the tasks of the last reload, each with the title of its category
         self.entries: list[tuple[listing.TaskEntry, str]] = []
+        # the groups of the last reload, or None when the panel was given no
+        # groups and a content search reads the directory instead
+        self._groups: list[listing.TaskGroup] | None = None
         self._directory = Path.cwd()
         self._base_title = ""
         # None until a content search runs for the current text
@@ -387,6 +390,7 @@ class SearchPanel(QWidget):
         entries: list[tuple[listing.TaskEntry, str]],
         directory: Path,
         base_title: str,
+        groups: list[listing.TaskGroup] | None = None,
     ) -> None:
         """Points the panel at the tasks of a reload and runs the query again.
 
@@ -395,8 +399,12 @@ class SearchPanel(QWidget):
                 its category.
             directory: the base folder a content search runs in.
             base_title: the category name of the tasks in the base folder.
+            groups: the task groups of the same reload, which a content search
+                reuses instead of reading the directory; None reads the
+                directory when a content search runs.
         """
         self.entries = entries
+        self._groups = groups
         self._directory = directory
         self._base_title = base_title
         self._content_hits = None
@@ -500,9 +508,14 @@ class SearchPanel(QWidget):
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            hits = listing.search_task_contents(
-                self._directory, query, context_words=SEARCH_CONTEXT_WORDS
-            )
+            if self._groups is not None:
+                hits = listing.search_groups_contents(
+                    self._groups, query, context_words=SEARCH_CONTEXT_WORDS
+                )
+            else:
+                hits = listing.search_task_contents(
+                    self._directory, query, context_words=SEARCH_CONTEXT_WORDS
+                )
             self._content_hits = hits
             self._show_content_results(hits)
             self._refresh_content_message()
