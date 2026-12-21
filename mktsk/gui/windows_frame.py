@@ -6,6 +6,7 @@ translucent background; the DWM draws both. On other platforms this module
 does nothing.
 """
 
+import contextlib
 import ctypes
 import sys
 from ctypes import wintypes
@@ -62,10 +63,8 @@ def apply_native_frame(hwnd: int) -> bool:
     """
     if sys.platform != "win32":
         return False
-    try:
+    with contextlib.suppress(OSError, AttributeError):
         _set_corner_preference(hwnd)
-    except (OSError, AttributeError):
-        pass
     try:
         return _extend_frame(hwnd)
     except (OSError, AttributeError):

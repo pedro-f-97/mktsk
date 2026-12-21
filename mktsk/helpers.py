@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import re
@@ -149,10 +150,8 @@ def write_text_atomic(path: Path, text: str, *, temp: Path | None = None) -> Non
         os.replace(temporary, path)
     finally:
         if temporary is not None and temporary.exists():
-            try:
+            with contextlib.suppress(OSError):
                 temporary.unlink()
-            except OSError:
-                pass
 
 
 def write_json_atomic(

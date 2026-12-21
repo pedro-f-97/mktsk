@@ -4,6 +4,7 @@ Keeping the drawing here means the window icon needs no image file at runtime,
 and the generator script can build the committed assets from the same geometry.
 """
 
+import contextlib
 import ctypes
 import sys
 
@@ -171,9 +172,7 @@ def set_app_identity() -> None:
     if sys.platform == "win32" and not getattr(sys, "frozen", False):
         # the frozen executable keeps the identity Windows derives from the
         # exe, so the pinned shortcuts group with the window
-        try:
+        with contextlib.suppress(AttributeError, OSError):
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
-        except (AttributeError, OSError):
-            pass
     elif sys.platform.startswith("linux"):
         QGuiApplication.setDesktopFileName(DESKTOP_FILE_NAME)

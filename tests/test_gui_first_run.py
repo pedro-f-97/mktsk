@@ -36,7 +36,7 @@ def _dialog(qtbot, base, *categories):
     dialog = SetupDialog()
     qtbot.addWidget(dialog)
     dialog.base_input.setText(str(base))
-    for field, text in zip(dialog.category_inputs, categories):
+    for field, text in zip(dialog.category_inputs, categories, strict=False):
         field.setText(text)
     return dialog
 
