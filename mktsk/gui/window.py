@@ -1,5 +1,6 @@
 """The main window, over the task logic the CLI uses."""
 
+import contextlib
 import datetime
 import functools
 import sys
@@ -687,10 +688,8 @@ class MainWindow(QMainWindow):
         """
         old = self._state_filter_header
         if old is not None and old is not header:
-            try:
+            with contextlib.suppress(TypeError):
                 old.sectionResized.disconnect(self._on_state_section_resized)
-            except TypeError:
-                pass
         if header is not None and header is not self._state_filter_header:
             self._state_filter_header = header
             header.sectionResized.connect(

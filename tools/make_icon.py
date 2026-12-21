@@ -57,7 +57,7 @@ def build_ico(images: list[QImage]) -> bytes:
     offset = _ICO_HEADER.size + _ICO_ENTRY.size * count
 
     entries = []
-    for image, payload in zip(images, payloads):
+    for image, payload in zip(images, payloads, strict=True):
         size = image.width()
         entries.append(
             _ICO_ENTRY.pack(
