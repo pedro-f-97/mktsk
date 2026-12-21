@@ -1142,14 +1142,22 @@ class MainWindow(QMainWindow):
         self._connect_state_filter_header(cast(TaskPanel, panel).listing.header)
         self._place_state_filter_button()
         self._apply_collapse_to_listings()
-        self._reload_search([
-            (entry, title) for title, group in sections for entry in group.entries
-        ])
+        self._reload_search(
+            [(entry, title) for title, group in sections for entry in group.entries],
+            groups=[group for _title, group in sections],
+        )
 
-    def _reload_search(self, entries: list[tuple[listing.TaskEntry, str]]) -> None:
+    def _reload_search(
+        self,
+        entries: list[tuple[listing.TaskEntry, str]],
+        groups: list[listing.TaskGroup] | None = None,
+    ) -> None:
         """Points the search panel at the tasks of a reload."""
         self.search_panel.set_entries(
-            entries, self.current_directory, self._base_title()
+            entries,
+            self.current_directory,
+            self._base_title(),
+            groups=groups,
         )
 
     def _select_task(self, path: Path) -> None:

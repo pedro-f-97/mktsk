@@ -802,10 +802,21 @@ def _section_date_at(text: str, line: int) -> datetime.date | None:
     return date
 
 
-def search_task_contents(
-    base: Path, query: str, *, context_words: int = 6
+def search_groups_contents(
+    groups: list[TaskGroup], query: str, *, context_words: int = 6
 ) -> list[ContentHit]:
-    """Searches the full text of every task, open and closed."""
+    """Searches the full text of every task in the given groups, open and closed.
+
+    Args:
+        groups: the task groups to search, as returned by `find_task_groups`.
+        query: the words to look for in the text of every task.
+        context_words: how many words before and after the first match the
+            excerpt keeps.
+
+    Returns:
+        One hit per task whose text holds every word of the query, in the
+        order the groups and their entries come in.
+    """
     query_words = query.split()
     query_words_folded = [_folded(word) for word in query_words]
 
@@ -813,11 +824,6 @@ def search_task_contents(
         return []
 
     hits: list[ContentHit] = []
-
-    try:
-        groups = find_task_groups(base)
-    except (OSError, ValueError, AttributeError):
-        return []
 
     for group in groups:
         for entry in group.entries:
@@ -849,6 +855,24 @@ def search_task_contents(
             )
 
     return hits
+
+
+def search_task_contents(
+    base: Path, query: str, *, context_words: int = 6
+) -> list[ContentHit]:
+    """Searches the full text of every task, open and closed."""
+    query_words = query.split()
+    query_words_folded = [_folded(word) for word in query_words]
+
+    if not query_words_folded or not all(query_words_folded):
+        return []
+
+    try:
+        groups = find_task_groups(base)
+    except (OSError, ValueError, AttributeError):
+        return []
+
+    return search_groups_contents(groups, query, context_words=context_words)
 
 
 def search_tasks(entries: list[TaskEntry], query: str) -> list[TaskEntry]:

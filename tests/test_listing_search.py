@@ -4,7 +4,14 @@ import datetime
 import zipfile
 from pathlib import Path
 
-from mktsk.listing import ContentHit, TaskEntry, search_task_contents, search_tasks
+from mktsk.listing import (
+    ContentHit,
+    TaskEntry,
+    find_task_groups,
+    search_groups_contents,
+    search_task_contents,
+    search_tasks,
+)
 
 
 def _entry(title, state="open"):
@@ -203,3 +210,55 @@ def test_search_tasks_matches_the_text_of_the_task_column():
     # the column reads "F Society Everbind", so the joined spelling is not a word of it
     assert search_tasks([everbind], "FSociety") == []
     assert search_tasks([everbind], "society") == [everbind]
+
+
+def test_search_groups_contents_matches_search_task_contents(tmp_path, make_task):
+    root = make_task(tmp_path, "260918", "Alpha")
+    root.write_text("# 18/09/2026\n\nfindme in the root\n\n", encoding="utf-8")
+    category = make_task(tmp_path / "Veritas", "260917", "Beta")
+    category.write_text("# 17/09/2026\n\nfindme in a category\n\n", encoding="utf-8")
+    archived = make_task(tmp_path / "Veritas", "260916", "Gamma")
+    archived.write_text("# 16/09/2026\n\nfindme in an archive\n\n", encoding="utf-8")
+    with zipfile.ZipFile(tmp_path / "Veritas" / "260916 - Gamma.zip", "w") as zf:
+        zf.write(archived, arcname="260916 - Gamma/Gamma.md")
+    archived.unlink()
+    archived.parent.rmdir()
+
+    groups = find_task_groups(tmp_path)
+    hits = search_groups_contents(groups, "findme")
+
+    assert [hit.title for hit in hits] == ["Alpha", "Beta", "Gamma"]
+    assert hits == search_task_contents(tmp_path, "findme")
+
+
+def test_search_groups_contents_does_not_call_find_task_groups(
+    tmp_path, make_task, monkeypatch
+):
+    file = make_task(tmp_path, "260918", "Alpha")
+    file.write_text("# 18/09/2026\n\nfindme here\n\n", encoding="utf-8")
+    groups = find_task_groups(tmp_path)
+
+    calls = []
+
+    def spy(location):
+        calls.append(location)
+        return []
+
+    monkeypatch.setattr("mktsk.listing.find_task_groups", spy)
+    hits = search_groups_contents(groups, "findme")
+
+    assert calls == []
+    assert len(hits) == 1
+
+
+def test_search_groups_contents_skips_a_task_whose_file_vanished(tmp_path, make_task):
+    kept = make_task(tmp_path, "260918", "Alpha")
+    kept.write_text("# 18/09/2026\n\nfindme here\n\n", encoding="utf-8")
+    gone = make_task(tmp_path, "260917", "Beta")
+    gone.write_text("# 17/09/2026\n\nfindme there\n\n", encoding="utf-8")
+    groups = find_task_groups(tmp_path)
+    gone.unlink()
+
+    hits = search_groups_contents(groups, "findme")
+
+    assert [hit.title for hit in hits] == ["Alpha"]
