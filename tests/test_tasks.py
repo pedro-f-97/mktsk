@@ -9,6 +9,7 @@ from mktsk.helpers import TaskError
 from mktsk.tasks import (
     close_task,
     move_task,
+    normalize_title,
     open_or_create_task,
     rename_task,
     resume_task,
@@ -200,6 +201,33 @@ def test_open_or_create_task_reserved_name(tmp_path):
         open_or_create_task(tmp_path, "con")
 
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("raw_title", "expected"),
+    [
+        ("  sigur rós  ", "SigurRos"),
+        ("bJÖrk_naÏve-fAçAde!!", "BjorkNaiveFacade"),
+        ("its alive!", "ItsAlive"),
+    ],
+)
+def test_normalize_title_standardizes_the_title(raw_title, expected):
+    assert normalize_title(raw_title) == expected
+
+
+@pytest.mark.parametrize("raw_title", ["", "   "])
+def test_normalize_title_rejects_an_empty_title(raw_title):
+    with pytest.raises(TaskError) as error:
+        normalize_title(raw_title)
+
+    assert str(error.value) == "invalid task description"
+
+
+def test_normalize_title_rejects_a_reserved_name():
+    with pytest.raises(TaskError) as error:
+        normalize_title("con")
+
+    assert str(error.value) == "'Con' is a reserved name"
 
 
 @freeze_time("2026-09-30")

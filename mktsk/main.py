@@ -426,7 +426,7 @@ def _rename(location: Path, folder_name: str, raw_title: str) -> int:
         # an archive is the task closed, and its folder is gone: renaming it
         # is refused rather than reported as a folder that is not there
         if listing.find_task_archive(location, title) is not None:
-            _fail(f"Error: '{title}' is already archived")
+            _fail(f"Error: '{title}' is archived")
             return 1
 
         _fail(f"Error: '{folder_name}' is not there")
@@ -444,6 +444,30 @@ def _rename(location: Path, folder_name: str, raw_title: str) -> int:
 
 
 _STATE_CHOICES = ("open", "in-progress", "waiting")
+
+
+def _lookup_task_folder(location: Path, title: str, raw_title: str) -> Path | None:
+    """Finds the task folder for a normalized title, refusing an archive.
+
+    Args:
+        location: the directory the task belongs to.
+        title: the normalized task title.
+        raw_title: the task title, as typed by the user.
+
+    Returns:
+        The task folder, or None after reporting why it cannot be used.
+    """
+    folder = listing.find_task_folder(location, title)
+
+    if folder is not None:
+        return folder
+
+    if listing.find_task_archive(location, title) is not None:
+        _fail(f"Error: '{title}' is archived")
+        return None
+
+    _fail(f"Error: '{raw_title}' is not a task here")
+    return None
 
 
 def _set_state(location: Path, raw_title: str, new_state: str) -> int:
@@ -466,11 +490,15 @@ def _set_state(location: Path, raw_title: str, new_state: str) -> int:
         _fail(f"Error: '{new_state}' is not a state open, in-progress or waiting")
         return 1
 
-    title = standards.standardize_string(raw_title)
-    folder = listing.find_task_folder(location, title)
+    try:
+        title = tasks.normalize_title(raw_title)
+    except helpers.TaskError as error:
+        _fail(f"Error: {error}")
+        return 1
+
+    folder = _lookup_task_folder(location, title, raw_title)
 
     if folder is None:
-        _fail(f"Error: '{raw_title}' is not a task here")
         return 1
 
     file = folder / f"{standards.task_folder_title(folder.name) or title}.md"
@@ -500,11 +528,15 @@ def _close(location: Path, raw_title: str) -> int:
     Returns:
         0 on success, 1 when the task or the archive cannot be used.
     """
-    title = standards.standardize_string(raw_title)
-    folder = listing.find_task_folder(location, title)
+    try:
+        title = tasks.normalize_title(raw_title)
+    except helpers.TaskError as error:
+        _fail(f"Error: {error}")
+        return 1
+
+    folder = _lookup_task_folder(location, title, raw_title)
 
     if folder is None:
-        _fail(f"Error: '{raw_title}' is not a task here")
         return 1
 
     try:

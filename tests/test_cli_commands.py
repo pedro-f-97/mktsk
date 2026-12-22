@@ -40,7 +40,27 @@ def test_main_rename_refuses_an_archived_task(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "'Foo' is already archived" in capsys.readouterr().err
+    assert "'Foo' is archived" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == [archive]
+
+
+def test_main_rename_leaves_an_archived_task_as_it_was(
+    monkeypatch, tmp_path, capsys, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    close_task(file.parent, "Foo")
+    archive = tmp_path / "260918 - Foo.zip"
+    original = archive.read_bytes()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--rename", "260918 - Foo", "Fresh"])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.strip() == "Error: 'Foo' is archived"
+    assert archive.read_bytes() == original
     assert list(tmp_path.iterdir()) == [archive]
 
 
@@ -122,6 +142,30 @@ def test_main_close_refuses_a_title_that_is_not_there(monkeypatch, tmp_path, cap
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("option", ["--state", "--close"])
+@pytest.mark.parametrize(
+    ("raw_title", "message"),
+    [
+        ("", "Error: invalid task description"),
+        ("con", "Error: 'Con' is a reserved name"),
+    ],
+)
+def test_main_state_and_close_share_title_validation(
+    monkeypatch, tmp_path, capsys, option, raw_title, message
+):
+    monkeypatch.chdir(tmp_path)
+    extra = ["open"] if option == "--state" else []
+    monkeypatch.setattr("sys.argv", ["mktsk", option, raw_title, *extra])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.strip() == message
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_main_close_reports_a_task_that_is_already_archived(
     monkeypatch, tmp_path, capsys, make_task
 ):
@@ -135,6 +179,28 @@ def test_main_close_reports_a_task_that_is_already_archived(
     assert result == 1
     assert "'Foo' is already archived" in capsys.readouterr().err
     assert (tmp_path / "260918 - Foo").is_dir()
+
+
+@pytest.mark.parametrize("option", ["--state", "--close"])
+def test_main_state_and_close_refuse_an_archived_task(
+    monkeypatch, tmp_path, capsys, make_task, option
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    close_task(file.parent, "Foo")
+    archive = tmp_path / "260918 - Foo.zip"
+    original = archive.read_bytes()
+    monkeypatch.chdir(tmp_path)
+    extra = ["open"] if option == "--state" else []
+    monkeypatch.setattr("sys.argv", ["mktsk", option, "Foo", *extra])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.strip() == "Error: 'Foo' is archived"
+    assert archive.read_bytes() == original
+    assert list(tmp_path.iterdir()) == [archive]
 
 
 def test_main_close_with_a_task_in_use_reports_it_on_stderr(
@@ -333,6 +399,19 @@ def test_main_state_refuses_unknown_title(monkeypatch, tmp_path, capsys):
     assert list(tmp_path.iterdir()) == []
 
 
+def test_main_state_refuses_a_title_that_is_not_there(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--state", "Missing", "open"])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.strip() == "Error: 'Missing' is not a task here"
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_main_state_refuses_closed(monkeypatch, tmp_path, capsys, make_task):
     make_task(tmp_path, "260918", "Foo")
     monkeypatch.chdir(tmp_path)
@@ -342,6 +421,23 @@ def test_main_state_refuses_closed(monkeypatch, tmp_path, capsys, make_task):
 
     assert result == 1
     assert "Error" in capsys.readouterr().err
+
+
+def test_main_state_validates_the_state_before_the_title(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--state", "", "closed"])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.strip() == (
+        "Error: 'closed' is not a state open, in-progress or waiting"
+    )
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_main_state_refuses_a_task_without_a_file(monkeypatch, tmp_path, capsys):

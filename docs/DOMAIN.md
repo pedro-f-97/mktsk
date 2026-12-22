@@ -131,8 +131,9 @@
 - The title of a task is unique in a directory whether it stands as a folder or as an
   archive: `mktsk Foo` with `Foo.zip` there reopens the archive, leaving the folder and no
   zip, `rename_task` refuses a task whose archive is there, the target of a
-  rename cannot be a title an archive already has, and `_rename` reports the archive when
-  the folder it was given is gone
+  rename cannot be a title an archive already has, and `--state`, `--close` and `--rename`
+  refuse an archived task with `Error: '<title>' is archived` rather than treating it as
+  missing or reopening it
 - The listing reads an archive as a task with the state `closed`, whatever the `.md`
   inside it says, and takes the intervention count and the last activity from that file
   with the same rules as a folder: the archive path is `<zip name minus .zip>/<title>.md`,
