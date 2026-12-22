@@ -3,6 +3,7 @@ import os
 import re
 import stat
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
@@ -54,6 +55,37 @@ class TaskGroup(NamedTuple):
     divider: bool = False
 
 
+def _find_task_match(
+    location: Path,
+    title: str,
+    exclude: Path | None,
+    *,
+    accept: Callable[[Path], bool],
+    name_of: Callable[[Path], str],
+) -> Path | None:
+    """Finds the newest entry whose title matches, shared by both lookups."""
+    if not location.is_dir():
+        return None
+
+    matches = []
+    folded_title = title.casefold()
+
+    for entry in location.iterdir():
+        if exclude is not None and entry == exclude:
+            continue
+        if not accept(entry):
+            continue
+        parts = standards.split_date_and_title(name_of(entry))
+        if parts is None or parts[1].casefold() != folded_title:
+            continue
+        matches.append((parts[0], entry))
+
+    if not matches:
+        return None
+
+    return max(matches, key=lambda match: match[0])[1]
+
+
 def find_task_folder(
     location: Path, title: str, exclude: Path | None = None
 ) -> Path | None:
@@ -82,28 +114,11 @@ def find_task_folder(
     Returns:
         The task folder, or None if the directory holds none.
     """
-    if not location.is_dir():
-        return None
-
-    matches = []
-
-    for entry in location.iterdir():
-        if exclude is not None and entry == exclude:
-            continue
-
-        if not entry.is_dir():
-            continue
-
-        parts = standards.split_date_and_title(entry.name)
-
-        if parts is not None and parts[1].casefold() == title.casefold():
-            matches.append((parts[0], entry))
-
-    if not matches:
-        return None
-
-    # a folder copied in by hand leaves the date, so the newest wins
-    return max(matches, key=lambda match: match[0])[1]
+    return _find_task_match(
+        location, title, exclude,
+        accept=lambda entry: entry.is_dir(),
+        name_of=lambda entry: entry.name,
+    )
 
 
 def find_task_archive(location: Path, title: str) -> Path | None:
@@ -121,29 +136,11 @@ def find_task_archive(location: Path, title: str) -> Path | None:
     Returns:
         The archive, or None if the directory holds none.
     """
-    if not location.is_dir():
-        return None
-
-    matches = []
-
-    for entry in location.iterdir():
-        if not entry.is_file() or not standards.is_task_archive(entry.name):
-            continue
-
-        parts = standards.split_date_and_title(
-            entry.name.removesuffix(standards.ARCHIVE_SUFFIX)
-        )
-        # is_task_archive already read the name as a task folder, so this holds
-        assert parts is not None
-
-        if parts[1].casefold() == title.casefold():
-            matches.append((parts[0], entry))
-
-    if not matches:
-        return None
-
-    # an archive copied in by hand leaves the date, so the newest wins
-    return max(matches, key=lambda match: match[0])[1]
+    return _find_task_match(
+        location, title, None,
+        accept=lambda entry: entry.is_file() and standards.is_task_archive(entry.name),
+        name_of=lambda entry: entry.name.removesuffix(standards.ARCHIVE_SUFFIX),
+    )
 
 
 def _has_hidden_attribute(entry: os.DirEntry[str]) -> bool:
