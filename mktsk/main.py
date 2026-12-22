@@ -466,7 +466,12 @@ def _set_state(location: Path, raw_title: str, new_state: str) -> int:
         _fail(f"Error: '{new_state}' is not a state open, in-progress or waiting")
         return 1
 
-    title = standards.standardize_string(raw_title)
+    try:
+        title = tasks.normalize_title(raw_title)
+    except helpers.TaskError as error:
+        _fail(f"Error: {error}")
+        return 1
+
     folder = listing.find_task_folder(location, title)
 
     if folder is None:
@@ -500,7 +505,12 @@ def _close(location: Path, raw_title: str) -> int:
     Returns:
         0 on success, 1 when the task or the archive cannot be used.
     """
-    title = standards.standardize_string(raw_title)
+    try:
+        title = tasks.normalize_title(raw_title)
+    except helpers.TaskError as error:
+        _fail(f"Error: {error}")
+        return 1
+
     folder = listing.find_task_folder(location, title)
 
     if folder is None:

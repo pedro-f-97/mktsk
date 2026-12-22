@@ -87,6 +87,30 @@ def _resume_task(
     return TaskResult(file, f"{verb}: {folder.name} ({what}){note}")
 
 
+def normalize_title(raw_title: str) -> str:
+    """Standardizes a task title and rejects the ones a task cannot use.
+
+    Args:
+        raw_title: the task title, as typed by the user.
+
+    Returns:
+        The standardized title.
+
+    Raises:
+        TaskError: If the title is empty, normalizes to nothing, or is a
+            reserved Windows name.
+    """
+    title = standards.standardize_string(raw_title)
+
+    if not title.strip():
+        raise helpers.TaskError("invalid task description")
+
+    if helpers.is_reserved_name(title):
+        raise helpers.TaskError(f"'{title}' is a reserved name")
+
+    return title
+
+
 def open_or_create_task(location: Path, raw_title: str) -> TaskResult:
     """Finds the task for a title, or creates it, and returns its .md file.
 
@@ -109,13 +133,7 @@ def open_or_create_task(location: Path, raw_title: str) -> TaskResult:
             reserved Windows name, or names a task that is archived with the
             folder also standing beside the archive.
     """
-    title = standards.standardize_string(raw_title)
-
-    if not title.strip():
-        raise helpers.TaskError("invalid task description")
-
-    if helpers.is_reserved_name(title):
-        raise helpers.TaskError(f"'{title}' is a reserved name")
+    title = normalize_title(raw_title)
 
     today = datetime.datetime.now().astimezone().date()
     existing = listing.find_task_folder(location, title)
@@ -206,13 +224,7 @@ def rename_task(folder: Path, title: str, raw_title: str) -> TaskResult:
             which case it names both as they stand.
         OSError: If the folder or the file cannot be renamed.
     """
-    new_title = standards.standardize_string(raw_title)
-
-    if not new_title.strip():
-        raise helpers.TaskError("invalid task description")
-
-    if helpers.is_reserved_name(new_title):
-        raise helpers.TaskError(f"'{new_title}' is a reserved name")
+    new_title = normalize_title(raw_title)
 
     file = folder / f"{title}.md"
 
