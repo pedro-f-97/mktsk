@@ -40,7 +40,27 @@ def test_main_rename_refuses_an_archived_task(monkeypatch, tmp_path, capsys):
     result = main()
 
     assert result == 1
-    assert "'Foo' is already archived" in capsys.readouterr().err
+    assert "'Foo' is archived" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == [archive]
+
+
+def test_main_rename_leaves_an_archived_task_as_it_was(
+    monkeypatch, tmp_path, capsys, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    close_task(file.parent, "Foo")
+    archive = tmp_path / "260918 - Foo.zip"
+    original = archive.read_bytes()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--rename", "260918 - Foo", "Fresh"])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.strip() == "Error: 'Foo' is archived"
+    assert archive.read_bytes() == original
     assert list(tmp_path.iterdir()) == [archive]
 
 
@@ -159,6 +179,28 @@ def test_main_close_reports_a_task_that_is_already_archived(
     assert result == 1
     assert "'Foo' is already archived" in capsys.readouterr().err
     assert (tmp_path / "260918 - Foo").is_dir()
+
+
+@pytest.mark.parametrize("option", ["--state", "--close"])
+def test_main_state_and_close_refuse_an_archived_task(
+    monkeypatch, tmp_path, capsys, make_task, option
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    close_task(file.parent, "Foo")
+    archive = tmp_path / "260918 - Foo.zip"
+    original = archive.read_bytes()
+    monkeypatch.chdir(tmp_path)
+    extra = ["open"] if option == "--state" else []
+    monkeypatch.setattr("sys.argv", ["mktsk", option, "Foo", *extra])
+
+    result = main()
+
+    assert result == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.strip() == "Error: 'Foo' is archived"
+    assert archive.read_bytes() == original
+    assert list(tmp_path.iterdir()) == [archive]
 
 
 def test_main_close_with_a_task_in_use_reports_it_on_stderr(
