@@ -49,6 +49,7 @@
 - `--folder <path>` uses that folder instead of the configured base folder, for one
   command. It skips the first-run routine entirely, so it works before anything is
   configured
+- `--version` prints the version and exits
 - On a first run, a command that needs the base folder reads the shared config file. When
   there is none, it migrates the last folder the GUI saved, once. The file lives in
   `%APPDATA%\mktsk\config.json` on Windows, `$XDG_CONFIG_HOME/mktsk/config.json` (or
