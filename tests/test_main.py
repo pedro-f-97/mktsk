@@ -1,3 +1,5 @@
+import importlib.metadata
+
 import pytest
 from freezegun import freeze_time
 
@@ -795,4 +797,56 @@ def test_main_informational_listing_writes_to_stdout(monkeypatch, tmp_path, caps
     assert result == 0
     captured = capsys.readouterr()
     assert captured.out == ""
+    assert captured.err == ""
+
+
+def test_main_version(monkeypatch, capsys):
+    """--version prints the version to stdout and exits with code 0."""
+    monkeypatch.setattr("sys.argv", ["mktsk", "--version"])
+
+    with pytest.raises(SystemExit) as failure:
+        main()
+
+    assert failure.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.out == f"mktsk {importlib.metadata.version('mktsk')}\n"
+    assert captured.err == ""
+
+
+def test_main_version_with_other_flags(monkeypatch, tmp_path, capsys):
+    """--version prints the version alongside other flags and touches nothing."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["mktsk", "--version", "--list"])
+
+    with pytest.raises(SystemExit) as failure:
+        main()
+
+    assert failure.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.out == f"mktsk {importlib.metadata.version('mktsk')}\n"
+    assert captured.err == ""
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_main_version_unknown_when_package_is_not_found(monkeypatch, capsys):
+    """A missing package version falls back to "unknown"."""
+    import mktsk.main as cli
+
+    def raise_not_found(distribution):
+        raise importlib.metadata.PackageNotFoundError("mktsk")
+
+    monkeypatch.setattr(importlib.metadata, "version", raise_not_found)
+
+    # the version string is built when the parser is built, so build the
+    # parser after patching
+    cli.build_parser()
+
+    monkeypatch.setattr("sys.argv", ["mktsk", "--version"])
+
+    with pytest.raises(SystemExit) as failure:
+        main()
+
+    assert failure.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.out == "mktsk unknown\n"
     assert captured.err == ""

@@ -102,6 +102,7 @@ config file shared by the CLI and the app.
 | `mktsk --rename <folder> <title>` | Rename a task, keeping its date |
 | `mktsk --new-category <name>` | Create a category folder |
 | `mktsk --folder <path> ...` | Use another base folder for this run |
+| `mktsk --version` | Print the version and exit |
 
 ```text
 $ mktsk --list

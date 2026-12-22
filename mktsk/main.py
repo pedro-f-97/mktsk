@@ -1,4 +1,5 @@
 import argparse
+import importlib.metadata
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -13,6 +14,14 @@ EXIT_NOT_CONFIGURED = 3
 def _fail(message: str) -> None:
     """Writes a failure message to stderr."""
     print(message, file=sys.stderr)
+
+
+def _package_version() -> str:
+    """Returns the installed package version, or "unknown" when it is not installed."""
+    try:
+        return importlib.metadata.version("mktsk")
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -63,6 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--folder",
         metavar="PATH",
         help="use this base folder instead of the configured one",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"mktsk {_package_version()}",
     )
     return parser
 
