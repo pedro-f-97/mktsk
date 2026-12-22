@@ -8,7 +8,8 @@
 - `--rename <folder> <new title>` takes the name of the task folder, not a title to look
   up, so the task you name is the task you rename; everything after the folder is the new
   title, which is why a title of several words needs no quoting. It prints the message and
-  does not open the `.md`, because renaming is not working on the task
+  does not open the `.md`, because renaming is not working on the task. An archived task
+  is refused with `Error: '<title>' is archived`
 - `--list` takes no title and opens nothing; it prints each directory as a heading and
   its tasks under it. A row is `_task_label`: `DATE_FORMAT`, two spaces,
   `readable_title`, then two spaces and `(open, 3 interventions, last activity 18/09/2026)`,
@@ -39,11 +40,12 @@
   the CLI here, closing is `--close`. The title is looked up the same way as for
   `mktsk <title>` (normalized and found by `find_task_folder`). It prints one line with the
   new state and opens nothing. An unknown title gives `TaskError` and does not create the
-  task
+  task, and an archived title is refused with `Error: '<title>' is archived`
 - `--close <title>` closes the task with that title in the base folder, found the
   same way as for `mktsk <title>`. It prints one line with the name of the archive created
   and opens nothing, because closing is the end of the task; an unknown title gives
-  `TaskError` and does not create the task. It goes with no other option: alongside
+  `TaskError` and does not create the task, and an archived title is refused with
+  `Error: '<title>' is archived`. It goes with no other option: alongside
   `--rename`, `--list`, `--new-category` or `--state` it is refused, and a title of the
   plain form alongside it too
 - `--folder <path>` uses that folder instead of the configured base folder, for one
