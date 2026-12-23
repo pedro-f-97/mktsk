@@ -414,7 +414,8 @@ def test_rename_task_keeps_the_date(tmp_path, make_task):
 def test_rename_task_moves_the_reminders_of_the_task(tmp_path, make_task):
     make_task(tmp_path, "260918", "FSociety")
     path = reminders.reminders_path()
-    reminders.add(path, datetime.datetime(2026, 10, 1, 9, 0), "", "260918 - FSociety", "F Society")  # noqa: DTZ001
+    due = datetime.datetime(2026, 10, 1, 9, 0)  # noqa: DTZ001
+    reminders.add(path, due, "", "260918 - FSociety", "F Society")
 
     rename_task(tmp_path / "260918 - FSociety", "FSociety", "Everbind")
 
