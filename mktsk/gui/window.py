@@ -4,6 +4,7 @@ import contextlib
 import datetime
 import functools
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
 
@@ -1455,6 +1456,20 @@ class MainWindow(QMainWindow):
             config.save_config(folder)
             self.navigate_to(folder)
 
+    @contextlib.contextmanager
+    def _report_errors(self) -> Iterator[list[bool]]:
+        """Shows a critical dialog for an expected action error and flags it.
+
+        Yields:
+            A flag that is truthy once an error was reported.
+        """
+        failed: list[bool] = []
+        try:
+            yield failed
+        except (OSError, helpers.TaskError) as error:
+            QMessageBox.critical(self, "mktsk", str(error))
+            failed.append(True)
+
     def new_category(self) -> None:
         """Asks for a name and creates a category in the current directory.
 
@@ -1468,10 +1483,9 @@ class MainWindow(QMainWindow):
         if not accepted or not raw_name.strip():
             return
 
-        try:
+        with self._report_errors() as failed:
             category = files.create_category(self.current_directory, raw_name)
-        except (OSError, helpers.TaskError) as error:
-            QMessageBox.critical(self, "mktsk", str(error))
+        if failed:
             return
 
         self.refresh()
@@ -1493,13 +1507,12 @@ class MainWindow(QMainWindow):
         Args:
             entry: the selected task.
         """
-        try:
+        with self._report_errors() as failed:
             if standards.is_task_archive(entry.file.name):
                 result = tasks.reopen_task(entry.file.parent, entry.title)
             else:
                 result = tasks.resume_task(entry.file.parent, entry.title)
-        except (OSError, helpers.TaskError) as error:
-            QMessageBox.critical(self, "mktsk", str(error))
+        if failed:
             return
 
         self.refresh()
@@ -1523,10 +1536,9 @@ class MainWindow(QMainWindow):
         if not accepted or not raw_title.strip():
             return
 
-        try:
+        with self._report_errors() as failed:
             tasks.rename_task(entry.file.parent, entry.title, raw_title)
-        except (OSError, helpers.TaskError) as error:
-            QMessageBox.critical(self, "mktsk", str(error))
+        if failed:
             return
 
         self.refresh()
@@ -1538,10 +1550,9 @@ class MainWindow(QMainWindow):
             entry: the selected task.
             new_state: the state the user chose.
         """
-        try:
+        with self._report_errors() as failed:
             state.set_state(entry.file, new_state)
-        except (OSError, helpers.TaskError) as error:
-            QMessageBox.critical(self, "mktsk", str(error))
+        if failed:
             return
 
         self.refresh()
@@ -1552,18 +1563,18 @@ class MainWindow(QMainWindow):
         Args:
             entry: the selected task.
         """
-        try:
-            tasks.close_task(entry.file.parent, entry.title)
-        except tasks.TaskInUseError:
-            QMessageBox.warning(
-                self,
-                "mktsk",
-                "Could not close the task: some of its files are in use. "
-                "Close them and try again.",
-            )
-            return
-        except (OSError, helpers.TaskError) as error:
-            QMessageBox.critical(self, "mktsk", str(error))
+        with self._report_errors() as failed:
+            try:
+                tasks.close_task(entry.file.parent, entry.title)
+            except tasks.TaskInUseError:
+                QMessageBox.warning(
+                    self,
+                    "mktsk",
+                    "Could not close the task: some of its files are in use. "
+                    "Close them and try again.",
+                )
+                return
+        if failed:
             return
 
         self.refresh()
@@ -1578,10 +1589,9 @@ class MainWindow(QMainWindow):
             folder: the folder of the task to move.
             category: the category the task is to stand in.
         """
-        try:
+        with self._report_errors() as failed:
             moved = tasks.move_task(folder, category)
-        except (OSError, helpers.TaskError) as error:
-            QMessageBox.critical(self, "mktsk", str(error))
+        if failed:
             return
 
         self.refresh()
@@ -1600,10 +1610,9 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "mktsk", "Invalid task description.")
             return
 
-        try:
+        with self._report_errors() as failed:
             result = tasks.open_or_create_task(self.creation_directory(), raw_title)
-        except (OSError, helpers.TaskError) as error:
-            QMessageBox.critical(self, "mktsk", str(error))
+        if failed:
             return
 
         self.open_with_default_app(result.file)
