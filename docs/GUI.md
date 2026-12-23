@@ -292,8 +292,12 @@
   request as its `+` button, and does nothing without a selection
 - `Ctrl+W` in the task table closes the selected task into its archive, the same request
   as its archive button, and does nothing on a closed task
-- The state filter is a funnel button in the top-right corner of the tab bar
-  (`setCornerWidget`), so it takes no room of its own. Its menu offers `All states`,
+- The state filter is a funnel button, `StateFilterButton` in
+  `mktsk/gui/statefilter.py`, a checkable `IconButton` parented to the tab widget. It is
+  not a corner widget: `_place_state_filter_button` positions it over the `State` column
+  of the active tab's header, vertically centred and aligned to the column's right edge
+  with `_STATE_FILTER_MARGIN`, and hides it when no tab is active or the column has no
+  room. Its menu offers `All states`,
   `open`, `in-progress` and `waiting`; a state hides the task rows of every other state in
   every tab but `Closed`, a heading left without a visible task hides with them, and a
   selected task that hides is deselected. The button shows as checked, and its tooltip
