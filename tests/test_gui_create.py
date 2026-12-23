@@ -132,7 +132,9 @@ def test_create_task_finds_existing_task_by_title(window, tmp_path, fake_open):
 
 
 @freeze_time("2026-09-30")
-def test_create_task_creates_when_task_is_in_a_subdirectory(window, tmp_path, fake_open):
+def test_create_task_creates_when_task_is_in_a_subdirectory(
+    window, tmp_path, fake_open
+):
     subdirectory = tmp_path / "Veritas"
     subdirectory.mkdir()
     folder = subdirectory / "260918 - TestTask"
@@ -152,7 +154,9 @@ def test_create_task_creates_when_task_is_in_a_subdirectory(window, tmp_path, fa
 
 
 @freeze_time("2026-09-30")
-def test_create_task_lands_in_the_base_folder_tab(window, tmp_path, fake_open, make_task):
+def test_create_task_lands_in_the_base_folder_tab(
+    window, tmp_path, fake_open, make_task
+):
     make_task(tmp_path / "Veritas", "260918", "Other")
     window.navigate_to(tmp_path)
     window.title_input.setText("Test Task")
@@ -244,7 +248,9 @@ def test_create_task_looks_the_title_up_inside_the_selected_category(
 
 
 @freeze_time("2026-09-30")
-def test_create_task_in_a_category_keeps_the_active_tab(window, tmp_path, fake_open, make_task):
+def test_create_task_in_a_category_keeps_the_active_tab(
+    window, tmp_path, fake_open, make_task
+):
     make_task(tmp_path / "Veritas", "260918", "Other")
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
@@ -312,9 +318,7 @@ def test_the_bar_keeps_its_place_when_the_window_is_resized(window):
         assert _bottom(window.bottom_bar, window.right_panel) <= _top(
             window.tabs, window.right_panel
         )
-        assert _left(window.bottom_bar, window) >= _right(
-            window.search_panel, window
-        )
+        assert _left(window.bottom_bar, window) >= _right(window.search_panel, window)
         assert (
             _right(window.bottom_bar, window.right_panel) <= window.right_panel.width()
         )
@@ -373,7 +377,9 @@ def test_target_line_names_the_selected_category(window, tmp_path):
     assert window.target_label.isVisible() is True
 
 
-def test_the_target_hint_stays_readable_in_dark_mode(tmp_path, qapp, qtbot, monkeypatch):
+def test_the_target_hint_stays_readable_in_dark_mode(
+    tmp_path, qapp, qtbot, monkeypatch
+):
     monkeypatch.setattr(
         "mktsk.config.resolve_base_folder",
         lambda: BaseFolder(BaseFolderState.OK, Path.cwd()),
@@ -468,7 +474,9 @@ def test_target_line_hides_again_after_navigating_away(window, tmp_path):
     assert window.target_label.isVisible() is False
 
 
-def test_selecting_a_category_does_not_change_the_active_tab(window, tmp_path, make_task):
+def test_selecting_a_category_does_not_change_the_active_tab(
+    window, tmp_path, make_task
+):
     make_task(tmp_path / "Veritas", "260925", "Bar")
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)

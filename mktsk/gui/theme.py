@@ -223,7 +223,9 @@ def mono_font(app_font: QFont) -> QFont:
     font = QFont(load_fonts())
     point = app_font.pointSize()
     if point <= 0:
-        point = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).pointSize()
+        point = QFontDatabase.systemFont(
+            QFontDatabase.SystemFont.GeneralFont
+        ).pointSize()
     font.setPointSizeF(point * MONO_SIZE_FACTOR)
     font.setWeight(QFont.Weight.Normal)
     return font
@@ -427,7 +429,7 @@ def parse_theme_mode(value: object) -> ThemeMode:
     """
     try:
         return ThemeMode(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return ThemeMode.SYSTEM
 
 

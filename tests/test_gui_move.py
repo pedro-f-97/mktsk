@@ -175,9 +175,7 @@ def test_dropping_a_task_in_a_tab_of_a_category_moves_it(window, tmp_path, make_
     assert not (tmp_path / "260918 - Foo").exists()
 
 
-def test_dropping_a_task_on_its_own_category_does_nothing(
-    window, tmp_path, make_task
-):
+def test_dropping_a_task_on_its_own_category_does_nothing(window, tmp_path, make_task):
     foo = make_task(tmp_path, "260918", "Foo")
     make_task(tmp_path / "Work", "260919", "Bar")
     window.navigate_to(tmp_path)
@@ -351,7 +349,9 @@ def test_a_heading_is_not_dragged(window, tmp_path, make_task):
     window.navigate_to(tmp_path)
 
     listing = task_listing(window)
-    assert not (_heading(listing, tmp_path.name).flags() & Qt.ItemFlag.ItemIsDragEnabled)
+    assert not (
+        _heading(listing, tmp_path.name).flags() & Qt.ItemFlag.ItemIsDragEnabled
+    )
 
 
 def test_the_drag_carries_the_folder_of_the_task(
@@ -519,7 +519,9 @@ def test_pressing_a_closed_row_and_moving_keeps_the_selection(
     assert listing.selected_entry().file == tmp_path / "260918 - Foo.zip"
     assert listing.currentItem() is first
     row = listing.visualItemRect(first)
-    assert listing.action_bar.geometry().top() == row.top() + listing.delegate.min_height
+    assert (
+        listing.action_bar.geometry().top() == row.top() + listing.delegate.min_height
+    )
 
 
 def test_an_open_row_still_starts_the_drag(window, tmp_path, make_task, monkeypatch):

@@ -85,7 +85,7 @@ def load_config(config_file: Path | None = None) -> Path | None:
 
     try:
         data = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
 
     if not isinstance(data, dict):
@@ -215,10 +215,14 @@ def validate_category(
         raise ValueError("category name must not be empty")
 
     if any(char in helpers.WINDOWS_FORBIDDEN for char in cleaned):
-        raise ValueError(f"'{cleaned}' has a character Windows does not allow in a name")
+        raise ValueError(
+            f"'{cleaned}' has a character Windows does not allow in a name"
+        )
 
     if any(ord(char) < 32 for char in cleaned):
-        raise ValueError(f"'{cleaned}' has a character Windows does not allow in a name")
+        raise ValueError(
+            f"'{cleaned}' has a character Windows does not allow in a name"
+        )
 
     if helpers.is_reserved_name(cleaned):
         raise ValueError(f"'{cleaned}' is a reserved name")

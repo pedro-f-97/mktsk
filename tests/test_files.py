@@ -19,9 +19,9 @@ from mktsk.listing import list_subdirectories
 
 
 def test_create_folder(tmp_path):
-    folder = (tmp_path / "my_folder")
+    folder = tmp_path / "my_folder"
     folder.mkdir()
-    created_folder = (folder / "260921 - TargetFolder")
+    created_folder = folder / "260921 - TargetFolder"
 
     assert created_folder == create_folder(folder, "260921 - TargetFolder")
     assert created_folder.exists()
@@ -40,7 +40,7 @@ def test_create_folder_existing(tmp_path):
 
 
 def test_create_folder_error(tmp_path):
-    folder = (tmp_path / "my_folder")
+    folder = tmp_path / "my_folder"
     folder.mkdir()
 
     with pytest.raises(TaskError):
@@ -48,7 +48,7 @@ def test_create_folder_error(tmp_path):
 
 
 def test_create_md_file(tmp_path):
-    folder = (tmp_path / "my_folder")
+    folder = tmp_path / "my_folder"
     folder.mkdir()
     name = "EmDiFile"
     created = folder / f"{name}.md"
@@ -58,7 +58,7 @@ def test_create_md_file(tmp_path):
 
 
 def test_create_md_file_path_error(tmp_path):
-    folder = (tmp_path / "my_folder")
+    folder = tmp_path / "my_folder"
     folder.mkdir()
     name = "/etc"
 
@@ -68,7 +68,7 @@ def test_create_md_file_path_error(tmp_path):
 
 @pytest.mark.parametrize("name", ["CON", "com1.log"])
 def test_create_md_file_reserved_name(tmp_path, name):
-    folder = (tmp_path / "my_folder")
+    folder = tmp_path / "my_folder"
     folder.mkdir()
 
     # a task folder copied by hand can carry a title Windows reserves, and the
@@ -186,18 +186,14 @@ def test_append_date_section_recognises_another_accepted_date_form(tmp_path):
 
 def test_append_date_section_ignores_a_date_in_body_text(tmp_path):
     file = tmp_path / "Foo.md"
-    file.write_text(
-        "# 18/09/2026\n\nworked on 30/09/2026\n", encoding="utf-8"
-    )
+    file.write_text("# 18/09/2026\n\nworked on 30/09/2026\n", encoding="utf-8")
 
     assert append_date_section(file, datetime.date(2026, 9, 30)) is True
 
 
 def test_append_date_section_ignores_a_date_in_a_code_block(tmp_path):
     file = tmp_path / "Foo.md"
-    file.write_text(
-        "# 18/09/2026\n\n```\n# 30/09/2026\n```\n", encoding="utf-8"
-    )
+    file.write_text("# 18/09/2026\n\n```\n# 30/09/2026\n```\n", encoding="utf-8")
 
     assert append_date_section(file, datetime.date(2026, 9, 30)) is True
 
@@ -234,7 +230,7 @@ def test_append_date_section_inserts_in_front_of_the_final_state_block(tmp_path)
     # the block of state events is the end of the file, so the new section is
     # written in front of it and the event keeps its place
     assert file.read_text(encoding="utf-8") == (
-        '# 18/09/2026\n\nnotes\n\n# 30/09/2026\n\n\n'
+        "# 18/09/2026\n\nnotes\n\n# 30/09/2026\n\n\n"
         '[mktsk:2026-10-02T09:40]: # "open"\n'
     )
 
@@ -312,7 +308,7 @@ def test_append_date_section_leaves_two_blank_lines_before_the_block(tmp_path):
     # never glued to the events
     assert file.read_text(encoding="utf-8") == (
         "# 18/09/2026\n\nfirst paragraph\n\nsecond paragraph\n\n"
-        '# 30/09/2026\n\n\n'
+        "# 30/09/2026\n\n\n"
         '[mktsk:2026-10-02T09:40]: # "open"\n'
     )
 
@@ -333,8 +329,7 @@ def test_append_date_section_without_a_block_keeps_one_blank_line(tmp_path):
 def test_append_date_section_keeps_a_bom_in_front_of_the_block(tmp_path):
     file = tmp_path / "Foo.md"
     file.write_text(
-        "\ufeff# 18/09/2026\n\nnotes\n\n"
-        '[mktsk:2026-10-02T09:40]: # "open"\n',
+        '\ufeff# 18/09/2026\n\nnotes\n\n[mktsk:2026-10-02T09:40]: # "open"\n',
         encoding="utf-8",
     )
 
@@ -367,7 +362,9 @@ def test_append_date_section_leaves_the_file_alone_when_the_write_fails(
     assert [path.name for path in tmp_path.iterdir()] == ["Foo.md"]
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="file permission bits are a POSIX concept")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="file permission bits are a POSIX concept"
+)
 def test_append_date_section_keeps_the_file_mode(tmp_path):
     file = tmp_path / "Test.md"
     file.write_text("# 18/09/2026\n\nHello\n", encoding="utf-8")

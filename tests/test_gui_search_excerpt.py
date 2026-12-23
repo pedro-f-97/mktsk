@@ -73,7 +73,7 @@ def test_hit_carries_spans_and_section_date(tmp_path):
 
     assert len(hits) == 1
     assert hits[0].spans
-    assert "findme" == hits[0].excerpt[hits[0].spans[0][0]:hits[0].spans[0][1]]
+    assert "findme" == hits[0].excerpt[hits[0].spans[0][0] : hits[0].spans[0][1]]
     assert hits[0].section_date == datetime.date(2026, 9, 18)
 
 
@@ -114,7 +114,7 @@ def test_spans_mark_original_case_and_accents(tmp_path):
 
     assert len(hits) == 1
     assert hits[0].spans
-    assert "Björk" == hits[0].excerpt[hits[0].spans[0][0]:hits[0].spans[0][1]]
+    assert "Björk" == hits[0].excerpt[hits[0].spans[0][0] : hits[0].spans[0][1]]
 
 
 def test_default_context_words_excerpt_unchanged(tmp_path):
@@ -175,9 +175,7 @@ def test_content_search_passes_search_context_words(
 
 def test_excerpt_row_height_grows_and_caps(window, tmp_path, make_task, qtbot):
     file = make_task(tmp_path, "260918", "SocietyLaunch")
-    file.write_text(
-        "# 18/09/2026\n\n" + "word " * 30 + "\n\n", encoding="utf-8"
-    )
+    file.write_text("# 18/09/2026\n\n" + "word " * 30 + "\n\n", encoding="utf-8")
     window.navigate_to(tmp_path)
     window.search_panel.search_content_checkbox.setChecked(True)
     qtbot.keyClicks(window.search_panel.search_input, "word")
@@ -284,9 +282,7 @@ def test_excerpt_size_falls_back_to_the_cell_width_without_a_view(
     window, tmp_path, make_task, qtbot
 ):
     file = make_task(tmp_path, "260918", "SocietyLaunch")
-    file.write_text(
-        "# 18/09/2026\n\n" + "word " * 30 + "\n\n", encoding="utf-8"
-    )
+    file.write_text("# 18/09/2026\n\n" + "word " * 30 + "\n\n", encoding="utf-8")
     window.navigate_to(tmp_path)
     window.search_panel.search_content_checkbox.setChecked(True)
     qtbot.keyClicks(window.search_panel.search_input, "word")
@@ -331,17 +327,13 @@ def test_excerpt_paint_skips_a_row_without_excerpt_data(
     assert picture.boundingRect().isEmpty()
 
 
-def test_result_row_remeasures_when_the_results_are_shown(
-    tmp_path, make_task, qtbot
-):
+def test_result_row_remeasures_when_the_results_are_shown(tmp_path, make_task, qtbot):
     file = make_task(tmp_path, "260918", "SocietyLaunch")
     file.write_text(
         "# 18/09/2026\n\nTARGET " + "abcdefghijkl " * 3 + "\n\n",
         encoding="utf-8",
     )
-    settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
     window = MainWindow(settings=settings, base_folder=tmp_path)
     qtbot.addWidget(window)
     window.navigate_to(tmp_path)
@@ -370,9 +362,7 @@ def test_result_row_remeasures_when_the_results_are_shown(
 def test_content_search_real_flow(window, tmp_path, make_task, qtbot):
     file = make_task(tmp_path, "260918", "SocietyLaunch")
     words = [f"word{index:02d}" for index in range(1, 41)]
-    file.write_text(
-        "# 18/09/2026\n\n" + " ".join(words) + "\n\n", encoding="utf-8"
-    )
+    file.write_text("# 18/09/2026\n\n" + " ".join(words) + "\n\n", encoding="utf-8")
     window.navigate_to(tmp_path)
     window.search_panel.search_content_checkbox.setChecked(True)
     qtbot.keyClicks(window.search_panel.search_input, "word20")

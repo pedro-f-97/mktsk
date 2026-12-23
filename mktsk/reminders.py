@@ -53,7 +53,7 @@ def load(path: Path) -> list[Reminder]:
     try:
         text = path.read_text(encoding="utf-8")
         data = json.loads(text)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         _rename_bad(path)
         return []
 
@@ -83,7 +83,7 @@ def _entry_to_reminder(entry) -> Reminder | None:
             task=entry["task"],
             title=entry["title"],
         )
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return None
 
 

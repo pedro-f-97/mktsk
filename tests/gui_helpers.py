@@ -3,6 +3,7 @@
 Plain functions rather than fixtures, because they read from a window that
 the test already asks for and give a result straight back.
 """
+
 import datetime
 from collections import Counter
 

@@ -132,7 +132,9 @@ def test_refresh_sits_at_the_top_of_the_rail(window):
 
 
 def test_refresh_is_no_longer_the_corner_widget(window):
-    assert window.tabs.cornerWidget(Qt.Corner.TopRightCorner) is not window.refresh_button
+    assert (
+        window.tabs.cornerWidget(Qt.Corner.TopRightCorner) is not window.refresh_button
+    )
 
 
 def test_the_rail_sits_to_the_left_of_the_right_pane_content(window):

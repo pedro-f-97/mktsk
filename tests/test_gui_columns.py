@@ -259,9 +259,14 @@ def test_the_date_heading_and_the_date_value_share_one_padding(
     from mktsk.gui import taskrow
 
     texts = row_texts(painted_texts(monkeypatch, rows), row)
-    expected = rows.column_rect(row, 0).left() + max(padding, taskrow._DATE_TEXT_LEFT_PADDING)
+    expected = rows.column_rect(row, 0).left() + max(
+        padding, taskrow._DATE_TEXT_LEFT_PADDING
+    )
     assert texts[0][0].left() == expected
-    assert header.sectionPosition(0) + max(padding, taskrow._DATE_TEXT_LEFT_PADDING) == texts[0][0].left()
+    assert (
+        header.sectionPosition(0) + max(padding, taskrow._DATE_TEXT_LEFT_PADDING)
+        == texts[0][0].left()
+    )
 
 
 def test_an_unselected_row_paints_nothing_left_of_the_date_text(
@@ -278,10 +283,9 @@ def test_an_unselected_row_paints_nothing_left_of_the_date_text(
     texts = row_texts(painted_texts(monkeypatch, rows), row)
 
     assert texts
-    assert (
-        min(rect.left() for rect, *_ in texts)
-        == rows.column_rect(row, 0).left() + max(padding, taskrow._DATE_TEXT_LEFT_PADDING)
-    )
+    assert min(rect.left() for rect, *_ in texts) == rows.column_rect(
+        row, 0
+    ).left() + max(padding, taskrow._DATE_TEXT_LEFT_PADDING)
 
 
 # The automatic width of the task column.
@@ -469,9 +473,7 @@ def test_a_column_rect_comes_from_the_header(window, tmp_path, make_task):
         assert rect.height() == row.height()
 
 
-def test_resizing_a_section_moves_the_columns_that_follow(
-    window, tmp_path, make_task
-):
+def test_resizing_a_section_moves_the_columns_that_follow(window, tmp_path, make_task):
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     rows = task_listing(window)
@@ -493,9 +495,7 @@ def test_resizing_a_section_moves_the_columns_that_follow(
     assert after[5].width() == before[5].width()
 
 
-def test_the_width_of_a_row_is_the_length_of_the_header(
-    window, tmp_path, make_task
-):
+def test_the_width_of_a_row_is_the_length_of_the_header(window, tmp_path, make_task):
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     rows = task_listing(window)
@@ -568,7 +568,7 @@ def _columns_of(header):
             header.sectionSize(i),
             header.height(),
         )
-            for i in range(6)
+        for i in range(6)
     ]
 
 
@@ -736,7 +736,9 @@ def test_the_state_is_painted_over_the_state_column(window, tmp_path, make_task)
 
 
 @freeze_time("2026-10-02")
-def test_the_count_is_painted_over_the_interventions_column(window, tmp_path, make_task):
+def test_the_count_is_painted_over_the_interventions_column(
+    window, tmp_path, make_task
+):
     file = make_task(tmp_path, "261002", "Foo")
 
     window.navigate_to(tmp_path)
@@ -757,9 +759,7 @@ def test_the_age_is_painted_over_the_last_activity_column(window, tmp_path, make
     assert _ink(image, rows.column_rect(rect, 5)) > 0
 
 
-def test_a_heading_row_is_painted_across_the_whole_width(
-    window, tmp_path, make_task
-):
+def test_a_heading_row_is_painted_across_the_whole_width(window, tmp_path, make_task):
     make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     rows = task_listing(window)
@@ -801,9 +801,7 @@ def test_the_state_tag_is_painted_in_the_mono_font(qtbot, monkeypatch):
     painted = painted_texts(monkeypatch, rows)
 
     state_texts = [
-        (rect, font)
-        for rect, _flags, text, font in painted
-        if text == "[open]"
+        (rect, font) for rect, _flags, text, font in painted if text == "[open]"
     ]
     assert state_texts, "the bracketed state tag is painted"
     assert state_texts[0][1].family() == "CommitMono"

@@ -509,11 +509,20 @@ def test_the_auxiliary_band_of_a_selected_row_carries_the_selection(
     arm = line_height + selection.ROW_LINE_REACH
     assert selected.height() > band_top
     for y in range(band_top, selected.height() - line_height):
-        assert {selected.pixelColor(x, y).rgb() for x in range(line_height, selected.width())} == {tint.rgb()}
+        assert {
+            selected.pixelColor(x, y).rgb()
+            for x in range(line_height, selected.width())
+        } == {tint.rgb()}
     for y in range(selected.height() - line_height, selected.height()):
-        assert {selected.pixelColor(x, y).rgb() for x in range(line_height, arm)} == {highlight.rgb()}
-        assert {selected.pixelColor(x, y).rgb() for x in range(arm, selected.width())} == {tint.rgb()}
-    assert {selected.pixelColor(x, band_top + 2).rgb() for x in range(line_height)} == {highlight.rgb()}
+        assert {selected.pixelColor(x, y).rgb() for x in range(line_height, arm)} == {
+            highlight.rgb()
+        }
+        assert {
+            selected.pixelColor(x, y).rgb() for x in range(arm, selected.width())
+        } == {tint.rgb()}
+    assert {selected.pixelColor(x, band_top + 2).rgb() for x in range(line_height)} == {
+        highlight.rgb()
+    }
     assert all(
         selected.pixelColor(x, y) != filled_selection_style.colour
         for y in range(band_top, selected.height())
@@ -604,9 +613,9 @@ def test_a_selected_row_shifts_its_cells_and_leaves_the_others(
     other = row_texts(painted, other_row)
 
     from mktsk.gui import taskrow
-    assert (
-        selected[0][0].left()
-        == listing.column_rect(selected_row, 0).left() + max(padding, taskrow._DATE_TEXT_LEFT_PADDING)
+
+    assert selected[0][0].left() == listing.column_rect(selected_row, 0).left() + max(
+        padding, taskrow._DATE_TEXT_LEFT_PADDING
     )
     for column in range(1, 6):
         assert (
@@ -614,11 +623,12 @@ def test_a_selected_row_shifts_its_cells_and_leaves_the_others(
             == listing.column_rect(selected_row, column).left()
         )
     from mktsk.gui import taskrow
-    assert other[0][0].left() == listing.column_rect(other_row, 0).left() + max(padding, taskrow._DATE_TEXT_LEFT_PADDING)
+
+    assert other[0][0].left() == listing.column_rect(other_row, 0).left() + max(
+        padding, taskrow._DATE_TEXT_LEFT_PADDING
+    )
     for column in range(1, 6):
-        assert (
-            other[column][0].left() == listing.column_rect(other_row, column).left()
-        )
+        assert other[column][0].left() == listing.column_rect(other_row, column).left()
 
 
 def _painted_row(monkeypatch, rows, item, width):
@@ -754,9 +764,7 @@ def test_a_selected_row_keeps_the_indicator_at_the_left_edge(
     palette = listing.viewport().palette()
     base = palette.color(QPalette.ColorRole.Base)
     highlight = palette.color(QPalette.ColorRole.Highlight)
-    padding = listing.header.style().pixelMetric(
-        QStyle.PixelMetric.PM_HeaderMargin
-    )
+    padding = listing.header.style().pixelMetric(QStyle.PixelMetric.PM_HeaderMargin)
 
     image = _render_row(listing, item, _SELECTED_ACTIVE, base)
     indicator = _rail_columns(image, highlight)
@@ -780,9 +788,7 @@ def test_a_selected_row_keeps_the_indicator_clear_of_the_action_bar(
     base = palette.color(QPalette.ColorRole.Base)
     highlight = palette.color(QPalette.ColorRole.Highlight)
     option = _row_option(listing, item, _SELECTED_ACTIVE)
-    padding = listing.header.style().pixelMetric(
-        QStyle.PixelMetric.PM_HeaderMargin
-    )
+    padding = listing.header.style().pixelMetric(QStyle.PixelMetric.PM_HeaderMargin)
 
     image = _render_row(listing, item, _SELECTED_ACTIVE, base)
     indicator = _rail_columns(image, highlight)
@@ -841,12 +847,18 @@ def test_the_selected_area_is_tinted_from_the_task_row_to_the_bottom_of_the_band
     # and the faint tint across the rest, under the action bar included
     assert image.height() > band_top
     for y in (band_top // 2, band_top + 2):
-        rail = {image.pixelColor(x, y).rgb() for x in range(selection.SELECTION_INDICATOR_WIDTH)}
+        rail = {
+            image.pixelColor(x, y).rgb()
+            for x in range(selection.SELECTION_INDICATOR_WIDTH)
+        }
         assert rail == {highlight.rgb()}
     # the tint crosses the task row just past the rail, and fills the band,
     # where no cell is painted, from the rail to the right edge
     assert image.pixelColor(selection.SELECTION_INDICATOR_WIDTH, band_top // 2) == tint
-    assert {image.pixelColor(x, band_top + 2).rgb() for x in range(selection.SELECTION_INDICATOR_WIDTH, image.width())} == {tint.rgb()}
+    assert {
+        image.pixelColor(x, band_top + 2).rgb()
+        for x in range(selection.SELECTION_INDICATOR_WIDTH, image.width())
+    } == {tint.rgb()}
     # the tint reads apart from the plain background and from the full rail
     assert tint != base
     assert tint != highlight

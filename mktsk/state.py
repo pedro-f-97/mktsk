@@ -84,7 +84,7 @@ def with_state(content: str, state: str, now: datetime.datetime) -> str:
     bom = parsing.BOM if parsing.has_bom(content) else ""
 
     timestamp = now.strftime(parsing.EVENT_FORMAT)
-    new_event_line = f"[mktsk:{timestamp}]: # \"{state}\"\n"
+    new_event_line = f'[mktsk:{timestamp}]: # "{state}"\n'
     new_event_block = event_block + new_event_line
 
     # the block is what needs a blank line in front of it, and the whitespace

@@ -106,8 +106,7 @@ class SetupDialog(QDialog):
         self.error_label.hide()
 
         buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok
-            | QDialogButtonBox.StandardButton.Cancel
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
 
         layout = QVBoxLayout(self)

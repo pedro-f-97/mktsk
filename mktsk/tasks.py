@@ -185,9 +185,10 @@ def resume_task(folder: Path, title: str) -> TaskResult:
     """
     today = datetime.datetime.now().astimezone().date()
 
-    if not folder.is_dir() and listing.find_task_archive(
-        folder.parent, title
-    ) is not None:
+    if (
+        not folder.is_dir()
+        and listing.find_task_archive(folder.parent, title) is not None
+    ):
         return reopen_task(folder.parent, title)
 
     return _resume_task(folder, title, today)
@@ -299,7 +300,10 @@ def _reminders_note(old_task: str, new_task: str, title: str) -> str:
     """
     try:
         reminders.follow_rename(
-            reminders.reminders_path(), old_task, new_task, helpers.readable_title(title)
+            reminders.reminders_path(),
+            old_task,
+            new_task,
+            helpers.readable_title(title),
         )
     except OSError:
         return " (reminders not updated)"

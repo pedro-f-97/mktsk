@@ -75,9 +75,7 @@ def test_the_clip_column_shows_a_paperclip(window, tmp_path, make_task):
     listing = task_listing(window)
     item = find_task(window, file)
     image = render_row(listing, item, QStyle.StateFlag.State_Enabled)
-    clip = listing.column_rect(
-        QRect(0, 0, image.width(), image.height()), 2
-    )
+    clip = listing.column_rect(QRect(0, 0, image.width(), image.height()), 2)
 
     assert _clip_ink(image, clip) > 0
 
@@ -215,14 +213,19 @@ def test_enter_key_opens_selected_attachment(window, tmp_path, make_task, monkey
         window.preview_area.preview_list.setCurrentItem(item)
         # Simulate Enter key press
         from PySide6.QtGui import QKeyEvent
-        event = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier)
+
+        event = QKeyEvent(
+            QKeyEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier
+        )
         window.preview_area.preview_list.keyPressEvent(event)
 
     assert len(opened) == 1
     assert Path(opened[0]) == attachment
 
 
-def test_missing_file_triggers_warning_and_refresh(window, tmp_path, make_task, monkeypatch):
+def test_missing_file_triggers_warning_and_refresh(
+    window, tmp_path, make_task, monkeypatch
+):
     """A missing file triggers a warning and refreshes the attachment list."""
     file = make_task(tmp_path, "260918", "Foo")
     attachment = file.parent / "one.pdf"
@@ -246,7 +249,9 @@ def test_missing_file_triggers_warning_and_refresh(window, tmp_path, make_task, 
     assert window.preview_area.preview_list.count() == 0
 
 
-def test_missing_folder_triggers_warning_and_refresh(window, tmp_path, make_task, monkeypatch):
+def test_missing_folder_triggers_warning_and_refresh(
+    window, tmp_path, make_task, monkeypatch
+):
     """A missing folder triggers a warning and refreshes the attachment list."""
     file = make_task(tmp_path, "260918", "Foo")
     folder = file.parent / "Attachments"
@@ -259,6 +264,7 @@ def test_missing_folder_triggers_warning_and_refresh(window, tmp_path, make_task
 
     # Delete the folder
     import shutil
+
     shutil.rmtree(folder)
 
     # Try to open it
@@ -293,7 +299,9 @@ def test_failed_open_triggers_warning(window, tmp_path, make_task, monkeypatch):
     assert "Could not open" in warnings[0]
 
 
-def test_paths_with_spaces_and_unicode_opened_correctly(window, tmp_path, make_task, monkeypatch):
+def test_paths_with_spaces_and_unicode_opened_correctly(
+    window, tmp_path, make_task, monkeypatch
+):
     """Paths containing spaces and non-ASCII characters are converted correctly."""
     file = make_task(tmp_path, "260918", "Foo")
     attachment = file.parent / "file with spaces.pdf"
@@ -311,11 +319,15 @@ def test_paths_with_spaces_and_unicode_opened_correctly(window, tmp_path, make_t
 
     with patch("PySide6.QtGui.QDesktopServices.openUrl", mock_open_url):
         # Open the file with spaces
-        item = window.preview_area.preview_list.findItems("file with spaces.pdf", Qt.MatchFlag.MatchExactly)[0]
+        item = window.preview_area.preview_list.findItems(
+            "file with spaces.pdf", Qt.MatchFlag.MatchExactly
+        )[0]
         window.preview_area.preview_list.itemDoubleClicked.emit(item)
 
         # Open the unicode file
-        item = window.preview_area.preview_list.findItems("café.txt", Qt.MatchFlag.MatchExactly)[0]
+        item = window.preview_area.preview_list.findItems(
+            "café.txt", Qt.MatchFlag.MatchExactly
+        )[0]
         window.preview_area.preview_list.itemDoubleClicked.emit(item)
 
     assert len(opened) == 2
@@ -370,11 +382,17 @@ def test_non_enter_key_passes_to_base_class(window, tmp_path, make_task):
 
     # Press Down arrow - should move selection to second item via base class
     from PySide6.QtGui import QKeyEvent
-    event = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Down, Qt.KeyboardModifier.NoModifier)
+
+    event = QKeyEvent(
+        QKeyEvent.Type.KeyPress, Qt.Key.Key_Down, Qt.KeyboardModifier.NoModifier
+    )
     window.preview_area.preview_list.keyPressEvent(event)
 
     # Selection should have moved to the second item
-    assert window.preview_area.preview_list.currentItem() == window.preview_area.preview_list.item(1)
+    assert (
+        window.preview_area.preview_list.currentItem()
+        == window.preview_area.preview_list.item(1)
+    )
 
 
 def test_enter_with_no_selection_does_nothing(window, tmp_path, make_task):
@@ -391,7 +409,10 @@ def test_enter_with_no_selection_does_nothing(window, tmp_path, make_task):
 
     # Press Enter - should not crash, should not call _open_attachment
     from PySide6.QtGui import QKeyEvent
-    event = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier)
+
+    event = QKeyEvent(
+        QKeyEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier
+    )
     window.preview_area.preview_list.keyPressEvent(event)
 
     # No error, test passes if we reach here

@@ -74,7 +74,9 @@ def test_dialog_displays_registered_actions_and_sequences(qtbot, tmp_path):
 
 def test_dialog_shows_action_descriptions(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     dialog = _open_dialog(qtbot, registry)
 
@@ -85,7 +87,9 @@ def test_dialog_shows_action_descriptions(qtbot, tmp_path):
 
 def test_editing_a_sequence(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     dialog = _open_dialog(qtbot, registry)
     edit = dialog._edits["task.close"][0]
@@ -99,7 +103,9 @@ def test_editing_a_sequence(qtbot, tmp_path):
 
 def test_adding_a_sequence(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     dialog = _open_dialog(qtbot, registry)
     dialog.show()
@@ -141,7 +147,9 @@ def test_removing_a_sequence(qtbot, tmp_path):
 
 def test_cannot_remove_the_last_sequence(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     dialog = _open_dialog(qtbot, registry)
     row = dialog._row_widgets["task.close"]
@@ -153,7 +161,9 @@ def test_cannot_remove_the_last_sequence(qtbot, tmp_path):
 
 def test_empty_sequence_is_rejected(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     dialog = _open_dialog(qtbot, registry)
     dialog._edits["task.close"][0].setKeySequence(QKeySequence())
@@ -165,7 +175,9 @@ def test_empty_sequence_is_rejected(qtbot, tmp_path):
 
 def test_duplicate_sequence_within_an_action_is_rejected(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     dialog = _open_dialog(qtbot, registry)
     row = dialog._row_widgets["task.close"]
@@ -179,7 +191,9 @@ def test_duplicate_sequence_within_an_action_is_rejected(qtbot, tmp_path):
 
 def test_conflict_with_another_action_is_rejected(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
     registry.register("task.new", QAction("New"), _widget(), [QKeySequence("Ctrl+N")])
 
     dialog = _open_dialog(qtbot, registry)
@@ -216,7 +230,9 @@ def test_conflict_rejection_regardless_of_context(qtbot, tmp_path):
 
 def test_restore_defaults(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     dialog = _open_dialog(qtbot, registry)
     dialog._edits["task.close"][0].setKeySequence(QKeySequence("Ctrl+Q"))
@@ -232,7 +248,9 @@ def test_restore_defaults(qtbot, tmp_path):
 def test_accept_applies_and_persists_changes(qtbot, tmp_path):
     settings = _settings(tmp_path)
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     dialog = _open_dialog(qtbot, registry)
     dialog._edits["task.close"][0].setKeySequence(QKeySequence("Ctrl+Q"))
@@ -248,7 +266,9 @@ def test_accept_applies_and_persists_changes(qtbot, tmp_path):
 
 def test_accept_applies_changes_to_multiple_actions(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
     registry.register("task.new", QAction("New"), _widget(), [QKeySequence("Ctrl+N")])
 
     dialog = _open_dialog(qtbot, registry)
@@ -264,7 +284,9 @@ def test_accept_applies_changes_to_multiple_actions(qtbot, tmp_path):
 
 def test_accept_swap_sequences_between_actions(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
     registry.register("task.new", QAction("New"), _widget(), [QKeySequence("Ctrl+N")])
 
     dialog = _open_dialog(qtbot, registry)
@@ -282,7 +304,9 @@ def test_accept_swap_sequences_between_actions(qtbot, tmp_path):
 def test_cancel_discards_changes(qtbot, tmp_path):
     settings = _settings(tmp_path)
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
     registry.register("task.new", QAction("New"), _widget(), [QKeySequence("Ctrl+N")])
 
     dialog = _open_dialog(qtbot, registry)
@@ -318,7 +342,9 @@ def test_cancel_leaves_registry_and_actions_unchanged(qtbot, tmp_path):
 
 def test_dialog_opens_with_ok_enabled_when_nothing_customized(qtbot, tmp_path):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("Close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
     registry.register(
         "task.resume",
         QAction("Resume"),
@@ -335,7 +361,10 @@ def test_dialog_opens_with_ok_enabled_when_nothing_customized(qtbot, tmp_path):
         [QKeySequence(QKeySequence.StandardKey.New)],
     )
     registry.register(
-        "window.find", QAction("Find"), _widget(), [QKeySequence(QKeySequence.StandardKey.Find)]
+        "window.find",
+        QAction("Find"),
+        _widget(),
+        [QKeySequence(QKeySequence.StandardKey.Find)],
     )
 
     dialog = _open_dialog(qtbot, registry)

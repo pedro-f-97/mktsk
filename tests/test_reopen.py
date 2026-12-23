@@ -37,9 +37,7 @@ def test_close_and_reopen_gives_back_the_files(tmp_path, make_task):
     assert [path.name for path in tmp_path.iterdir()] == ["260918 - Foo"]
 
 
-def test_reopening_on_the_same_day_takes_the_task_out_of_closed(
-    tmp_path, make_task
-):
+def test_reopening_on_the_same_day_takes_the_task_out_of_closed(tmp_path, make_task):
     with freeze_time("2026-09-18T10:30"):
         file = make_task(tmp_path, "260918", "Foo")
         close_task(file.parent, "Foo")
@@ -115,16 +113,12 @@ def test_reopening_takes_the_directory_entries_of_the_archive(tmp_path):
     assert [path.name for path in tmp_path.iterdir()] == ["260918 - Foo"]
 
 
-def test_reopening_refuses_a_corrupt_member(
-    tmp_path, make_task, monkeypatch
-):
+def test_reopening_refuses_a_corrupt_member(tmp_path, make_task, monkeypatch):
     with freeze_time("2026-09-18T10:30"):
         file = make_task(tmp_path, "260918", "Foo")
         close_task(file.parent, "Foo")
 
-    monkeypatch.setattr(
-        zipfile.ZipFile, "testzip", lambda self: "260918 - Foo/Foo.md"
-    )
+    monkeypatch.setattr(zipfile.ZipFile, "testzip", lambda self: "260918 - Foo/Foo.md")
 
     with pytest.raises(TaskError, match="verification failed"):
         reopen_task(tmp_path, "Foo")
@@ -150,9 +144,7 @@ def test_reopening_refuses_contents_the_archive_does_not_hold(
     assert [path.name for path in tmp_path.iterdir()] == ["260918 - Foo.zip"]
 
 
-def test_reopening_refuses_a_member_of_the_wrong_size(
-    tmp_path, make_task, monkeypatch
-):
+def test_reopening_refuses_a_member_of_the_wrong_size(tmp_path, make_task, monkeypatch):
     with freeze_time("2026-09-18T10:30"):
         file = make_task(tmp_path, "260918", "Foo")
         close_task(file.parent, "Foo")
@@ -190,9 +182,7 @@ def test_a_failure_resuming_removes_the_extracted_folder(
     assert [path.name for path in tmp_path.iterdir()] == ["260918 - Foo.zip"]
 
 
-def test_a_failure_deleting_the_archive_keeps_both(
-    tmp_path, make_task, monkeypatch
-):
+def test_a_failure_deleting_the_archive_keeps_both(tmp_path, make_task, monkeypatch):
     with freeze_time("2026-09-18T10:30"):
         file = make_task(tmp_path, "260918", "Foo")
         close_task(file.parent, "Foo")

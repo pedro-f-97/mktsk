@@ -29,7 +29,9 @@ def test_selecting_a_task_shows_the_text_of_its_md(window, tmp_path, make_task):
 
     assert window.preview_area.isHidden() is False
     assert window.preview_area.preview_text.isReadOnly() is True
-    assert window.preview_area.preview_text.toPlainText() == "# 18/09/2026\n\nThe body\n"
+    assert (
+        window.preview_area.preview_text.toPlainText() == "# 18/09/2026\n\nThe body\n"
+    )
 
 
 def test_selecting_a_task_lists_the_names_of_its_attachments(
@@ -59,7 +61,10 @@ def test_the_attachment_list_supports_single_selection_and_focus(
     window.navigate_to(tmp_path)
     select_task(window, file)
 
-    assert window.preview_area.preview_list.selectionMode() == QListWidget.SelectionMode.SingleSelection
+    assert (
+        window.preview_area.preview_list.selectionMode()
+        == QListWidget.SelectionMode.SingleSelection
+    )
     assert window.preview_area.preview_list.focusPolicy() == Qt.FocusPolicy.StrongFocus
     assert window.preview_area.preview_text.focusPolicy() == Qt.FocusPolicy.NoFocus
     assert window.preview_area.preview_list.contextMenuPolicy() == (
@@ -80,7 +85,10 @@ def test_the_attachment_list_is_striped_and_selectable(window, tmp_path, make_ta
     select_task(window, file)
 
     assert window.preview_area.preview_list.alternatingRowColors() is True
-    assert window.preview_area.preview_list.selectionMode() == QListWidget.SelectionMode.SingleSelection
+    assert (
+        window.preview_area.preview_list.selectionMode()
+        == QListWidget.SelectionMode.SingleSelection
+    )
     assert window.preview_area.preview_list.focusPolicy() == Qt.FocusPolicy.StrongFocus
 
 
@@ -96,9 +104,7 @@ def test_a_task_without_attachments_hides_the_attachment_list(
     assert window.preview_area.preview_list.isHidden() is True
 
 
-def test_selecting_a_category_separator_hides_the_preview(
-    window, tmp_path, make_task
-):
+def test_selecting_a_category_separator_hides_the_preview(window, tmp_path, make_task):
     file = make_task(tmp_path / "Veritas", "260918", "Foo")
     window.navigate_to(tmp_path)
     listing = task_listing(window)
@@ -161,7 +167,10 @@ def test_a_reload_re_renders_the_preview_of_the_selected_task(
     click_heading(window, 0)
 
     assert window.preview_area.isHidden() is False
-    assert window.preview_area.preview_text.toPlainText() == "# 18/09/2026\n\nChanged body\n"
+    assert (
+        window.preview_area.preview_text.toPlainText()
+        == "# 18/09/2026\n\nChanged body\n"
+    )
 
 
 def test_refresh_hides_the_preview_with_the_selection_it_drops(
@@ -245,9 +254,7 @@ def test_without_attachments_only_the_details_title_is_shown(
     assert window.preview_area.preview_list_panel.isVisible() is False
 
 
-def test_each_title_takes_the_height_of_the_search_header(
-    window, tmp_path, make_task
-):
+def test_each_title_takes_the_height_of_the_search_header(window, tmp_path, make_task):
     file = with_attachment(tmp_path, make_task)
     window.navigate_to(tmp_path)
 
@@ -268,8 +275,16 @@ def test_each_title_sits_at_the_top_of_its_panel_above_its_content(
     qtbot.wait(1)
 
     for header, content, panel in [
-        (window.preview_area.preview_text_header, window.preview_area.preview_text, window.preview_area.preview_text_panel),
-        (window.preview_area.preview_list_header, window.preview_area.preview_list, window.preview_area.preview_list_panel),
+        (
+            window.preview_area.preview_text_header,
+            window.preview_area.preview_text,
+            window.preview_area.preview_text_panel,
+        ),
+        (
+            window.preview_area.preview_list_header,
+            window.preview_area.preview_list,
+            window.preview_area.preview_list_panel,
+        ),
     ]:
         assert header.parent() is panel
         assert header.geometry().top() == 0
@@ -288,7 +303,9 @@ def closed_with_attachment(tmp_path, make_task):
     return tmp_path / "260918 - Foo.zip"
 
 
-def test_a_closed_task_shows_its_body_and_the_archived_titles(window, tmp_path, make_task):
+def test_a_closed_task_shows_its_body_and_the_archived_titles(
+    window, tmp_path, make_task
+):
     archive = closed_with_attachment(tmp_path, make_task)
     window.navigate_to(tmp_path)
     select_tab(window, "Closed")
@@ -353,8 +370,13 @@ def test_double_clicking_an_attachment_opens_the_archive(
     opened = []
     monkeypatch.setattr("mktsk.gui.window.helpers.open_file", opened.append)
 
-    assert window.preview_area.preview_list.toolTip() == "Double-click opens the archive (.zip)"
-    window.preview_area.preview_list.itemDoubleClicked.emit(window.preview_area.preview_list.item(0))
+    assert (
+        window.preview_area.preview_list.toolTip()
+        == "Double-click opens the archive (.zip)"
+    )
+    window.preview_area.preview_list.itemDoubleClicked.emit(
+        window.preview_area.preview_list.item(0)
+    )
 
     assert opened == [archive]
 
@@ -369,11 +391,11 @@ def test_double_clicking_an_open_task_attachment_does_not_open_the_archive(
     select_task(window, file)
     opened = []
     monkeypatch.setattr("mktsk.gui.window.helpers.open_file", opened.append)
-    monkeypatch.setattr(
-        "mktsk.gui.preview.QDesktopServices.openUrl", lambda url: True
-    )
+    monkeypatch.setattr("mktsk.gui.preview.QDesktopServices.openUrl", lambda url: True)
 
-    window.preview_area.preview_list.itemDoubleClicked.emit(window.preview_area.preview_list.item(0))
+    window.preview_area.preview_list.itemDoubleClicked.emit(
+        window.preview_area.preview_list.item(0)
+    )
 
     assert opened == []
 
@@ -397,7 +419,9 @@ def test_opening_archived_attachment_when_open_file_raises_oserror(
         "mktsk.gui.window.QMessageBox.warning", lambda *args: warnings.append(args[2])
     )
 
-    window.preview_area.preview_list.itemDoubleClicked.emit(window.preview_area.preview_list.item(0))
+    window.preview_area.preview_list.itemDoubleClicked.emit(
+        window.preview_area.preview_list.item(0)
+    )
 
     assert len(warnings) == 1
     assert "permission denied" in warnings[0]
@@ -415,9 +439,7 @@ def test_set_panel_title_with_none_model(window):
     _set_panel_title(header, "Test Title")
 
 
-def test_the_closed_action_bar_still_offers_only_reopen(
-    window, tmp_path, make_task
-):
+def test_the_closed_action_bar_still_offers_only_reopen(window, tmp_path, make_task):
     archive = closed_with_attachment(tmp_path, make_task)
     window.navigate_to(tmp_path)
     select_tab(window, "Closed")
@@ -429,9 +451,7 @@ def test_the_closed_action_bar_still_offers_only_reopen(
     ]
 
 
-def test_archived_task_subfolders_show_with_trailing_slash(
-    window, tmp_path, make_task
-):
+def test_archived_task_subfolders_show_with_trailing_slash(window, tmp_path, make_task):
     """Archived task shows subfolders with trailing '/' like open tasks."""
     file = make_task(tmp_path, "260918", "Foo")
     file.write_text("# 18/09/2026\n\nThe body\n", encoding="utf-8")

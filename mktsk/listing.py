@@ -115,7 +115,9 @@ def find_task_folder(
         The task folder, or None if the directory holds none.
     """
     return _find_task_match(
-        location, title, exclude,
+        location,
+        title,
+        exclude,
         accept=lambda entry: entry.is_dir(),
         name_of=lambda entry: entry.name,
     )
@@ -137,7 +139,9 @@ def find_task_archive(location: Path, title: str) -> Path | None:
         The archive, or None if the directory holds none.
     """
     return _find_task_match(
-        location, title, None,
+        location,
+        title,
+        None,
         accept=lambda entry: entry.is_file() and standards.is_task_archive(entry.name),
         name_of=lambda entry: entry.name.removesuffix(standards.ARCHIVE_SUFFIX),
     )
@@ -155,13 +159,9 @@ def _has_hidden_attribute(entry: os.DirEntry[str]) -> bool:
     Returns:
         True when the entry is a hidden or a system file.
     """
-    attributes = getattr(
-        entry.stat(follow_symlinks=False), "st_file_attributes", 0
-    )
+    attributes = getattr(entry.stat(follow_symlinks=False), "st_file_attributes", 0)
 
-    return bool(
-        attributes & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM)
-    )
+    return bool(attributes & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM))
 
 
 def _ignored_name(name: str, hidden: bool = False) -> bool:
@@ -260,9 +260,7 @@ def attachment_count(folder: Path) -> int:
     return len(list_attachments(folder))
 
 
-def _archive_task_member(
-    archive_name: str, names: list[str]
-) -> tuple[str, str | None]:
+def _archive_task_member(archive_name: str, names: list[str]) -> tuple[str, str | None]:
     """Finds the .md of a task inside its archive and the folder it stands in.
 
     The archive is written with the task folder as its root, so the .md sits at
@@ -372,11 +370,11 @@ def read_archived_task(zip_path: Path) -> tuple[str, list[str]]:
 
             try:
                 text = archive.read(member).decode("utf-8-sig", errors="replace")
-            except (OSError, RuntimeError, NotImplementedError, zipfile.BadZipFile):
+            except OSError, RuntimeError, NotImplementedError, zipfile.BadZipFile:
                 text = ""
 
             return text, _archive_attachments(names, root, member)
-    except (OSError, zipfile.BadZipFile):
+    except OSError, zipfile.BadZipFile:
         return "", []
 
 
@@ -401,7 +399,7 @@ def _activity(file: Path, date: datetime.date) -> tuple[datetime.date, int, str]
     """
     try:
         content = file.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+    except OSError, UnicodeDecodeError:
         return date, 0, "open"
 
     if parsing.is_legacy(content):
@@ -442,7 +440,7 @@ def _archive_activity(
     try:
         with zipfile.ZipFile(archive) as handle:
             content = handle.read(f"{root}/{title}.md").decode("utf-8")
-    except (OSError, KeyError, UnicodeDecodeError, zipfile.BadZipFile):
+    except OSError, KeyError, UnicodeDecodeError, zipfile.BadZipFile:
         return date, 0
 
     if parsing.is_legacy(content):
@@ -709,20 +707,23 @@ def _read_task_content_for_search(entry: TaskEntry) -> str:
                     return ""
                 try:
                     return archive.read(member).decode("utf-8", errors="replace")
-                except (OSError, RuntimeError, NotImplementedError, zipfile.BadZipFile):
+                except OSError, RuntimeError, NotImplementedError, zipfile.BadZipFile:
                     return ""
-        except (OSError, zipfile.BadZipFile):
+        except OSError, zipfile.BadZipFile:
             return ""
     else:
         try:
             return entry.file.read_text(encoding="utf-8", errors="replace")
-        except (OSError, UnicodeDecodeError):
+        except OSError, UnicodeDecodeError:
             return ""
 
 
 def _word_spans(text: str) -> list[tuple[str, int, int]]:
     """Returns each non-whitespace run of `text` with its character span."""
-    return [(match.group(), match.start(), match.end()) for match in re.finditer(r"\S+", text)]
+    return [
+        (match.group(), match.start(), match.end())
+        for match in re.finditer(r"\S+", text)
+    ]
 
 
 def _make_excerpt(
@@ -866,7 +867,7 @@ def search_task_contents(
 
     try:
         groups = find_task_groups(base)
-    except (OSError, ValueError, AttributeError):
+    except OSError, ValueError, AttributeError:
         return []
 
     return search_groups_contents(groups, query, context_words=context_words)

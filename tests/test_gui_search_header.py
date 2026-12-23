@@ -58,7 +58,9 @@ def _content_search(window, qtbot, text):
     QApplication.processEvents()
 
 
-def test_sections_allow_interactive_resizing_in_off_mode(window, tmp_path, make_task, qtbot):
+def test_sections_allow_interactive_resizing_in_off_mode(
+    window, tmp_path, make_task, qtbot
+):
     make_task(tmp_path, "260918", "SocietyLaunch")
     window.navigate_to(tmp_path)
     _search(window, qtbot, "society")
@@ -82,7 +84,9 @@ def test_sections_allow_interactive_resizing_in_off_mode(window, tmp_path, make_
     assert header.sectionSize(1) == after
 
 
-def test_the_date_divider_offers_no_drag_in_off_mode(window, tmp_path, make_task, qtbot):
+def test_the_date_divider_offers_no_drag_in_off_mode(
+    window, tmp_path, make_task, qtbot
+):
     make_task(tmp_path, "260918", "SocietyLaunch")
     window.navigate_to(tmp_path)
     _search(window, qtbot, "society")
@@ -178,10 +182,7 @@ def test_a_dark_channel_is_read_linearly():
 
 
 def test_a_disabled_row_reads_the_disabled_palette_group():
-    assert (
-        colour_group(QStyle.StateFlag.State_None)
-        == QPalette.ColorGroup.Disabled
-    )
+    assert colour_group(QStyle.StateFlag.State_None) == QPalette.ColorGroup.Disabled
 
 
 def test_a_selected_row_paints_its_text_over_the_tint(qtbot, monkeypatch):

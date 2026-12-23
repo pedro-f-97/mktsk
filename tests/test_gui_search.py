@@ -79,7 +79,9 @@ def test_a_result_row_shows_the_date_the_title_and_the_category(
     window.navigate_to(tmp_path)
     qtbot.keyClicks(window.search_panel.search_input, "society")
     rows = _results(window)
-    dim = window.search_panel.search_results.palette().color(QPalette.ColorRole.PlaceholderText)
+    dim = window.search_panel.search_results.palette().color(
+        QPalette.ColorRole.PlaceholderText
+    )
 
     assert [row.text(0) for row in rows] == ["18/09/2026", "25/09/2026"]
     assert [row.text(1) for row in rows] == ["Society Launch", "Society Echo"]
@@ -267,8 +269,12 @@ def test_the_search_panel_holds_the_header_the_field_and_the_results(window):
     assert window.search_panel.search_header.parent() is panel
     assert window.search_panel.search_input.parent() is panel
     assert window.search_panel.search_results.parent() is panel
-    assert _bottom(window.search_panel.search_header, panel) <= _top(window.search_panel.search_input, panel)
-    assert _bottom(window.search_panel.search_input, panel) <= _top(window.search_panel.search_results, panel)
+    assert _bottom(window.search_panel.search_header, panel) <= _top(
+        window.search_panel.search_input, panel
+    )
+    assert _bottom(window.search_panel.search_input, panel) <= _top(
+        window.search_panel.search_results, panel
+    )
     assert window.search_panel.search_results.height() > 0
 
 
@@ -320,9 +326,7 @@ def test_toggling_clears_results_toggling_back_to_off_reruns_title_search(
     assert len(_results(window)) == 1
 
 
-def test_empty_field_gives_no_results_in_both_modes(
-    window, tmp_path, make_task, qtbot
-):
+def test_empty_field_gives_no_results_in_both_modes(window, tmp_path, make_task, qtbot):
     make_task(tmp_path, "260918", "SocietyLaunch")
     window.navigate_to(tmp_path)
 
@@ -340,7 +344,10 @@ def test_empty_field_gives_no_results_in_both_modes(
 def test_content_checkbox_is_in_header_row(window):
     """The Content checkbox sits in the Search header row, right-aligned."""
     # Checkbox parent is the search header, not the search panel
-    assert window.search_panel.search_content_checkbox.parent() is window.search_panel.search_header
+    assert (
+        window.search_panel.search_content_checkbox.parent()
+        is window.search_panel.search_header
+    )
     # Checkbox is not in the search panel layout as a separate widget
     panel_layout = window.search_panel.layout()
     # The layout has: header, input, results (no checkbox widget)
@@ -350,7 +357,10 @@ def test_content_checkbox_is_in_header_row(window):
 def test_no_excerpt_text_in_header_row(window):
     """The Search header shows only 'Search', not 'Excerpt'."""
     model = window.search_panel.search_header.model()
-    assert model.headerData(0, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole) == "Search"
+    assert (
+        model.headerData(0, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole)
+        == "Search"
+    )
     # Sections 1, 2, 3 are hidden in the header
     assert window.search_panel.search_header.isSectionHidden(1) is True
     assert window.search_panel.search_header.isSectionHidden(2) is True
@@ -415,7 +425,10 @@ def test_placeholder_changes_with_content_mode(window):
 
     # Switch to ON mode
     window.search_panel.search_content_checkbox.setChecked(True)
-    assert window.search_panel.search_input.placeholderText() == "Type and press Enter to search content"
+    assert (
+        window.search_panel.search_input.placeholderText()
+        == "Type and press Enter to search content"
+    )
 
     # Switch back to OFF mode
     window.search_panel.search_content_checkbox.setChecked(False)
@@ -466,7 +479,10 @@ def test_toggle_on_with_nothing_searched_shows_the_hint(window, tmp_path, make_t
     _toggle(window).setChecked(True)
 
     assert isinstance(window.search_panel.search_results, _SearchResults)
-    assert window.search_panel.search_results._empty_message == "Press Enter to search content"
+    assert (
+        window.search_panel.search_results._empty_message
+        == "Press Enter to search content"
+    )
     assert window.search_panel.search_results.topLevelItemCount() == 0
 
 
@@ -513,7 +529,10 @@ def test_editing_the_text_after_a_search_restores_the_hint(
 
     window.search_panel.search_input.setText("findsecret other")
     assert window.search_panel.search_results.topLevelItemCount() == 0
-    assert window.search_panel.search_results._empty_message == "Press Enter to search content"
+    assert (
+        window.search_panel.search_results._empty_message
+        == "Press Enter to search content"
+    )
 
 
 def test_toggle_off_no_message_and_title_search_while_typing(
@@ -536,6 +555,9 @@ def test_repaint_with_a_message_raises_nothing(window, tmp_path, make_task):
     window.navigate_to(tmp_path)
 
     _toggle(window).setChecked(True)
-    assert window.search_panel.search_results._empty_message == "Press Enter to search content"
+    assert (
+        window.search_panel.search_results._empty_message
+        == "Press Enter to search content"
+    )
 
     window.search_panel.search_results.repaint()  # must not raise, no images or grabs

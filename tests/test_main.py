@@ -10,7 +10,10 @@ def test_main(monkeypatch, tmp_path):
     folder = tmp_path / "my_folder"
     folder.mkdir()
     monkeypatch.chdir(folder)
-    monkeypatch.setattr("sys.argv", ["mktsk", "Test", "Main"],)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["mktsk", "Test", "Main"],
+    )
 
     opened_files = []
 
@@ -163,7 +166,10 @@ def test_main_open_failure_warns(monkeypatch, tmp_path, capsys):
 
 def test_main_error(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("sys.argv", ["mktsk", "Test", "Main", "Error"],)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["mktsk", "Test", "Main", "Error"],
+    )
 
     def raise_error(*args):
         raise OSError("test error")
@@ -244,7 +250,9 @@ def test_parse_arguments_for_list_with_a_title(monkeypatch):
 
 
 def test_parse_arguments_for_list_and_rename(monkeypatch):
-    monkeypatch.setattr("sys.argv", ["mktsk", "--list", "--rename", "260918 - Foo", "Bar"])
+    monkeypatch.setattr(
+        "sys.argv", ["mktsk", "--list", "--rename", "260918 - Foo", "Bar"]
+    )
 
     with pytest.raises(SystemExit) as failure:
         parse_arguments()
@@ -351,7 +359,9 @@ def test_main_new_category_refuses_an_existing_category(monkeypatch, tmp_path, c
     "name",
     ["  ", "con", "260918 - Foo", ".hidden", "a/b"],
 )
-def test_main_new_category_refuses_a_name_it_cannot_use(monkeypatch, tmp_path, capsys, name):
+def test_main_new_category_refuses_a_name_it_cannot_use(
+    monkeypatch, tmp_path, capsys, name
+):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["mktsk", "--new-category", name])
 
@@ -473,9 +483,7 @@ def test_main_list_shows_the_interventions_and_the_last_activity(
     )
 
 
-def test_main_list_shows_a_task_with_no_interventions(
-    monkeypatch, tmp_path, capsys
-):
+def test_main_list_shows_a_task_with_no_interventions(monkeypatch, tmp_path, capsys):
     folder = tmp_path / "260918 - Foo"
     folder.mkdir()
     (folder / "Foo.md").write_text("just notes\n", encoding="utf-8")
@@ -547,7 +555,9 @@ def test_main_list_of_a_directory_without_tasks(monkeypatch, tmp_path, capsys):
     assert capsys.readouterr().out == ""
 
 
-def test_main_list_skips_a_task_folder_without_md(monkeypatch, tmp_path, capsys, make_task):
+def test_main_list_skips_a_task_folder_without_md(
+    monkeypatch, tmp_path, capsys, make_task
+):
     make_task(tmp_path, "260918", "Foo")
     (tmp_path / "260919 - Bar").mkdir()
     monkeypatch.chdir(tmp_path)
@@ -773,7 +783,9 @@ def test_main_not_configured_writes_error_to_stderr(monkeypatch, tmp_path, capsy
     assert "not configured" in captured.err
 
 
-def test_main_category_rule_failure_writes_error_to_stderr(monkeypatch, tmp_path, capsys):
+def test_main_category_rule_failure_writes_error_to_stderr(
+    monkeypatch, tmp_path, capsys
+):
     """Category validation failure leaves stdout empty and writes to stderr."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["mktsk", "--new-category", "260918 - Foo"])
@@ -786,7 +798,9 @@ def test_main_category_rule_failure_writes_error_to_stderr(monkeypatch, tmp_path
     assert "Error:" in captured.err
 
 
-def test_main_informational_listing_writes_to_stdout(monkeypatch, tmp_path, capsys, make_task):
+def test_main_informational_listing_writes_to_stdout(
+    monkeypatch, tmp_path, capsys, make_task
+):
     """Empty listing writes to stdout and nothing to stderr."""
     make_task(tmp_path, "260918", "Foo")
     monkeypatch.chdir(tmp_path)

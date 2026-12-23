@@ -67,9 +67,7 @@ def test_the_setup_returns_the_folder_it_saved(monkeypatch, tmp_path):
         monkeypatch, config.BaseFolder(config.BaseFolderState.NOT_CONFIGURED)
     )
     monkeypatch.setattr(first_run, "ask_start_setup", lambda parent=None: True)
-    monkeypatch.setattr(
-        first_run, "run_setup_dialog", lambda parent=None: tmp_path
-    )
+    monkeypatch.setattr(first_run, "run_setup_dialog", lambda parent=None: tmp_path)
 
     assert ensure_base_folder() == tmp_path
 
@@ -103,9 +101,7 @@ def test_retry_resolves_again_until_the_folder_is_back(monkeypatch, tmp_path):
     monkeypatch.setattr(
         first_run,
         "ask_missing_folder",
-        lambda parent=None, path=None: (
-            prompts.append(path) or MissingChoice.RETRY
-        ),
+        lambda parent=None, path=None: prompts.append(path) or MissingChoice.RETRY,
     )
 
     assert ensure_base_folder() == tmp_path
@@ -126,9 +122,7 @@ def test_choosing_another_folder_returns_the_new_one(monkeypatch, tmp_path):
     assert ensure_base_folder() == tmp_path / "new"
 
 
-def test_a_cancelled_setup_asks_about_the_missing_folder_again(
-    monkeypatch, tmp_path
-):
+def test_a_cancelled_setup_asks_about_the_missing_folder_again(monkeypatch, tmp_path):
     missing = _missing(tmp_path)
     _resolve_sequence(monkeypatch, missing, missing)
     answers = iter([MissingChoice.CHOOSE, MissingChoice.CANCEL])
@@ -146,9 +140,7 @@ def test_a_cancelled_setup_asks_about_the_missing_folder_again(
 
 
 def test_ask_start_setup_returns_the_answer(monkeypatch):
-    answers = iter(
-        [QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No]
-    )
+    answers = iter([QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No])
     monkeypatch.setattr(QMessageBox, "question", lambda *args: next(answers))
 
     assert ask_start_setup() is True
@@ -197,9 +189,7 @@ class _FakeMessageBox:
 
     def exec(self):
         self.chosen = self.answers.pop(0)
-        self.records.append(
-            (self.message, [button.text() for button in self.buttons])
-        )
+        self.records.append((self.message, [button.text() for button in self.buttons]))
 
     def clickedButton(self):
         return next(
@@ -322,9 +312,7 @@ def test_browse_fills_the_line_edit(qtbot, tmp_path, monkeypatch):
 
 
 def test_a_cancelled_browse_keeps_the_text(qtbot, monkeypatch):
-    monkeypatch.setattr(
-        QFileDialog, "getExistingDirectory", lambda *args: ""
-    )
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: "")
     dialog = _dialog(qtbot, "old")
     dialog.browse()
 
@@ -343,9 +331,7 @@ def test_cancel_leaves_the_config_untouched(qtbot, tmp_path):
     assert not (tmp_path / "new").exists()
 
 
-def test_the_old_folder_is_replaced_only_after_a_successful_ok(
-    qtbot, tmp_path
-):
+def test_the_old_folder_is_replaced_only_after_a_successful_ok(qtbot, tmp_path):
     old = tmp_path / "old"
     old.mkdir()
     config.save_config(old)
@@ -392,7 +378,9 @@ def test_startup_exits_one_without_a_base_folder(monkeypatch):
 
     windows = []
     monkeypatch.setattr("mktsk.gui.app.QApplication", application)
-    monkeypatch.setattr("mktsk.gui.app.MainWindow", lambda **kwargs: windows.append(kwargs))
+    monkeypatch.setattr(
+        "mktsk.gui.app.MainWindow", lambda **kwargs: windows.append(kwargs)
+    )
     monkeypatch.setattr("mktsk.gui.app.ensure_base_folder", lambda: None)
 
     assert main() == 1
@@ -421,28 +409,20 @@ def test_startup_opens_the_window_on_the_base_folder(monkeypatch, tmp_path):
 
 
 def test_the_window_opens_in_the_folder_it_is_given(qtbot, tmp_path):
-    settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
     window = MainWindow(settings=settings, base_folder=tmp_path)
     qtbot.addWidget(window)
 
     assert window.current_directory == tmp_path.resolve()
 
 
-def test_choosing_a_folder_saves_it_to_the_shared_config(
-    qtbot, tmp_path, monkeypatch
-):
-    settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
+def test_choosing_a_folder_saves_it_to_the_shared_config(qtbot, tmp_path, monkeypatch):
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
     window = MainWindow(settings=settings, base_folder=tmp_path)
     qtbot.addWidget(window)
     chosen = tmp_path / "chosen"
     chosen.mkdir()
-    monkeypatch.setattr(
-        QFileDialog, "getExistingDirectory", lambda *args: str(chosen)
-    )
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(chosen))
 
     window.choose_directory()
 
@@ -450,15 +430,11 @@ def test_choosing_a_folder_saves_it_to_the_shared_config(
     assert window.current_directory == chosen.resolve()
 
 
-def test_cancelling_the_choose_dialog_saves_nothing(
-    qtbot, tmp_path, monkeypatch
-):
+def test_cancelling_the_choose_dialog_saves_nothing(qtbot, tmp_path, monkeypatch):
     old = tmp_path / "old"
     old.mkdir()
     config.save_config(old)
-    settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
     window = MainWindow(settings=settings, base_folder=old)
     qtbot.addWidget(window)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: "")

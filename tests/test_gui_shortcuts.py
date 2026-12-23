@@ -43,9 +43,13 @@ def test_register_keeps_defaults_as_active_sequences(tmp_path, qtbot):
 
 def test_register_rejects_duplicate_identifier(tmp_path, qtbot):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
     with pytest.raises(ValueError, match="already registered"):
-        registry.register("task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")])
+        registry.register(
+            "task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")]
+        )
 
 
 def test_register_rejects_duplicate_default_sequences(tmp_path, qtbot):
@@ -160,7 +164,9 @@ def test_multiple_distinct_sequences_per_action_are_allowed(tmp_path, qtbot):
 
 def test_duplicate_sequences_within_an_action_are_rejected(tmp_path, qtbot):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
 
     with pytest.raises(ValueError, match="duplicate"):
         registry.set_sequences(
@@ -171,7 +177,9 @@ def test_duplicate_sequences_within_an_action_are_rejected(tmp_path, qtbot):
 
 def test_conflict_with_another_action_is_rejected(tmp_path, qtbot):
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
     registry.register("task.new", QAction("new"), _widget(), [QKeySequence("Ctrl+N")])
 
     with pytest.raises(ValueError):
@@ -210,7 +218,9 @@ def test_load_conflicting_stored_settings_fall_back_to_defaults_and_are_repaired
     settings.sync()
 
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")])
+    registry.register(
+        "task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+W")]
+    )
     registry.register("task.new", QAction("new"), _widget(), [QKeySequence("Ctrl+N")])
 
     repaired = registry.load()
@@ -222,7 +232,9 @@ def test_load_conflicting_stored_settings_fall_back_to_defaults_and_are_repaired
 def test_set_sequences_persists_portable_text_list(tmp_path, qtbot):
     settings = _settings(tmp_path)
     registry = _registry(tmp_path)
-    registry.register("task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+Q")])
+    registry.register(
+        "task.close", QAction("close"), _widget(), [QKeySequence("Ctrl+Q")]
+    )
 
     registry.set_sequences("task.close", [QKeySequence("Ctrl+W")])
 

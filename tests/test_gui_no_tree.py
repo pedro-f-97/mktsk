@@ -99,9 +99,7 @@ def test_a_new_task_lands_in_the_chosen_category(window, tmp_path, fake_open):
 
 
 def test_a_layout_saved_with_the_old_left_splitter_still_opens(qtbot, tmp_path):
-    settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
     old = QSplitter(Qt.Orientation.Vertical)
     old.addWidget(QWidget())
     old.addWidget(QWidget())

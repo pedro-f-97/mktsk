@@ -197,12 +197,10 @@ class _ExcerptDelegate(QStyledItemDelegate):
         )
         runs = []
         if date_text:
-            runs.extend(
-                [
-                    (date_text, mono, tokens.color("text_muted")),
-                    (_SEPARATOR, normal, normal_color),
-                ]
-            )
+            runs.extend([
+                (date_text, mono, tokens.color("text_muted")),
+                (_SEPARATOR, normal, normal_color),
+            ])
         for text, highlighted in segments:
             font = bold if highlighted else normal
             color = tokens.color("accent") if highlighted else normal_color
@@ -267,12 +265,10 @@ class _ExcerptDelegate(QStyledItemDelegate):
         )
         runs = []
         if date_text:
-            runs.extend(
-                [
-                    (date_text, mono, tokens.color("text_muted")),
-                    (_SEPARATOR, normal, normal_color),
-                ]
-            )
+            runs.extend([
+                (date_text, mono, tokens.color("text_muted")),
+                (_SEPARATOR, normal, normal_color),
+            ])
         for text, highlighted in segments:
             font = bold if highlighted else normal
             color = tokens.color("accent") if highlighted else normal_color
@@ -454,9 +450,7 @@ class SearchPanel(QWidget):
             return
         header = self.search_results.header()
         available = (
-            header.viewport().width()
-            - header.sectionSize(0)
-            - header.sectionSize(3)
+            header.viewport().width() - header.sectionSize(0) - header.sectionSize(3)
         )
         width = max(header.minimumSectionSize(), available)
         if width != header.sectionSize(1):
@@ -540,11 +534,15 @@ class SearchPanel(QWidget):
         row = QTreeWidgetItem([date, helpers.readable_title(title), excerpt, category])
         row.setData(0, _PATH_ROLE, str(path))
         row.setData(_EXCERPT_COLUMN, _SECTION_DATE_ROLE, section_date)
-        row.setData(_EXCERPT_COLUMN, _SEGMENTS_ROLE, _excerpt_segments(excerpt, spans or []))
+        row.setData(
+            _EXCERPT_COLUMN, _SEGMENTS_ROLE, _excerpt_segments(excerpt, spans or [])
+        )
         dim = self.search_results.palette().color(QPalette.ColorRole.PlaceholderText)
         row.setData(_DIM_COLUMN, _DIM_ROLE, True)
         row.setForeground(_DIM_COLUMN, QBrush(dim))
-        row.setTextAlignment(3, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        row.setTextAlignment(
+            3, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
         for column in range(4):
             row.setToolTip(column, str(path))
         self.search_results.addTopLevelItem(row)
@@ -561,7 +559,9 @@ class SearchPanel(QWidget):
         self.search_results.setColumnWidth(3, 65)
 
         for hit in hits:
-            category = hit.category.name if hit.category is not None else self._base_title
+            category = (
+                hit.category.name if hit.category is not None else self._base_title
+            )
             section_date = (
                 hit.section_date.strftime(helpers.DATE_FORMAT)
                 if hit.section_date is not None
@@ -589,7 +589,10 @@ class SearchPanel(QWidget):
         self.search_results.setHeaderHidden(False)
 
         tasks = [entry for entry, _ in self.entries]
-        found = {entry.file for entry in listing.search_tasks(tasks, self.search_input.text())}
+        found = {
+            entry.file
+            for entry in listing.search_tasks(tasks, self.search_input.text())
+        }
         current = self.search_results.currentItem()
         kept = str(current.data(0, _PATH_ROLE)) if current is not None else None
 
@@ -598,7 +601,9 @@ class SearchPanel(QWidget):
         for entry, category in self.entries:
             if entry.file not in found:
                 continue
-            row = self._add_result(entry.file, date_cell(entry), entry.title, "", category)
+            row = self._add_result(
+                entry.file, date_cell(entry), entry.title, "", category
+            )
             if str(entry.file) == kept:
                 restored = row
 

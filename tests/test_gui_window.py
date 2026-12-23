@@ -532,18 +532,14 @@ def test_task_select_requested_switches_to_the_tab_holding_the_row(
     listing.task_select_requested.emit(file)
 
     assert window.tabs.tabText(window.tabs.currentIndex()) == "Active"
-    assert (
-        window.tabs.currentWidget().listing.selected_entry().file == file
-    )
+    assert window.tabs.currentWidget().listing.selected_entry().file == file
 
 
 def test_task_select_requested_without_a_window_raises_nothing(qtbot, tmp_path):
     listing = TaskListing()
     qtbot.addWidget(listing)
 
-    listing.task_select_requested.emit(
-        tmp_path / "260918 - Foo" / "Foo.md"
-    )
+    listing.task_select_requested.emit(tmp_path / "260918 - Foo" / "Foo.md")
 
 
 def test_show_item_selects_the_row_and_runs_the_deferred_scroll(

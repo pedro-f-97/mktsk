@@ -210,9 +210,7 @@ def test_close_task_fails_verification_when_a_member_is_corrupt(
 ):
     make_task(tmp_path, "260918", "Foo")
 
-    monkeypatch.setattr(
-        zipfile.ZipFile, "testzip", lambda self: "260918 - Foo/Foo.md"
-    )
+    monkeypatch.setattr(zipfile.ZipFile, "testzip", lambda self: "260918 - Foo/Foo.md")
 
     with pytest.raises(TaskError, match="verification failed"):
         close_task(tmp_path / "260918 - Foo", "Foo")
@@ -233,7 +231,9 @@ def test_close_task_fails_verification_on_unexpected_names(
     assert list(tmp_path.iterdir()) == [tmp_path / "260918 - Foo"]
 
 
-def test_close_task_fails_verification_on_a_wrong_size(tmp_path, make_task, monkeypatch):
+def test_close_task_fails_verification_on_a_wrong_size(
+    tmp_path, make_task, monkeypatch
+):
     make_task(tmp_path, "260918", "Foo")
     original_infolist = zipfile.ZipFile.infolist
 

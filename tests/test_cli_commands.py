@@ -6,9 +6,7 @@ from mktsk.tasks import close_task
 
 
 @freeze_time("2026-09-30T09:00")
-def test_main_reopens_a_task_that_is_archived(
-    monkeypatch, tmp_path, capsys, make_task
-):
+def test_main_reopens_a_task_that_is_archived(monkeypatch, tmp_path, capsys, make_task):
     with freeze_time("2026-09-18T10:30"):
         file = make_task(tmp_path, "260918", "Foo")
         close_task(file.parent, "Foo")
@@ -259,7 +257,9 @@ def test_parse_arguments_close_goes_with_nothing_else(monkeypatch, extra):
     assert failure.value.code == 2
 
 
-def test_main_list_shows_the_state_of_each_task(monkeypatch, tmp_path, capsys, make_task):
+def test_main_list_shows_the_state_of_each_task(
+    monkeypatch, tmp_path, capsys, make_task
+):
     waiting = make_task(tmp_path, "260918", "Foo")
     waiting.write_text(
         '# 18/09/2026\n\n\n[mktsk:2026-09-18T10:02]: # "waiting"\n',
@@ -372,7 +372,9 @@ def test_parse_arguments_for_only_without_a_state(monkeypatch):
 
 
 @freeze_time("2026-10-02 09:40")
-def test_main_state_sets_state_for_existing_task(monkeypatch, tmp_path, capsys, make_task):
+def test_main_state_sets_state_for_existing_task(
+    monkeypatch, tmp_path, capsys, make_task
+):
     file = make_task(tmp_path, "260918", "Foo")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["mktsk", "--state", "Foo", "in-progress"])
@@ -383,7 +385,7 @@ def test_main_state_sets_state_for_existing_task(monkeypatch, tmp_path, capsys, 
     # the heading is followed by two blank lines before the block, so a note
     # typed on the first one never runs into the events
     assert file.read_text(encoding="utf-8") == (
-        "# 18/09/2026\n\n\n[mktsk:2026-10-02T09:40]: # \"in-progress\"\n"
+        '# 18/09/2026\n\n\n[mktsk:2026-10-02T09:40]: # "in-progress"\n'
     )
     assert capsys.readouterr().out == "260918 - Foo: in-progress\n"
 
@@ -423,9 +425,7 @@ def test_main_state_refuses_closed(monkeypatch, tmp_path, capsys, make_task):
     assert "Error" in capsys.readouterr().err
 
 
-def test_main_state_validates_the_state_before_the_title(
-    monkeypatch, tmp_path, capsys
-):
+def test_main_state_validates_the_state_before_the_title(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["mktsk", "--state", "", "closed"])
 

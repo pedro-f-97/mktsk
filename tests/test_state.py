@@ -54,8 +54,8 @@ Hello
     result = state.with_state(
         content, "waiting", datetime.datetime.fromisoformat("2026-10-02T10:00")
     )
-    assert "[mktsk:2026-10-02T09:40]: # \"in-progress\"" in result
-    assert "[mktsk:2026-10-02T10:00]: # \"waiting\"" in result
+    assert '[mktsk:2026-10-02T09:40]: # "in-progress"' in result
+    assert '[mktsk:2026-10-02T10:00]: # "waiting"' in result
 
 
 def test_with_state_does_not_duplicate_last_state():
@@ -87,7 +87,7 @@ def test_with_state_adds_blank_line_before_block():
     result = state.with_state(
         content, "waiting", datetime.datetime.fromisoformat("2026-10-02T10:00")
     )
-    assert "\n\n[mktsk:2026-10-02T10:00]: # \"waiting\"" in result
+    assert '\n\n[mktsk:2026-10-02T10:00]: # "waiting"' in result
 
 
 def test_with_state_preserves_bom():
@@ -137,8 +137,7 @@ def test_with_state_on_a_file_of_only_events():
         content, "waiting", datetime.datetime.fromisoformat("2026-10-02T10:00")
     )
     assert result == (
-        '[mktsk:2026-10-02T09:40]: # "open"\n'
-        '[mktsk:2026-10-02T10:00]: # "waiting"\n'
+        '[mktsk:2026-10-02T09:40]: # "open"\n[mktsk:2026-10-02T10:00]: # "waiting"\n'
     )
 
 
@@ -150,9 +149,7 @@ def test_with_state_leaves_two_blank_lines_after_an_empty_section():
     result = state.with_state(
         content, "waiting", datetime.datetime.fromisoformat("2026-10-02T10:00")
     )
-    assert result == (
-        '# 30/09/2026\n\n\n[mktsk:2026-10-02T10:00]: # "waiting"\n'
-    )
+    assert result == ('# 30/09/2026\n\n\n[mktsk:2026-10-02T10:00]: # "waiting"\n')
 
 
 def test_with_state_leaves_two_blank_lines_after_a_section_at_the_end():
@@ -224,7 +221,9 @@ def test_set_state_writes_atomically(tmp_path):
     assert "waiting" in file.read_text(encoding="utf-8")
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="file permission bits are a POSIX concept")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="file permission bits are a POSIX concept"
+)
 def test_set_state_keeps_the_file_mode(tmp_path):
     file = tmp_path / "Test.md"
     file.write_text("# 18/09/2026\n\nHello\n", encoding="utf-8")
@@ -249,9 +248,7 @@ def test_set_state_fails_when_the_file_cannot_be_written(tmp_path):
     assert file.read_text(encoding="utf-8") == "# 18/09/2026\n\nHello\n"
 
 
-def test_set_state_leaves_the_file_alone_when_the_replace_fails(
-    tmp_path, monkeypatch
-):
+def test_set_state_leaves_the_file_alone_when_the_replace_fails(tmp_path, monkeypatch):
     file = tmp_path / "Test.md"
     original = "# 18/09/2026\n\nHello\n"
     file.write_text(original, encoding="utf-8")
@@ -367,9 +364,7 @@ def test_the_same_day_never_changes_the_state(tmp_path):
     folder = tmp_path / "260918 - Foo"
     folder.mkdir()
     file = folder / "Foo.md"
-    content = (
-        '# 18/09/2026\n\n# 30/09/2026\n\n[mktsk:2026-09-30T09:00]: # "waiting"\n'
-    )
+    content = '# 18/09/2026\n\n# 30/09/2026\n\n[mktsk:2026-09-30T09:00]: # "waiting"\n'
     file.write_text(content, encoding="utf-8")
 
     result = open_or_create_task(tmp_path, "Foo")
@@ -392,8 +387,7 @@ def test_a_task_already_in_progress_writes_no_event(tmp_path):
 
     assert result.message == "Opened: 260918 - Foo (added # 30/09/2026)"
     assert file.read_text(encoding="utf-8") == (
-        "# 18/09/2026\n\n# 30/09/2026\n\n\n"
-        '[mktsk:2026-09-18T10:00]: # "in-progress"\n'
+        '# 18/09/2026\n\n# 30/09/2026\n\n\n[mktsk:2026-09-18T10:00]: # "in-progress"\n'
     )
 
 
@@ -462,4 +456,6 @@ def test_a_state_that_cannot_be_written_still_resumes(tmp_path):
         "Opened: 260918 - Foo (added # 30/09/2026) (state not recorded)"
     )
     assert result.file == file
-    assert file.read_text(encoding="utf-8") == "# 18/09/2026\n\nnotes\n\n# 30/09/2026\n\n"
+    assert (
+        file.read_text(encoding="utf-8") == "# 18/09/2026\n\nnotes\n\n# 30/09/2026\n\n"
+    )

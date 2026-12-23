@@ -69,9 +69,7 @@ def test_left_click_activation_shows_the_window(qtbot, tmp_path, monkeypatch):
     assert window.isVisible()
 
 
-def test_other_activation_reasons_do_not_show_the_window(
-    qtbot, tmp_path, monkeypatch
-):
+def test_other_activation_reasons_do_not_show_the_window(qtbot, tmp_path, monkeypatch):
     window, tray = _make_window(qtbot, tmp_path, monkeypatch)
     window.hide()
     tray.tray.activated.emit(QSystemTrayIcon.ActivationReason.MiddleClick)
@@ -107,9 +105,7 @@ def test_quit_saves_layout_sets_flag_and_next_close_is_accepted(
 
 def test_close_accepted_when_saving_session(qtbot, tmp_path, monkeypatch):
     window, _tray = _make_window(qtbot, tmp_path, monkeypatch)
-    monkeypatch.setattr(
-        QGuiApplication, "isSavingSession", staticmethod(lambda: True)
-    )
+    monkeypatch.setattr(QGuiApplication, "isSavingSession", staticmethod(lambda: True))
     event = QCloseEvent()
     window.closeEvent(event)
     assert event.isAccepted() is True
@@ -153,7 +149,9 @@ def _startup(monkeypatch, tmp_path, tray_is_available):
     monkeypatch.setattr("mktsk.gui.app.QApplication", _FakeApplication)
     monkeypatch.setattr("mktsk.gui.app.MainWindow", window)
     monkeypatch.setattr("mktsk.gui.app.ensure_base_folder", lambda: tmp_path)
-    monkeypatch.setattr("mktsk.gui.app.acquire_instance_lock", lambda directory: object())
+    monkeypatch.setattr(
+        "mktsk.gui.app.acquire_instance_lock", lambda directory: object()
+    )
     monkeypatch.setattr("mktsk.gui.app.tray_available", lambda: tray_is_available)
     return windows, instances, quit_on_last_closed
 
@@ -353,7 +351,9 @@ def _scheduler_startup(monkeypatch, tmp_path, tray_is_available):
     monkeypatch.setattr("mktsk.gui.app.QApplication", _FakeApplication)
     monkeypatch.setattr("mktsk.gui.app.MainWindow", window)
     monkeypatch.setattr("mktsk.gui.app.ensure_base_folder", lambda: tmp_path)
-    monkeypatch.setattr("mktsk.gui.app.acquire_instance_lock", lambda directory: object())
+    monkeypatch.setattr(
+        "mktsk.gui.app.acquire_instance_lock", lambda directory: object()
+    )
     monkeypatch.setattr("mktsk.gui.app.tray_available", lambda: tray_is_available)
     monkeypatch.setattr("mktsk.gui.app.TrayController", tray_controller)
     return windows, trays, instances, quit_on_last_closed
@@ -474,9 +474,7 @@ class _InstanceWindow:
         self.shown = True
 
 
-def test_startup_with_lock_held_shows_message_and_returns_zero(
-    monkeypatch, tmp_path
-):
+def test_startup_with_lock_held_shows_message_and_returns_zero(monkeypatch, tmp_path):
     _patch_config_path(monkeypatch, tmp_path)
     windows = []
     instances = []

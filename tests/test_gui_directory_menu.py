@@ -19,7 +19,9 @@ def test_the_directory_submenu_holds_its_two_actions_in_order(window):
     assert texts == ["Base folder...", "New category..."]
 
 
-def test_base_folder_action_saves_the_folder_and_navigates(window, tmp_path, monkeypatch):
+def test_base_folder_action_saves_the_folder_and_navigates(
+    window, tmp_path, monkeypatch
+):
     chosen = tmp_path / "chosen"
     chosen.mkdir()
     monkeypatch.setattr(

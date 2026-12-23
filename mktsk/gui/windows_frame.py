@@ -67,5 +67,5 @@ def apply_native_frame(hwnd: int) -> bool:
         _set_corner_preference(hwnd)
     try:
         return _extend_frame(hwnd)
-    except (OSError, AttributeError):
+    except OSError, AttributeError:
         return False
