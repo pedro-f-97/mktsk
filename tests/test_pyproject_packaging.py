@@ -25,4 +25,6 @@ def test_package_data_values_are_lists_of_strings_matching_files() -> None:
         package_dir = ROOT / Path(*package.split("."))
         for glob_pattern in globs:
             matches = list(package_dir.glob(glob_pattern))
-            assert matches, f"{package}: no files match {glob_pattern!r} under {package_dir}"
+            assert matches, (
+                f"{package}: no files match {glob_pattern!r} under {package_dir}"
+            )

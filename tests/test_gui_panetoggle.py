@@ -57,9 +57,7 @@ def test_the_toggle_paints_a_continuous_line_with_a_chevron(window):
         range(toggle.width()),
         key=lambda x: sum(shown[y][x] for y in range(height)),
     )
-    assert (
-        sum(shown[y][best_column] for y in range(height)) > height * 3 // 4
-    )
+    assert sum(shown[y][best_column] for y in range(height)) > height * 3 // 4
 
     toggle.set_points_right(True)
     hidden = _toggle_pixels(toggle)

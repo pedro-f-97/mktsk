@@ -206,8 +206,7 @@ class AddReminderDialog(QDialog):
         self.message_input.setPlaceholderText("Message (optional)")
 
         self.buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok
-            | QDialogButtonBox.StandardButton.Cancel
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
         self.ok_button = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
 
@@ -263,9 +262,7 @@ class RemindersDialog(QDialog):
         resolver: Callable[[str], Path | None] | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle(
-            f"Reminders - {task_title}" if task_title else "Reminders"
-        )
+        self.setWindowTitle(f"Reminders - {task_title}" if task_title else "Reminders")
         self.setModal(task is not None)
 
         self.reminders_list = RemindersList(scheduler, task, self, resolver=resolver)

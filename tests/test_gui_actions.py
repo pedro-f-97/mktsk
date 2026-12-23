@@ -160,9 +160,7 @@ def test_action_bar_never_appears_over_a_heading(window, tmp_path, make_task):
     assert listing.action_bar.isVisible() is False
 
 
-def test_buttons_do_nothing_without_a_selection(
-    window, tmp_path, fake_open, make_task
-):
+def test_buttons_do_nothing_without_a_selection(window, tmp_path, fake_open, make_task):
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     listing = select_task(window, file)
@@ -207,7 +205,9 @@ def test_revealing_the_folder_leaves_the_task_untouched(
     assert file.read_text(encoding="utf-8") == "# 18/09/2026\n\n"
 
 
-def test_double_click_on_a_task_does_nothing(qtbot, window, tmp_path, fake_open, make_task):
+def test_double_click_on_a_task_does_nothing(
+    qtbot, window, tmp_path, fake_open, make_task
+):
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
 
@@ -287,7 +287,8 @@ def test_rename_button_keeps_the_date_and_updates_the_list(
     file = make_task(tmp_path, "260918", "FSociety")
     window.navigate_to(tmp_path)
     monkeypatch.setattr(
-        "mktsk.gui.window.QInputDialog.getText", lambda *args: ("F Society Everbind", True)
+        "mktsk.gui.window.QInputDialog.getText",
+        lambda *args: ("F Society Everbind", True),
     )
 
     action_bar(window, file).rename_button.click()
@@ -298,13 +299,12 @@ def test_rename_button_keeps_the_date_and_updates_the_list(
     assert tab_labels(window) == [tmp_path.name, "18/09/2026  F Society Everbind"]
 
 
-def test_rename_button_keeps_the_active_tab(
-    window, tmp_path, make_task, monkeypatch
-):
+def test_rename_button_keeps_the_active_tab(window, tmp_path, make_task, monkeypatch):
     file = make_task(tmp_path / "Veritas", "260918", "FSociety")
     window.navigate_to(tmp_path)
     monkeypatch.setattr(
-        "mktsk.gui.window.QInputDialog.getText", lambda *args: ("F Society Everbind", True)
+        "mktsk.gui.window.QInputDialog.getText",
+        lambda *args: ("F Society Everbind", True),
     )
 
     action_bar(window, file).rename_button.click()
@@ -317,7 +317,9 @@ def test_cancelling_the_rename_changes_nothing(
 ):
     file = make_task(tmp_path, "260918", "FSociety")
     window.navigate_to(tmp_path)
-    monkeypatch.setattr("mktsk.gui.window.QInputDialog.getText", lambda *args: ("", False))
+    monkeypatch.setattr(
+        "mktsk.gui.window.QInputDialog.getText", lambda *args: ("", False)
+    )
 
     action_bar(window, file).rename_button.click()
 
@@ -328,7 +330,9 @@ def test_cancelling_the_rename_changes_nothing(
 def test_blank_rename_changes_nothing(window, tmp_path, make_task, monkeypatch):
     file = make_task(tmp_path, "260918", "FSociety")
     window.navigate_to(tmp_path)
-    monkeypatch.setattr("mktsk.gui.window.QInputDialog.getText", lambda *args: ("  ", True))
+    monkeypatch.setattr(
+        "mktsk.gui.window.QInputDialog.getText", lambda *args: ("  ", True)
+    )
 
     action_bar(window, file).rename_button.click()
 
@@ -343,7 +347,8 @@ def test_rename_button_reports_a_collision(
     file = make_task(tmp_path, "260918", "FSociety")
     window.navigate_to(tmp_path)
     monkeypatch.setattr(
-        "mktsk.gui.window.QInputDialog.getText", lambda *args: ("F Society Everbind", True)
+        "mktsk.gui.window.QInputDialog.getText",
+        lambda *args: ("F Society Everbind", True),
     )
 
     action_bar(window, file).rename_button.click()
@@ -472,9 +477,7 @@ def test_the_archive_button_is_last_without_a_scheduler(window, tmp_path, make_t
     bar = action_bar(window, file)
 
     assert [button.isVisible() for button in bar.reminder_buttons()] == [False]
-    ordered = tuple(
-        button for button in _bar_buttons(bar) if button.isVisible()
-    )
+    ordered = tuple(button for button in _bar_buttons(bar) if button.isVisible())
     assert ordered == (
         bar.open_button,
         bar.resume_button,
@@ -619,9 +622,7 @@ def test_the_auxiliary_row_carries_the_action_icons(window, tmp_path, make_task)
         assert button.icon().isNull() is False
 
 
-def test_the_auxiliary_row_closes_when_the_selection_goes(
-    window, tmp_path, make_task
-):
+def test_the_auxiliary_row_closes_when_the_selection_goes(window, tmp_path, make_task):
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     rows = task_listing(window)
@@ -680,7 +681,9 @@ def test_ctrl_n_moves_the_focus_to_the_title_field(qtbot, window):
     assert QApplication.focusWidget() is window.title_input
 
 
-def test_ctrl_f_moves_the_focus_to_the_search_field_with_its_text_selected(qtbot, window):
+def test_ctrl_f_moves_the_focus_to_the_search_field_with_its_text_selected(
+    qtbot, window
+):
     window.activateWindow()
     window.search_panel.search_input.setText("foo")
     window.title_input.setFocus()
@@ -702,7 +705,9 @@ def test_the_window_shortcuts_are_ctrl_n_and_ctrl_f(window):
     ] == ["Ctrl+F"]
 
 
-def test_ctrl_w_in_the_table_closes_the_selected_task(qtbot, window, tmp_path, make_task):
+def test_ctrl_w_in_the_table_closes_the_selected_task(
+    qtbot, window, tmp_path, make_task
+):
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     listing = select_task(window, file)
@@ -726,9 +731,7 @@ def test_ctrl_w_on_a_closed_task_closes_nothing(qtbot, window, tmp_path, make_ta
         qtbot.keyClick(listing, Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier)
 
 
-def test_enter_resumes_the_selected_task(
-    qtbot, window, tmp_path, make_task, fake_open
-):
+def test_enter_resumes_the_selected_task(qtbot, window, tmp_path, make_task, fake_open):
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     listing = select_task(window, file)
@@ -746,9 +749,7 @@ def test_window_owns_a_single_shortcut_registry(window):
 
 
 def test_all_configurable_actions_are_registered_before_loading(window):
-    identifiers = {
-        binding.identifier for binding in window.shortcuts.shortcuts()
-    }
+    identifiers = {binding.identifier for binding in window.shortcuts.shortcuts()}
     assert "task.escape" in identifiers
     assert "task.close" in identifiers
     assert "task.resume" in identifiers
@@ -839,9 +840,7 @@ def test_refresh_shortcut_can_be_changed(qtbot, window, tmp_path, make_task):
     window.navigate_to(tmp_path)
     make_task(tmp_path, "260918", "Foo")
 
-    window.shortcuts.set_sequences(
-        "window.refresh", [QKeySequence(Qt.Key.Key_F6)]
-    )
+    window.shortcuts.set_sequences("window.refresh", [QKeySequence(Qt.Key.Key_F6)])
     assert [
         sequence.toString(QKeySequence.SequenceFormat.PortableText)
         for sequence in window.shortcuts.sequences_for("window.refresh")
@@ -862,12 +861,8 @@ def test_refresh_shortcut_can_be_changed(qtbot, window, tmp_path, make_task):
     refresh.assert_not_called()
 
 
-def test_refresh_shortcut_is_persisted_and_restored(
-    qtbot, tmp_path, make_task
-):
-    settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
+def test_refresh_shortcut_is_persisted_and_restored(qtbot, tmp_path, make_task):
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
     settings.beginGroup("shortcuts")
     settings.setValue("window.refresh", ["F6"])
     settings.endGroup()

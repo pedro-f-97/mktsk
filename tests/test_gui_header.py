@@ -12,7 +12,9 @@ def test_the_new_category_action_creates_a_category(window, tmp_path, monkeypatc
     assert (tmp_path / "Veritas").is_dir()
 
 
-def test_the_new_category_action_makes_the_new_category_the_destination(window, tmp_path, monkeypatch):
+def test_the_new_category_action_makes_the_new_category_the_destination(
+    window, tmp_path, monkeypatch
+):
     window.navigate_to(tmp_path)
     answer_dialog(monkeypatch, ("Veritas", True))
 
@@ -23,7 +25,9 @@ def test_the_new_category_action_makes_the_new_category_the_destination(window, 
     assert window.target_label.text() == "New tasks in Veritas"
 
 
-def test_the_new_category_action_creates_in_the_current_directory(window, tmp_path, monkeypatch):
+def test_the_new_category_action_creates_in_the_current_directory(
+    window, tmp_path, monkeypatch
+):
     (tmp_path / "Veritas").mkdir()
     window.navigate_to(tmp_path / "Veritas")
     answer_dialog(monkeypatch, ("SteelMountain", True))
@@ -34,7 +38,9 @@ def test_the_new_category_action_creates_in_the_current_directory(window, tmp_pa
     assert not (tmp_path / "SteelMountain").exists()
 
 
-def test_the_new_category_action_creates_the_category_cancelled(window, tmp_path, monkeypatch):
+def test_the_new_category_action_creates_the_category_cancelled(
+    window, tmp_path, monkeypatch
+):
     window.navigate_to(tmp_path)
     answer_dialog(monkeypatch, ("Veritas", False))
 
@@ -43,7 +49,9 @@ def test_the_new_category_action_creates_the_category_cancelled(window, tmp_path
     assert not (tmp_path / "Veritas").exists()
 
 
-def test_the_new_category_action_creates_nothing_for_a_blank_name(window, tmp_path, monkeypatch):
+def test_the_new_category_action_creates_nothing_for_a_blank_name(
+    window, tmp_path, monkeypatch
+):
     window.navigate_to(tmp_path)
     answer_dialog(monkeypatch, ("   ", True))
 
@@ -52,7 +60,9 @@ def test_the_new_category_action_creates_nothing_for_a_blank_name(window, tmp_pa
     assert list(tmp_path.iterdir()) == []
 
 
-def test_the_new_category_action_reports_a_reserved_name(window, tmp_path, fake_messages, monkeypatch):
+def test_the_new_category_action_reports_a_reserved_name(
+    window, tmp_path, fake_messages, monkeypatch
+):
     window.navigate_to(tmp_path)
     answer_dialog(monkeypatch, ("con", True))
 
@@ -62,7 +72,9 @@ def test_the_new_category_action_reports_a_reserved_name(window, tmp_path, fake_
     assert list(tmp_path.iterdir()) == []
 
 
-def test_the_new_category_action_reports_a_task_folder_name(window, tmp_path, fake_messages, monkeypatch):
+def test_the_new_category_action_reports_a_task_folder_name(
+    window, tmp_path, fake_messages, monkeypatch
+):
     window.navigate_to(tmp_path)
     answer_dialog(monkeypatch, ("260918 - Foo", True))
 
@@ -121,7 +133,9 @@ def test_the_new_category_action_strips_the_name(window, tmp_path, monkeypatch):
     assert window.target_label.text() == "New tasks in Veritas"
 
 
-def test_the_new_category_action_reports_a_failure_to_create(window, tmp_path, fake_messages, monkeypatch):
+def test_the_new_category_action_reports_a_failure_to_create(
+    window, tmp_path, fake_messages, monkeypatch
+):
     def raise_error(location, name):
         raise OSError("boom")
 
@@ -149,7 +163,9 @@ def test_a_new_category_can_hold_a_task(window, tmp_path, fake_open, monkeypatch
     assert fake_open == [tmp_path / "Veritas" / "260930 - TestTask" / "TestTask.md"]
 
 
-def test_the_new_category_action_is_available_without_any_subdirectory(window, tmp_path):
+def test_the_new_category_action_is_available_without_any_subdirectory(
+    window, tmp_path
+):
     window.navigate_to(tmp_path)
 
     assert window.title_bar.new_category_action.isEnabled() is True

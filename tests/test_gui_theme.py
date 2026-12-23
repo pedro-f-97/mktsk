@@ -87,9 +87,7 @@ def test_the_resume_icon_follows_a_palette_change_without_a_hover(
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     bar = action_bar(window, file)
-    before = bar.resume_button.icon().pixmap(
-        QSize(ICON_SIZE, ICON_SIZE)
-    ).toImage()
+    before = bar.resume_button.icon().pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
     original = QPalette(qapp.palette())
     palette = QPalette(original)
     text = original.color(QPalette.ColorRole.ButtonText)
@@ -101,9 +99,7 @@ def test_the_resume_icon_follows_a_palette_change_without_a_hover(
         qapp.setPalette(palette)
         qapp.processEvents()
         bar.set_reopening(False)
-        after = bar.resume_button.icon().pixmap(
-            QSize(ICON_SIZE, ICON_SIZE)
-        ).toImage()
+        after = bar.resume_button.icon().pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
 
         assert after != before
     finally:
@@ -117,9 +113,7 @@ def test_the_reopen_icon_follows_a_palette_change_without_a_hover(
     window.navigate_to(tmp_path)
     bar = action_bar(window, file)
     bar.set_reopening(True)
-    before = bar.resume_button.icon().pixmap(
-        QSize(ICON_SIZE, ICON_SIZE)
-    ).toImage()
+    before = bar.resume_button.icon().pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
     original = QPalette(qapp.palette())
     palette = QPalette(original)
     text = original.color(QPalette.ColorRole.ButtonText)
@@ -130,9 +124,7 @@ def test_the_reopen_icon_follows_a_palette_change_without_a_hover(
     try:
         qapp.setPalette(palette)
         qapp.processEvents()
-        after = bar.resume_button.icon().pixmap(
-            QSize(ICON_SIZE, ICON_SIZE)
-        ).toImage()
+        after = bar.resume_button.icon().pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
 
         assert after != before
     finally:
@@ -145,9 +137,9 @@ def test_set_draw_renders_new_glyph_from_live_palette(qapp, qtbot):
 
     palette = button.palette()
     color = palette.color(QPalette.ColorRole.ButtonText)
-    expected = _stroked_icon(color, draw_plus).pixmap(
-        QSize(ICON_SIZE, ICON_SIZE)
-    ).toImage()
+    expected = (
+        _stroked_icon(color, draw_plus).pixmap(QSize(ICON_SIZE, ICON_SIZE)).toImage()
+    )
 
     button.set_draw(draw_plus)
 
@@ -631,9 +623,9 @@ def test_load_fonts_returns_the_system_fixed_pitch_family_when_the_file_is_missi
 
     family = load_fonts()
 
-    assert family == QFontDatabase.systemFont(
-        QFontDatabase.SystemFont.FixedFont
-    ).family()
+    assert (
+        family == QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family()
+    )
     assert family != "CommitMono"
 
 
@@ -666,9 +658,9 @@ def test_load_fonts_falls_back_when_add_application_font_fails(qapp, monkeypatch
 
     family = load_fonts()
 
-    assert family == QFontDatabase.systemFont(
-        QFontDatabase.SystemFont.FixedFont
-    ).family()
+    assert (
+        family == QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family()
+    )
 
 
 def test_load_fonts_falls_back_when_the_font_registers_no_families(qapp, monkeypatch):
@@ -682,9 +674,9 @@ def test_load_fonts_falls_back_when_the_font_registers_no_families(qapp, monkeyp
 
     family = load_fonts()
 
-    assert family == QFontDatabase.systemFont(
-        QFontDatabase.SystemFont.FixedFont
-    ).family()
+    assert (
+        family == QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family()
+    )
 
 
 @pytest.mark.parametrize("state", ["open", "in-progress", "waiting", "closed"])

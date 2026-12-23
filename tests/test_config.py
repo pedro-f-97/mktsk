@@ -131,7 +131,9 @@ def test_saving_creates_the_config_folder_and_writes_json(tmp_path, config_file)
     }
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="file permission bits are a POSIX concept")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="file permission bits are a POSIX concept"
+)
 def test_saving_keeps_the_file_mode(tmp_path, config_file):
     config_file.parent.mkdir(parents=True, exist_ok=True)
     config_file.write_text('{"base_folder": "/old"}\n', encoding="utf-8")
@@ -259,7 +261,9 @@ def test_migration_does_not_read_qsettings_when_the_config_is_there(
     assert load_config(config_file) == Path("/kept")
 
 
-def test_migration_never_writes_the_old_settings_back(monkeypatch, tmp_path, config_file):
+def test_migration_never_writes_the_old_settings_back(
+    monkeypatch, tmp_path, config_file
+):
     folder = tmp_path / "tasks"
     calls = _fake_qt(monkeypatch, str(folder))
 
@@ -272,9 +276,7 @@ def test_migration_never_writes_the_old_settings_back(monkeypatch, tmp_path, con
 def test_resolve_reports_a_usable_folder(tmp_path, config_file):
     _write(config_file, {"base_folder": str(tmp_path)})
 
-    assert resolve_base_folder(config_file) == BaseFolder(
-        BaseFolderState.OK, tmp_path
-    )
+    assert resolve_base_folder(config_file) == BaseFolder(BaseFolderState.OK, tmp_path)
 
 
 def test_resolve_reports_when_nothing_is_saved(monkeypatch, config_file):
@@ -299,9 +301,7 @@ def test_resolve_reports_a_saved_folder_that_is_gone(tmp_path, config_file):
     gone = tmp_path / "gone"
     _write(config_file, {"base_folder": str(gone)})
 
-    assert resolve_base_folder(config_file) == BaseFolder(
-        BaseFolderState.MISSING, gone
-    )
+    assert resolve_base_folder(config_file) == BaseFolder(BaseFolderState.MISSING, gone)
 
 
 def test_a_valid_category_is_cleaned():
@@ -377,9 +377,7 @@ def test_setup_creates_one_category(tmp_path, config_file):
 
 
 def test_setup_creates_two_categories(tmp_path, config_file):
-    folder = run_setup(
-        tmp_path / "tasks", ["Veritas", "Able"], config_path=config_file
-    )
+    folder = run_setup(tmp_path / "tasks", ["Veritas", "Able"], config_path=config_file)
 
     assert (folder / "Veritas").is_dir()
     assert (folder / "Able").is_dir()
@@ -422,7 +420,9 @@ def test_an_invalid_category_leaves_the_old_config_and_creates_nothing(
     assert not (tmp_path / "new").exists()
 
 
-def test_a_failed_folder_creation_leaves_the_old_config(monkeypatch, tmp_path, config_file):
+def test_a_failed_folder_creation_leaves_the_old_config(
+    monkeypatch, tmp_path, config_file
+):
     save_config(tmp_path / "old", config_file)
 
     def fail_mkdir(*args, **kwargs):

@@ -124,9 +124,7 @@ class ShortcutRegistry:
         """The registered shortcuts, in registration order."""
         return list(self._bindings.values())
 
-    def set_many(
-        self, changes: dict[str, list[QKeySequence]]
-    ) -> None:
+    def set_many(self, changes: dict[str, list[QKeySequence]]) -> None:
         """Replace the active sequences of several shortcuts at once.
 
         The whole set is validated together (no duplicate within an action and
@@ -145,9 +143,7 @@ class ShortcutRegistry:
             binding = self._bindings[identifier]
             sequences = list(sequences)
             if _has_duplicates(sequences):
-                raise ValueError(
-                    f"sequences for {identifier!r} contain a duplicate"
-                )
+                raise ValueError(f"sequences for {identifier!r} contain a duplicate")
             proposed[identifier] = sequences
 
         for identifier, sequences in proposed.items():
@@ -174,9 +170,7 @@ class ShortcutRegistry:
             binding.action.setShortcuts(sequences)
             self._persist(identifier, sequences)
 
-    def set_sequences(
-        self, identifier: str, sequences: list[QKeySequence]
-    ) -> None:
+    def set_sequences(self, identifier: str, sequences: list[QKeySequence]) -> None:
         """Replace the active sequences of a shortcut.
 
         The existing action is updated in place with ``setShortcuts()`` and the
@@ -196,9 +190,7 @@ class ShortcutRegistry:
         binding = self._bindings[identifier]
         sequences = list(sequences)
         if _has_duplicates(sequences):
-            raise ValueError(
-                f"sequences for {identifier!r} contain a duplicate"
-            )
+            raise ValueError(f"sequences for {identifier!r} contain a duplicate")
         conflict = self._conflicting_owner(identifier, sequences)
         if conflict is not None:
             raise ShortcutConflictError(
@@ -239,7 +231,9 @@ class ShortcutRegistry:
         for item in raw:
             if not isinstance(item, str):
                 return None
-            sequence = QKeySequence.fromString(item, QKeySequence.SequenceFormat.PortableText)
+            sequence = QKeySequence.fromString(
+                item, QKeySequence.SequenceFormat.PortableText
+            )
             if sequence.isEmpty() or not _text(sequence):
                 return None
             sequences.append(sequence)

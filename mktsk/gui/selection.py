@@ -1,6 +1,5 @@
 """The selection look shared by the task list, the attachment list and the tree."""
 
-
 from PySide6.QtCore import (
     QModelIndex,
     QPersistentModelIndex,
@@ -251,9 +250,7 @@ class UnifiedSelectionDelegate(QStyledItemDelegate):
                 pen_colour = cell_pen(option)
                 painter.setPen(pen_colour)
                 # Use the same alignment as the style would: left + vcenter
-                text_rect = option.rect.adjusted(
-                    SELECTION_INDICATOR_GAP, 0, 0, 0
-                )
+                text_rect = option.rect.adjusted(SELECTION_INDICATOR_GAP, 0, 0, 0)
                 painter.drawText(
                     text_rect,
                     int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),

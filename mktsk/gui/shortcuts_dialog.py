@@ -63,8 +63,7 @@ class ShortcutsDialog(QDialog):
 
         self._restore = QPushButton("Restore Defaults")
         buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok
-            | QDialogButtonBox.StandardButton.Cancel
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
         self._ok_button = buttons.button(QDialogButtonBox.StandardButton.Ok)
 
@@ -120,7 +119,9 @@ class ShortcutsDialog(QDialog):
 
         add_button = QPushButton("Add sequence")
         add_button.clicked.connect(
-            lambda checked=False, identifier=binding.identifier: self._add_sequence(identifier)
+            lambda checked=False, identifier=binding.identifier: self._add_sequence(
+                identifier
+            )
         )
         row_layout.addWidget(add_button)
 
@@ -144,8 +145,8 @@ class ShortcutsDialog(QDialog):
         remove.setFixedSize(22, 22)
         remove.setToolTip("Remove this sequence")
         remove.clicked.connect(
-            lambda checked=False, identifier=identifier, edit=edit: self._remove_sequence(
-                identifier, edit
+            lambda checked=False, identifier=identifier, edit=edit: (
+                self._remove_sequence(identifier, edit)
             )
         )
         line.addWidget(remove)
@@ -181,8 +182,8 @@ class ShortcutsDialog(QDialog):
         remove.setFixedSize(22, 22)
         remove.setToolTip("Remove this sequence")
         remove.clicked.connect(
-            lambda checked=False, identifier=identifier, edit=edit: self._remove_sequence(
-                identifier, edit
+            lambda checked=False, identifier=identifier, edit=edit: (
+                self._remove_sequence(identifier, edit)
             )
         )
         line.addWidget(remove)

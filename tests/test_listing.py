@@ -73,9 +73,11 @@ def test_find_task_groups_categories_are_alphabetical(tmp_path, make_task):
 
     groups = find_task_groups(tmp_path)
 
-    assert [
-        group.category.name for group in groups if group.category is not None
-    ] == ["Able", "monad", "Veritas"]
+    assert [group.category.name for group in groups if group.category is not None] == [
+        "Able",
+        "monad",
+        "Veritas",
+    ]
 
 
 def test_find_task_groups_keeps_an_empty_category_in_the_alphabetical_order(
@@ -468,9 +470,7 @@ def test_same_last_activity_is_alphabetical(tmp_path, make_task):
 
 def test_listing_reads_an_archive(tmp_path, make_task):
     file = make_task(tmp_path, "260918", "Foo")
-    file.write_text(
-        "# 18/09/2026\n\n# 30/09/2026\n\nnotes\n", encoding="utf-8"
-    )
+    file.write_text("# 18/09/2026\n\n# 30/09/2026\n\nnotes\n", encoding="utf-8")
     close_task(tmp_path / "260918 - Foo", "Foo")
 
     groups = find_task_groups(tmp_path)
@@ -756,7 +756,9 @@ def test_the_count_is_the_length_of_the_list(tmp_path, make_task):
     for name in ("desktop.ini", ".hidden"):
         (folder / name).write_text("", encoding="utf-8")
 
-    assert listing.attachment_count(folder) == len(listing.list_attachments(folder)) == 2
+    assert (
+        listing.attachment_count(folder) == len(listing.list_attachments(folder)) == 2
+    )
 
 
 def test_find_task_folder_ignores_date(tmp_path):

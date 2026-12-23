@@ -194,7 +194,7 @@ def test_content_hit_carries_same_fields_as_title_search_plus_excerpt(tmp_path):
     assert hits[0].task_path == md
     assert isinstance(hits[0].excerpt, str)
     assert hits[0].spans
-    assert "findme" == hits[0].excerpt[hits[0].spans[0][0]:hits[0].spans[0][1]]
+    assert "findme" == hits[0].excerpt[hits[0].spans[0][0] : hits[0].spans[0][1]]
     assert hits[0].section_date == datetime.date(2026, 9, 18)
 
 

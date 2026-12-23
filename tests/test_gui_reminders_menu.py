@@ -71,13 +71,17 @@ def test_reminders_action_shows_all_reminders(window, tmp_path, make_task, qtbot
     assert widget is not None
     assert widget.windowTitle() == "Reminders"
     assert widget.reminders_list.topLevelItemCount() == 2
-    assert [_top_level_item(widget.reminders_list, row).text(1) for row in range(2)] == [
+    assert [
+        _top_level_item(widget.reminders_list, row).text(1) for row in range(2)
+    ] == [
         "first",
         "second",
     ]
 
     # the reminder whose task can no longer be reached is dimmed, as before
-    dim = QColor(widget.reminders_list.palette().color(QPalette.ColorRole.PlaceholderText))
+    dim = QColor(
+        widget.reminders_list.palette().color(QPalette.ColorRole.PlaceholderText)
+    )
     row = _top_level_item(widget.reminders_list, 1)
     assert row.foreground(1).color() == dim
 

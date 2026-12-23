@@ -53,7 +53,9 @@ def _panel_title(text: str) -> QHeaderView:
     header = QHeaderView(Qt.Orientation.Horizontal)
     header.setModel(model)
     header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-    header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+    header.setDefaultAlignment(
+        Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+    )
     return header
 
 

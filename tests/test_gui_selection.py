@@ -111,7 +111,9 @@ def test_select_task_on_a_listing_without_a_window_is_false(qtbot, tmp_path):
     assert rows.select_task(tmp_path / "260918 - Foo" / "Foo.md") is False
 
 
-def test_select_task_deferred_scroll_survives_refresh(window, tmp_path, make_task, qtbot):
+def test_select_task_deferred_scroll_survives_refresh(
+    window, tmp_path, make_task, qtbot
+):
     """A refresh before the deferred scroll runs does not raise."""
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
@@ -155,6 +157,7 @@ def test_scroll_to_path_on_cleared_listing_does_nothing(qapp):
         attachments=0,
     )
     from PySide6.QtWidgets import QListWidgetItem
+
     item = QListWidgetItem()
     item.setData(ENTRY_ROLE, entry)
     task_list.addItem(item)

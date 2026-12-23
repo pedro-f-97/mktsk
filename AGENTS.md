@@ -60,6 +60,7 @@ Run `tree mktsk/ tests/` or read the module docstrings for the layout.
 ```bash
 python -m pip install -e ".[dev,gui]"
 ruff check .
+ruff format --check .
 pyright mktsk/
 pytest
 ```

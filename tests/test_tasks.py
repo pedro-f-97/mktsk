@@ -405,7 +405,9 @@ def test_move_task_wraps_a_failure_of_the_filesystem(tmp_path, make_task, monkey
 def test_rename_task_keeps_the_date(tmp_path, make_task):
     make_task(tmp_path, "260918", "FSociety")
 
-    result = rename_task(tmp_path / "260918 - FSociety", "FSociety", "F Society Everbind")
+    result = rename_task(
+        tmp_path / "260918 - FSociety", "FSociety", "F Society Everbind"
+    )
 
     assert result.file == tmp_path / "260918 - FSocietyEverbind" / "FSocietyEverbind.md"
     assert result.message == "Renamed: 260918 - FSocietyEverbind"
@@ -414,7 +416,8 @@ def test_rename_task_keeps_the_date(tmp_path, make_task):
 def test_rename_task_moves_the_reminders_of_the_task(tmp_path, make_task):
     make_task(tmp_path, "260918", "FSociety")
     path = reminders.reminders_path()
-    reminders.add(path, datetime.datetime(2026, 10, 1, 9, 0), "", "260918 - FSociety", "F Society")  # noqa: DTZ001
+    due = datetime.datetime(2026, 10, 1, 9, 0)  # noqa: DTZ001
+    reminders.add(path, due, "", "260918 - FSociety", "F Society")
 
     rename_task(tmp_path / "260918 - FSociety", "FSociety", "Everbind")
 
@@ -422,7 +425,9 @@ def test_rename_task_moves_the_reminders_of_the_task(tmp_path, make_task):
     assert (reminder.task, reminder.title) == ("260918 - Everbind", "Everbind")
 
 
-def test_rename_task_reports_reminders_it_could_not_update(tmp_path, make_task, monkeypatch):
+def test_rename_task_reports_reminders_it_could_not_update(
+    tmp_path, make_task, monkeypatch
+):
     make_task(tmp_path, "260918", "FSociety")
 
     def failing(*args):
@@ -572,7 +577,9 @@ def test_rename_task_rejects_a_folder_without_markdown(tmp_path):
         rename_task(tmp_path / "260918 - FSociety", "FSociety", "Everbind")
 
 
-def test_rename_task_puts_the_file_back_when_the_folder_cannot_move(tmp_path, make_task, monkeypatch):
+def test_rename_task_puts_the_file_back_when_the_folder_cannot_move(
+    tmp_path, make_task, monkeypatch
+):
     make_task(tmp_path, "260918", "FSociety")
     original = Path.rename
 
@@ -619,7 +626,9 @@ def test_rename_task_reports_both_names_when_the_rollback_also_fails(
     assert not (tmp_path / "260918 - Everbind").exists()
 
 
-def test_rename_task_leaves_the_file_alone_when_it_cannot_be_put_back(tmp_path, make_task, monkeypatch):
+def test_rename_task_leaves_the_file_alone_when_it_cannot_be_put_back(
+    tmp_path, make_task, monkeypatch
+):
     make_task(tmp_path, "260918", "FSociety")
     original = Path.rename
 

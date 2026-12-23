@@ -228,6 +228,7 @@ def test_a_selected_preview_list_row_renders_readable_text(
 
     # The preview_list is populated when a task is selected
     import time
+
     time.sleep(0.1)
 
     preview_list = window.preview_area.preview_list
@@ -251,6 +252,7 @@ def test_a_selected_row_is_tinted_in_preview_list(
     listing.setCurrentItem(task_item)
 
     import time
+
     time.sleep(0.1)
 
     preview_list = window.preview_area.preview_list
@@ -260,7 +262,9 @@ def test_a_selected_row_is_tinted_in_preview_list(
 
         for state in (_SELECTED_ACTIVE, _SELECTED_INACTIVE):
             tint = _selection_tint(_row_option(preview_list, item, state))
-            assert row_background(render_row(preview_list, item, state, palette)) == tint
+            assert (
+                row_background(render_row(preview_list, item, state, palette)) == tint
+            )
 
 
 def _row_option(view, item, state):

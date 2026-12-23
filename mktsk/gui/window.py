@@ -339,9 +339,7 @@ class MainWindow(QMainWindow):
         self.table_splitter.setStretchFactor(0, 3)
         self.table_splitter.setStretchFactor(1, 2)
         self.rail = QWidget()
-        self.refresh_button = icon_button(
-            self.rail, "Refresh", draw_refresh, "Refresh"
-        )
+        self.refresh_button = icon_button(self.rail, "Refresh", draw_refresh, "Refresh")
         # the rail is exactly as wide as the Refresh button it carries; no
         # padding is added to the width, so it stays as narrow as the button
         self.rail_width = self.refresh_button.sizeHint().width()
@@ -470,14 +468,10 @@ class MainWindow(QMainWindow):
         container_layout.setContentsMargins(0, 0, 0, 0)
         container_layout.setSpacing(0)
         self.title_bar = TitleBar(self, settings=self.settings)
-        self.title_bar.shortcuts_action.triggered.connect(
-            self._open_shortcuts_dialog
-        )
+        self.title_bar.shortcuts_action.triggered.connect(self._open_shortcuts_dialog)
         self.title_bar.base_folder_action.triggered.connect(self.choose_directory)
         self.title_bar.new_category_action.triggered.connect(self.new_category)
-        self.title_bar.reminders_action.triggered.connect(
-            self._open_reminders_window
-        )
+        self.title_bar.reminders_action.triggered.connect(self._open_reminders_window)
         container_layout.addWidget(self.title_bar)
         container_layout.addWidget(self.splitter, 1)
         self.setCentralWidget(container)
@@ -719,9 +713,7 @@ class MainWindow(QMainWindow):
         for key, splitter in self._splitters().items():
             self.settings.setValue(key, splitter.saveState())
 
-        self.settings.setValue(
-            COLLAPSED_GROUPS_KEY, sorted(self._collapsed_groups)
-        )
+        self.settings.setValue(COLLAPSED_GROUPS_KEY, sorted(self._collapsed_groups))
 
     def attach_reminder_scheduler(self, scheduler: ReminderScheduler) -> None:
         """Takes the scheduler the reminders are read from and removed through.
@@ -1071,9 +1063,11 @@ class MainWindow(QMainWindow):
             archived = [entry for entry in group.entries if entry.state == "closed"]
 
             if standing:
-                populated.append(
-                    (title, group.category or self.current_directory, standing)
-                )
+                populated.append((
+                    title,
+                    group.category or self.current_directory,
+                    standing,
+                ))
             elif group.divider:
                 # a category that holds no standing task stands as a heading
                 # of its own, with no task under it
@@ -1172,9 +1166,7 @@ class MainWindow(QMainWindow):
         if focus is None:
             return False
         listing = self._active_listing()
-        return listing is not None and (
-            focus is listing or listing.isAncestorOf(focus)
-        )
+        return listing is not None and (focus is listing or listing.isAncestorOf(focus))
 
     def _focus_is_in_search_panel(self, focus) -> bool:
         """Says whether the focus widget sits inside the search panel."""
@@ -1387,9 +1379,7 @@ class MainWindow(QMainWindow):
         # one cannot pick a destination
         if category is not None:
             item.setData(CATEGORY_ROLE, key)
-        item.setData(
-            COLLAPSED_ROLE, key in self._collapsed_groups
-        )
+        item.setData(COLLAPSED_ROLE, key in self._collapsed_groups)
         item.setData(GROUP_COUNT_ROLE, count)
         tab.addItem(item)
 

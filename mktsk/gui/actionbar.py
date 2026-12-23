@@ -1,6 +1,5 @@
 """The bar of actions under the selected task row."""
 
-
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLayout,
@@ -56,13 +55,13 @@ class ActionBar(QWidget):
         self.state_button = icon_button(
             self, "Change the state of this task", draw_state, "ChangeState"
         )
-        self.close_button = icon_button(self, "Close this task", draw_close, "CloseTask")
+        self.close_button = icon_button(
+            self, "Close this task", draw_close, "CloseTask"
+        )
         # the reminders button speaks to the reminders of the task rather than
         # to the task itself, and stands only when the window carries a
         # scheduler behind them, so a run without a tray never offers it
-        self.reminders_button = icon_button(
-            self, "Reminders", draw_bell, "Reminders"
-        )
+        self.reminders_button = icon_button(self, "Reminders", draw_bell, "Reminders")
         self.reminders_menu = QMenu(self.reminders_button)
         self.reminders_menu.addAction("Add reminder...")
         self.reminders_menu.addAction("Reminders...")

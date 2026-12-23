@@ -306,9 +306,7 @@ def test_any_other_cell_removes_nothing(qtbot, tmp_path):
     assert widget.topLevelItemCount() == 2
 
 
-def test_adding_and_removing_through_the_scheduler_refreshes_the_list(
-    qtbot, tmp_path
-):
+def test_adding_and_removing_through_the_scheduler_refreshes_the_list(qtbot, tmp_path):
     scheduler = _scheduler(tmp_path)
     widget = _shown_list(qtbot, scheduler, "261027 - Alpha")
     assert widget.topLevelItemCount() == 0
@@ -500,9 +498,7 @@ def test_no_reminder_without_a_scheduler(window, tmp_path, make_task, monkeypatc
     assert _NeverOpenedDialog.calls == []
 
 
-def test_no_reminder_without_a_selected_task(
-    window, tmp_path, make_task, monkeypatch
-):
+def test_no_reminder_without_a_selected_task(window, tmp_path, make_task, monkeypatch):
     """With a scheduler but no task selected, neither reminder action does anything.
 
     Clearing the selection makes `_reminder_target` return None, so no reminder
@@ -638,7 +634,9 @@ def test_a_palette_change_recolours_only_the_dimmed_rows(qtbot, tmp_path, qapp):
         qapp.setPalette(original)
 
 
-def test_resolver_finds_open_task_archived_task_and_unknown(window, tmp_path, make_task):
+def test_resolver_finds_open_task_archived_task_and_unknown(
+    window, tmp_path, make_task
+):
     open_file = make_task(tmp_path, "261027", "Alpha")
     archived_folder = tmp_path / "260918 - Beta"
     make_task(archived_folder.parent, "260918", "Beta")

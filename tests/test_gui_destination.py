@@ -212,8 +212,7 @@ def test_the_marker_of_a_destination_without_a_row_is_nowhere(
     # the category is the destination, but the All tab lists no row for it
     assert window.target_label.isVisible() is True
     assert [
-        item.text()
-        for item in listing.findItems("Veritas", Qt.MatchFlag.MatchExactly)
+        item.text() for item in listing.findItems("Veritas", Qt.MatchFlag.MatchExactly)
     ] == []
     assert _marker_pixels(listing, base) == 0
 
@@ -237,9 +236,7 @@ def test_clicking_an_empty_category_picks_it_as_the_destination(
     assert _marker_pixels(listing, separated) > 0
 
 
-def test_clicking_a_task_row_keeps_the_destination(
-    window, tmp_path, make_task, qtbot
-):
+def test_clicking_a_task_row_keeps_the_destination(window, tmp_path, make_task, qtbot):
     make_task(tmp_path, "260918", "Foo")
     file = make_task(tmp_path / "Veritas", "260925", "Bar")
     window.navigate_to(tmp_path)
@@ -424,9 +421,7 @@ def test_escape_clears_the_task_and_the_destination(
     assert fake_open == [created]
 
 
-def test_escape_with_only_a_destination_clears_it(
-    window, tmp_path, make_task, qtbot
-):
+def test_escape_with_only_a_destination_clears_it(window, tmp_path, make_task, qtbot):
     make_task(tmp_path, "260918", "Foo")
     category = (tmp_path / "Veritas").resolve()
     make_task(category, "260925", "Bar")

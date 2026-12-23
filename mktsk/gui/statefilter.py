@@ -54,9 +54,7 @@ class StateFilterButton(IconButton):
         """
         self._chosen_state = state
         self.setChecked(state is not None)
-        self.setToolTip(
-            f"Filter by state: {state}" if state else "Filter by state"
-        )
+        self.setToolTip(f"Filter by state: {state}" if state else "Filter by state")
 
     def _open_menu(self) -> None:
         """Opens the state menu below the button.

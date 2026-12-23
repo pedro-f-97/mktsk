@@ -201,7 +201,12 @@ def _header_hairline(rect: QRect) -> QRect:
     Returns:
         The bottom row of the section, one pixel high.
     """
-    return QRect(rect.left(), rect.bottom() + 1 - _HEADER_LINE_HEIGHT, rect.width(), _HEADER_LINE_HEIGHT)
+    return QRect(
+        rect.left(),
+        rect.bottom() + 1 - _HEADER_LINE_HEIGHT,
+        rect.width(),
+        _HEADER_LINE_HEIGHT,
+    )
 
 
 def _group_title_font(app_font: QFont) -> QFont:
@@ -228,9 +233,7 @@ def _group_title_font(app_font: QFont) -> QFont:
     font.setPointSizeF(point + GROUP_TITLE_SIZE_DELTA_PT)
     font.setWeight(GROUP_TITLE_WEIGHT)
     font.setCapitalization(QFont.Capitalization.AllUppercase)
-    font.setLetterSpacing(
-        QFont.SpacingType.AbsoluteSpacing, GROUP_TITLE_LETTER_SPACING
-    )
+    font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, GROUP_TITLE_LETTER_SPACING)
     return font
 
 
@@ -244,7 +247,9 @@ def _hairline_colour() -> QColor:
     return current_tokens().color("hairline")
 
 
-def _group_hairline(rect: QRect, title_width: int, count_width: int, has_dot: bool) -> QRect:
+def _group_hairline(
+    rect: QRect, title_width: int, count_width: int, has_dot: bool
+) -> QRect:
     """Returns the hairline that runs from a group title to the row's right end.
 
     The line starts after the title and its count, and stops short of the
@@ -309,9 +314,7 @@ def _column_widths() -> _Columns:
     mono = QFontMetrics(mono_font(QApplication.font()))
     # the state is painted bracketed in the mono font, so the column must hold
     # the widest bracketed state, not the widest bare state
-    widest_state = max(
-        mono.horizontalAdvance(f"[{state}]") for state in parsing.STATES
-    )
+    widest_state = max(mono.horizontalAdvance(f"[{state}]") for state in parsing.STATES)
 
     return _Columns(
         body.horizontalAdvance("dd/mm/yyyy") + 2 * COLUMN_PADDING,
@@ -667,9 +670,7 @@ class TaskDelegate(QStyledItemDelegate):
         painter.setFont(font)
         painter.setPen(current_tokens().color("text_muted"))
         painter.drawText(
-            QRect(
-                count_x, option.rect.top(), count_width, option.rect.height()
-            ),
+            QRect(count_x, option.rect.top(), count_width, option.rect.height()),
             _CELL_ALIGNMENT,
             count_text,
         )
@@ -877,9 +878,7 @@ class TaskDelegate(QStyledItemDelegate):
                 else option.palette.color(QPalette.ColorRole.ButtonText)
             )
             clip_icon = stroked_icon_at(clip_colour, draw_clip, ROW_ICON_SIZE)
-            clip_pixmap = clip_icon.pixmap(
-                QSize(ROW_ICON_SIZE, ROW_ICON_SIZE)
-            )
+            clip_pixmap = clip_icon.pixmap(QSize(ROW_ICON_SIZE, ROW_ICON_SIZE))
             target = QRect(
                 clip_cell.left() + COLUMN_PADDING,
                 clip_cell.top() + (clip_cell.height() - ROW_ICON_SIZE) // 2,

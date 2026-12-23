@@ -43,9 +43,7 @@ def test_closing_writes_the_geometry_and_every_splitter(qtbot, tmp_path):
         assert settings.contains(key)
 
 
-def test_a_new_window_restores_the_saved_size_and_splits(
-    qtbot, tmp_path, make_task
-):
+def test_a_new_window_restores_the_saved_size_and_splits(qtbot, tmp_path, make_task):
     settings = _settings(tmp_path)
     file = make_task(tmp_path, "260918", "Foo")
     (file.parent / "notes.txt").write_text("notes", encoding="utf-8")

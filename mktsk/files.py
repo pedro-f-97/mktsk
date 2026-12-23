@@ -97,9 +97,7 @@ def append_date_section(file: Path, date: datetime.date) -> bool:
     content = file.read_text(encoding="utf-8")
 
     if parsing.is_legacy(content):
-        raise helpers.TaskError(
-            f"'{file.name}' is in the old format and was not read"
-        )
+        raise helpers.TaskError(f"'{file.name}' is in the old format and was not read")
 
     if any(
         intervention.date == date

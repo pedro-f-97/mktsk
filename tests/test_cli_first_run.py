@@ -146,7 +146,9 @@ def test_missing_then_quit_exits_one(monkeypatch, tmp_path, config_file):
     assert output.getvalue().count("[r]etry, [c]hoose another folder, [q]uit?") == 2
 
 
-def test_an_invalid_base_folder_is_asked_again(monkeypatch, tmp_path, config_file, capsys):
+def test_an_invalid_base_folder_is_asked_again(
+    monkeypatch, tmp_path, config_file, capsys
+):
     base = tmp_path / "tasks"
     monkeypatch.chdir(tmp_path)
     _interactive(monkeypatch)
@@ -198,7 +200,10 @@ def test_an_invalid_category_is_asked_again(monkeypatch, tmp_path, config_file, 
     result = cli.main(input_fn=_scripted("", str(base), "Foo.", ""), output=output)
 
     assert result == 0
-    assert "Error: category name must not end in a dot or a space" in capsys.readouterr().err
+    assert (
+        "Error: category name must not end in a dot or a space"
+        in capsys.readouterr().err
+    )
     assert not (base / "Foo.").exists()
     assert config.load_config(config_file) == base.resolve()
 
@@ -214,7 +219,9 @@ def test_a_failed_setup_reports_the_error(monkeypatch, tmp_path, config_file, ca
 
     monkeypatch.setattr(config, "run_setup", fail_setup)
 
-    result = cli.main(input_fn=_scripted("", str(tmp_path / "tasks"), ""), output=output)
+    result = cli.main(
+        input_fn=_scripted("", str(tmp_path / "tasks"), ""), output=output
+    )
 
     assert result == 1
     assert "Error: cannot create" in capsys.readouterr().err
@@ -222,7 +229,9 @@ def test_a_failed_setup_reports_the_error(monkeypatch, tmp_path, config_file, ca
 
 
 @freeze_time("2026-09-22")
-def test_an_explicit_folder_skips_the_first_run_routine(monkeypatch, tmp_path, config_file):
+def test_an_explicit_folder_skips_the_first_run_routine(
+    monkeypatch, tmp_path, config_file
+):
     base = tmp_path / "elsewhere"
     monkeypatch.chdir(tmp_path)
     _interactive(monkeypatch)

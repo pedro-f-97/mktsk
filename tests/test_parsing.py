@@ -244,11 +244,7 @@ def test_parse_task_ignores_everything_after_a_code_block_that_never_closes():
 
 def test_parse_task_reads_windows_line_breaks():
     parsed = parse_task(
-        "# 18/09/2026\r\n"
-        "\r\n"
-        '[mktsk:2026-09-18T10:02]: # "open"\r\n'
-        "\r\n"
-        "# 02/10/2026\r\n"
+        '# 18/09/2026\r\n\r\n[mktsk:2026-09-18T10:02]: # "open"\r\n\r\n# 02/10/2026\r\n'
     )
 
     assert [intervention.line for intervention in parsed.interventions] == [1, 5]

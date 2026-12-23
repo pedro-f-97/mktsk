@@ -95,9 +95,7 @@ def test_the_action_keeps_the_active_tab(window, tmp_path, make_task):
     assert find_task(window, file).data(STATE_ROLE) == "waiting"
 
 
-def test_the_action_without_a_selection_changes_nothing(
-    window, tmp_path, make_task
-):
+def test_the_action_without_a_selection_changes_nothing(window, tmp_path, make_task):
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     listing = task_listing(window)
@@ -353,9 +351,7 @@ def test_resuming_a_closed_task_reports_a_failure(
     assert (tmp_path / "260918 - Foo.zip").exists()
 
 
-def test_the_button_of_a_closed_row_has_the_reopen_tooltip(
-    window, tmp_path, make_task
-):
+def test_the_button_of_a_closed_row_has_the_reopen_tooltip(window, tmp_path, make_task):
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
     close_task(file.parent, "Foo")
@@ -520,9 +516,7 @@ def test_a_closed_search_result_shows_the_archived_preview(
     assert "closed" in window.preview_area.preview_text.toPlainText()
 
 
-def test_selecting_an_active_task_restores_the_title(
-    window, tmp_path, make_task
-):
+def test_selecting_an_active_task_restores_the_title(window, tmp_path, make_task):
     active = make_task(tmp_path, "260918", "Foo")
     active.write_text("# 18/09/2026\n\nThe body\n", encoding="utf-8")
     make_task(tmp_path, "260919", "Bar")
@@ -536,7 +530,9 @@ def test_selecting_an_active_task_restores_the_title(
     select_task(window, active)
 
     assert window.preview_area.isHidden() is False
-    assert window.preview_area.preview_text.toPlainText() == "# 18/09/2026\n\nThe body\n"
+    assert (
+        window.preview_area.preview_text.toPlainText() == "# 18/09/2026\n\nThe body\n"
+    )
 
 
 def test_selecting_a_closed_task_keeps_the_new_task_destination(
@@ -562,12 +558,13 @@ def test_search_result_selects_low_closed_task_and_shows_it(
     # Create many tasks so the closed one is low in the list
     active = make_task(tmp_path, "260917", "FirstTask")
     for i in range(10):
-        make_task(tmp_path, f"2609{18+i:02d}", f"Task{i}")
+        make_task(tmp_path, f"2609{18 + i:02d}", f"Task{i}")
     file = make_task(tmp_path, "260928", "LowClosed")
     close_task(file.parent, "LowClosed")
     window.navigate_to(tmp_path)
     # Select an active task first (as the existing test does)
     from tests.gui_helpers import select_task
+
     select_task(window, active)
     qtbot.wait(100)
 
@@ -575,6 +572,7 @@ def test_search_result_selects_low_closed_task_and_shows_it(
     qtbot.keyClicks(window.search_panel.search_input, "Low Closed")
     qtbot.waitUntil(lambda: window.search_panel.search_results.topLevelItemCount() > 0)
     from tests.gui_helpers import task_listing
+
     listing = task_listing(window, "Closed")
     item = window.search_panel.search_results.topLevelItem(0)
     assert item is not None
@@ -597,17 +595,19 @@ def test_search_result_selects_low_open_task_and_shows_it(
     """Picking an open task low in the table from search shows the row fully."""
     active = make_task(tmp_path, "260917", "FirstTask")
     for i in range(10):
-        make_task(tmp_path, f"2609{18+i:02d}", f"Task{i}")
+        make_task(tmp_path, f"2609{18 + i:02d}", f"Task{i}")
     make_task(tmp_path, "260928", "LowOpen")
     window.navigate_to(tmp_path)
     # Select an active task first
     from tests.gui_helpers import select_task
+
     select_task(window, active)
     qtbot.wait(100)
 
     qtbot.keyClicks(window.search_panel.search_input, "Low Open")
     qtbot.waitUntil(lambda: window.search_panel.search_results.topLevelItemCount() > 0)
     from tests.gui_helpers import task_listing
+
     listing = task_listing(window)
     item = window.search_panel.search_results.topLevelItem(0)
     assert item is not None

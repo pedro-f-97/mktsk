@@ -170,8 +170,7 @@ def test_the_lines_bracket_a_row_with_and_without_the_action_bar_line(
     # one row carries the band the action bar opens, the other has no line
     # for it, and the two bracket the same way at the rail's two ends
     assert (
-        with_band.height() - without_band.height()
-        == listing.delegate.accordion_height
+        with_band.height() - without_band.height() == listing.delegate.accordion_height
     )
     _assert_bracket(listing, with_band)
     _assert_bracket(listing, without_band)
@@ -264,9 +263,7 @@ def test_even_and_odd_task_rows_paint_no_background(window, tmp_path, make_task)
     assert all(brush.style() == Qt.BrushStyle.NoBrush for brush in brushes)
 
 
-def test_a_selected_row_is_tinted(
-    no_selection_style, window, tmp_path, make_task
-):
+def test_a_selected_row_is_tinted(no_selection_style, window, tmp_path, make_task):
     make_task(tmp_path, "260918", "Foo")
     make_task(tmp_path, "260919", "Bar")
     window.navigate_to(tmp_path)
@@ -300,8 +297,7 @@ def test_the_group_row_keeps_the_task_text_and_paints_no_band(
     # the row behind the title and its hairline is the plain palette base
     assert row_background(image) == base
     assert (
-        _row_background(listing.indexFromItem(heading)).style()
-        == Qt.BrushStyle.NoBrush
+        _row_background(listing.indexFromItem(heading)).style() == Qt.BrushStyle.NoBrush
     )
 
     option = QStyleOptionViewItem()
@@ -319,9 +315,7 @@ def test_a_group_title_is_painted_in_mono_uppercase_and_semibold():
     assert font.weight() == GROUP_TITLE_WEIGHT
     assert font.letterSpacingType() == QFont.SpacingType.AbsoluteSpacing
     # Qt stores the spacing in fixed point, so the value comes back rounded
-    assert font.letterSpacing() == pytest.approx(
-        GROUP_TITLE_LETTER_SPACING, abs=0.02
-    )
+    assert font.letterSpacing() == pytest.approx(GROUP_TITLE_LETTER_SPACING, abs=0.02)
 
 
 def test_a_group_hairline_stops_before_the_destination_dot():

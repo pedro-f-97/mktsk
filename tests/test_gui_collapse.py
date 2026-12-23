@@ -103,7 +103,9 @@ def _collapse_veritas(window, qtbot, tmp_path):
     heading = _heading(listing, "Veritas")
     _click(listing.viewport(), qtbot, _chevron_pos(listing, heading))
     assert heading.data(COLLAPSED_ROLE)
-    assert find_task(window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
+    assert find_task(
+        window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md"
+    ).isHidden()
     return heading
 
 
@@ -124,7 +126,9 @@ def test_collapsing_hides_the_group_rows_and_expanding_restores_them(
     heading = _heading(listing, "Veritas")
     _click(listing.viewport(), qtbot, _chevron_pos(listing, heading))
     assert not heading.data(COLLAPSED_ROLE)
-    assert not find_task(window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
+    assert not find_task(
+        window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md"
+    ).isHidden()
 
 
 def test_the_count_is_unchanged_by_collapsing(window, qtbot, tmp_path, make_task):
@@ -227,7 +231,9 @@ def test_the_state_survives_a_refresh(window, qtbot, tmp_path, make_task):
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
     assert heading.data(COLLAPSED_ROLE)
-    assert find_task(window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
+    assert find_task(
+        window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md"
+    ).isHidden()
 
 
 def test_the_state_survives_a_sort(window, qtbot, tmp_path, make_task):
@@ -242,7 +248,9 @@ def test_the_state_survives_a_sort(window, qtbot, tmp_path, make_task):
     listing = task_listing(window)
     heading = _heading(listing, "Veritas")
     assert heading.data(COLLAPSED_ROLE)
-    assert find_task(window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
+    assert find_task(
+        window, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md"
+    ).isHidden()
 
 
 def test_the_state_is_shared_by_both_tabs(window, qtbot, tmp_path, make_task):
@@ -347,9 +355,7 @@ def test_the_state_is_saved_to_settings_and_applied_at_start_up(
     assert find_task(win2, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
 
 
-def test_an_unknown_path_in_the_settings_is_ignored(
-    qtbot, tmp_path, make_task
-):
+def test_an_unknown_path_in_the_settings_is_ignored(qtbot, tmp_path, make_task):
     from PySide6.QtCore import QSettings
 
     settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
@@ -363,7 +369,9 @@ def test_an_unknown_path_in_the_settings_is_ignored(
     listing = task_listing(win)
     heading = _heading(listing, "Veritas")
     assert not heading.data(COLLAPSED_ROLE)
-    assert not find_task(win, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md").isHidden()
+    assert not find_task(
+        win, tmp_path / "Veritas" / "260925 - Bar" / "Bar.md"
+    ).isHidden()
 
 
 def test_a_single_string_stored_value_is_read_as_a_one_item_list(
@@ -490,9 +498,7 @@ def test_only_the_cell_of_a_group_with_a_chevron_is_hovered(
 
     # a move inside the same cell keeps the row marked
     _move(listing, qtbot, _chevron_pos(listing, veritas))
-    qtbot.mouseMove(
-        listing.viewport(), _chevron_pos(listing, veritas) + QPoint(1, 0)
-    )
+    qtbot.mouseMove(listing.viewport(), _chevron_pos(listing, veritas) + QPoint(1, 0))
     assert listing.delegate.hover_row == listing.row(veritas)
 
 

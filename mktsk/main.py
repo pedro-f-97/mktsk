@@ -99,7 +99,9 @@ def parse_arguments() -> argparse.Namespace:
         or args.new_category is not None
         or args.state is not None
     ):
-        parser.error("--close does not go with --rename, --list, --new-category or --state")
+        parser.error(
+            "--close does not go with --rename, --list, --new-category or --state"
+        )
 
     if args.new_category is not None:
         if args.rename or args.list or args.state:
@@ -198,7 +200,7 @@ def _valid_base_folder(raw: str) -> Path | None:
 
     try:
         return Path(raw).expanduser().resolve()
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
 
 

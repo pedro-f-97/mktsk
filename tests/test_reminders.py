@@ -121,18 +121,28 @@ def test_existing_bad_is_replaced(tmp_path):
 def test_invalid_entries_skipped_valid_ones_kept(tmp_path):
     path = tmp_path / "reminders.json"
     path.write_text(
-        json.dumps(
-            {
-                "version": 1,
-                "reminders": [
-                    {"id": "a", "due": "2026-10-27T09:00", "message": "m", "task": "t", "title": "T"},
-                    {"id": "b", "due": "not-a-date", "message": "m", "task": "t", "title": "T"},
-                    {"due": "2026-10-27T09:00", "message": "m", "task": "t", "title": "T"},
-                    {"id": "c", "task": "t", "title": "T"},
-                    "not an entry",
-                ],
-            }
-        ),
+        json.dumps({
+            "version": 1,
+            "reminders": [
+                {
+                    "id": "a",
+                    "due": "2026-10-27T09:00",
+                    "message": "m",
+                    "task": "t",
+                    "title": "T",
+                },
+                {
+                    "id": "b",
+                    "due": "not-a-date",
+                    "message": "m",
+                    "task": "t",
+                    "title": "T",
+                },
+                {"due": "2026-10-27T09:00", "message": "m", "task": "t", "title": "T"},
+                {"id": "c", "task": "t", "title": "T"},
+                "not an entry",
+            ],
+        }),
         encoding="utf-8",
     )
 
@@ -190,7 +200,9 @@ def test_atomic_write_leaves_no_temp_file(tmp_path):
     assert [r.message for r in load(path)] == ["m"]
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="file permission bits are a POSIX concept")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="file permission bits are a POSIX concept"
+)
 def test_write_keeps_the_file_mode(tmp_path):
     path = tmp_path / "reminders.json"
     add(path, _due(2026, 10, 27, 9, 0), "m", "261027 - Alpha", "Alpha")

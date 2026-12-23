@@ -87,9 +87,7 @@ class TaskListing(QListWidget):
         super().__init__(parent)
         self.action_bar = ActionBar(self.viewport())
         self.inset = self.action_bar.minimumSizeHint().width() + 2 * ACTION_BAR_PADDING
-        self.header = ColumnHeader(
-            self.action_bar.minimumSizeHint().height()
-        )
+        self.header = ColumnHeader(self.action_bar.minimumSizeHint().height())
         self.accordion_height = self.action_bar.sizeHint().height()
         self.delegate = TaskDelegate(
             self.action_bar.minimumSizeHint().height(),
@@ -676,9 +674,7 @@ class TaskListing(QListWidget):
             if entry is None or item.isHidden():
                 continue
             text = helpers.readable_title(entry.title)
-            widest = max(
-                widest, QFontMetrics(item.font()).horizontalAdvance(text)
-            )
+            widest = max(widest, QFontMetrics(item.font()).horizontalAdvance(text))
 
         target = max(
             self.header.default_task_width,
