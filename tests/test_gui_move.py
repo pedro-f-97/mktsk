@@ -311,6 +311,27 @@ def test_a_task_of_the_same_title_in_the_category_is_refused(
     assert not (tmp_path / "Work" / "260918 - Foo").exists()
 
 
+def test_move_task_skips_the_success_steps_on_error(
+    window, tmp_path, make_task, fake_messages, monkeypatch
+):
+    foo = make_task(tmp_path, "260918", "Foo")
+    category = tmp_path / "Work"
+    category.mkdir()
+    window.navigate_to(tmp_path)
+    calls = []
+    monkeypatch.setattr(window, "refresh", lambda: calls.append("refresh"))
+    monkeypatch.setattr(window, "_reveal_task", calls.append)
+
+    def raise_error(folder, destination):
+        raise OSError("boom")
+
+    monkeypatch.setattr("mktsk.tasks.move_task", raise_error)
+    window.move_task(foo.parent, category)
+
+    assert fake_messages["critical"] == ["boom"]
+    assert calls == []
+
+
 def test_an_open_task_is_dragged_and_a_closed_one_is_not(window, tmp_path, make_task):
     file = make_task(tmp_path, "260918", "Foo")
     window.navigate_to(tmp_path)
