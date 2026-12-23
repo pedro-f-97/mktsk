@@ -9,6 +9,7 @@ One responsibility per module:
 - `selection`: the selection look shared by the task rows and the attachment list
 - `search`: the title filter and the content search
 - `preview`: the notes and attachments of the selected task
+- `statefilter`: the funnel button that filters the task list by state
 - `panetoggle`: the bar that hides the left pane
 - `icons` and `app_icon`: icons drawn in code
 - `first_run`, `single_instance`, `tray`, `reminders_*`: startup, the tray and reminders

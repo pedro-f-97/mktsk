@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QListWidgetItem
 
 from mktsk import listing
 from mktsk.gui import MainWindow
+from mktsk.gui.statefilter import StateFilterButton
 from mktsk.gui.tasklist import TaskListing
 from mktsk.gui.taskrow import COUNT_ROLE, ENTRY_ROLE
 from mktsk.gui.window import _STATE_FILTER_MARGIN, STATE_COLUMN
@@ -787,6 +788,27 @@ def test_the_state_filter_menu_offers_every_state_it_can_set(window):
     texts = [action.text() for action in window.state_filter_menu.actions()]
 
     assert texts == ["All states", "open", "in-progress", "waiting"]
+
+
+def test_a_state_filter_button_updates_its_look_and_reports_a_choice(qtbot):
+    button = StateFilterButton(None)
+    qtbot.addWidget(button)
+    chosen = []
+    button.state_chosen.connect(chosen.append)
+
+    button.set_chosen_state("waiting")
+
+    assert button.isChecked() is True
+    assert button.toolTip() == "Filter by state: waiting"
+
+    button.set_chosen_state(None)
+
+    assert button.isChecked() is False
+    assert button.toolTip() == "Filter by state"
+
+    button.filter_menu.actions()[3].trigger()
+
+    assert chosen == ["waiting"]
 
 
 def test_picking_a_state_in_the_menu_filters_by_it(window, tmp_path, make_task):

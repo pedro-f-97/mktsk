@@ -72,6 +72,27 @@ def test_create_task_reserved_name(window, tmp_path, fake_messages):
     assert list(tmp_path.iterdir()) == []
 
 
+def test_create_task_skips_the_success_steps_on_error(
+    window, tmp_path, fake_messages, monkeypatch
+):
+    window.navigate_to(tmp_path)
+    calls = []
+    monkeypatch.setattr(window, "refresh", lambda: calls.append("refresh"))
+    monkeypatch.setattr(window, "open_with_default_app", calls.append)
+    monkeypatch.setattr(window, "_reveal_task", calls.append)
+    window.title_input.setText("Test Task")
+
+    def raise_error(location, raw_title):
+        raise OSError("boom")
+
+    monkeypatch.setattr("mktsk.tasks.open_or_create_task", raise_error)
+    window.create_task()
+
+    assert fake_messages["critical"] == ["boom"]
+    assert calls == []
+    assert window.title_input.text() == "Test Task"
+
+
 @freeze_time("2026-09-28")
 def test_create_task_resumes_existing_task(window, tmp_path, fake_open):
     existing_folder = tmp_path / "260928 - TestTask"

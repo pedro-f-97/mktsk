@@ -2,6 +2,7 @@ import datetime
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from freezegun import freeze_time
 from PySide6.QtCore import QRect, QSettings, Qt
 from PySide6.QtGui import QKeySequence
@@ -260,6 +261,26 @@ def test_resume_button_reports_a_missing_file(
     assert fake_messages["critical"] == ["boom"]
 
 
+def test_resume_button_skips_the_success_steps_on_error(
+    window, tmp_path, monkeypatch, fake_messages, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    window.navigate_to(tmp_path)
+    calls = []
+    monkeypatch.setattr(window, "refresh", lambda: calls.append("refresh"))
+    monkeypatch.setattr(window, "_reveal_task", calls.append)
+    monkeypatch.setattr(window, "open_with_default_app", calls.append)
+
+    def raise_error(folder, title):
+        raise OSError("boom")
+
+    monkeypatch.setattr("mktsk.tasks.resume_task", raise_error)
+    action_bar(window, file).resume_button.click()
+
+    assert fake_messages["critical"] == ["boom"]
+    assert calls == []
+
+
 def test_rename_button_keeps_the_date_and_updates_the_list(
     window, tmp_path, make_task, monkeypatch
 ):
@@ -329,6 +350,72 @@ def test_rename_button_reports_a_collision(
 
     assert fake_messages["critical"] == ["'FSocietyEverbind' is already a task here"]
     assert file.is_file()
+
+
+def test_rename_button_skips_the_success_steps_on_error(
+    window, tmp_path, fake_messages, make_task, monkeypatch
+):
+    file = make_task(tmp_path, "260918", "FSociety")
+    window.navigate_to(tmp_path)
+    calls = []
+    monkeypatch.setattr(window, "refresh", lambda: calls.append("refresh"))
+    monkeypatch.setattr(
+        "mktsk.gui.window.QInputDialog.getText",
+        lambda *args: ("F Society Everbind", True),
+    )
+
+    def raise_error(folder, title, raw_title):
+        raise OSError("boom")
+
+    monkeypatch.setattr("mktsk.tasks.rename_task", raise_error)
+    action_bar(window, file).rename_button.click()
+
+    assert fake_messages["critical"] == ["boom"]
+    assert calls == []
+
+
+def test_an_unexpected_error_propagates_without_a_dialog(
+    window, tmp_path, monkeypatch, fake_messages, make_task
+):
+    foo = make_task(tmp_path, "260918", "Foo")
+    category = tmp_path / "Work"
+    category.mkdir()
+    window.navigate_to(tmp_path)
+
+    def raise_error(folder, destination):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("mktsk.tasks.move_task", raise_error)
+
+    with pytest.raises(RuntimeError, match="boom"):
+        window.move_task(foo.parent, category)
+
+    assert fake_messages["critical"] == []
+    assert fake_messages["warning"] == []
+
+
+def test_an_error_in_a_success_step_is_not_turned_into_a_dialog(
+    window, tmp_path, monkeypatch, fake_messages, make_task
+):
+    foo = make_task(tmp_path, "260918", "Foo")
+    category = tmp_path / "Work"
+    category.mkdir()
+    window.navigate_to(tmp_path)
+
+    def fake_move(folder, destination):
+        return folder
+
+    def fail_refresh():
+        raise OSError("refresh failed")
+
+    monkeypatch.setattr("mktsk.tasks.move_task", fake_move)
+    monkeypatch.setattr(window, "refresh", fail_refresh)
+
+    with pytest.raises(OSError, match="refresh failed"):
+        window.move_task(foo.parent, category)
+
+    assert fake_messages["critical"] == []
+    assert fake_messages["warning"] == []
 
 
 # The archive button stands last in the action bar of a selected row.

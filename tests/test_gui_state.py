@@ -127,6 +127,25 @@ def test_the_action_reports_a_failure(
     assert file.read_text(encoding="utf-8") == "# 18/09/2026\n\n"
 
 
+def test_the_action_skips_the_success_steps_on_error(
+    window, tmp_path, fake_messages, monkeypatch, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    window.navigate_to(tmp_path)
+    bar = action_bar(window, file)
+    calls = []
+    monkeypatch.setattr(window, "refresh", lambda: calls.append("refresh"))
+
+    def raise_error(path, new_state):
+        raise OSError("boom")
+
+    monkeypatch.setattr("mktsk.state.set_state", raise_error)
+    bar.state_button.menu().actions()[0].trigger()
+
+    assert fake_messages["critical"] == ["boom"]
+    assert calls == []
+
+
 def test_the_close_action_archives_without_a_dialog(
     window, tmp_path, make_task, monkeypatch, fake_open
 ):
@@ -168,6 +187,25 @@ def test_the_close_action_reports_a_failure(
 
     assert fake_messages["critical"] == ["boom"]
     assert file.parent.is_dir()
+
+
+def test_the_close_action_skips_the_success_steps_on_error(
+    window, tmp_path, fake_messages, monkeypatch, make_task
+):
+    file = make_task(tmp_path, "260918", "Foo")
+    window.navigate_to(tmp_path)
+    bar = action_bar(window, file)
+    calls = []
+    monkeypatch.setattr(window, "refresh", lambda: calls.append("refresh"))
+
+    def raise_error(folder, title):
+        raise OSError("boom")
+
+    monkeypatch.setattr("mktsk.tasks.close_task", raise_error)
+    bar.close_button.click()
+
+    assert fake_messages["critical"] == ["boom"]
+    assert calls == []
 
 
 def test_the_close_button_carries_an_icon_and_a_tooltip(window, tmp_path, make_task):
