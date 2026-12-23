@@ -23,7 +23,6 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QAction,
-    QActionGroup,
     QCloseEvent,
     QDragEnterEvent,
     QDropEvent,
@@ -47,7 +46,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
-    QMenu,
     QMessageBox,
     QSizePolicy,
     QSplitter,
@@ -58,14 +56,12 @@ from PySide6.QtWidgets import (
 
 from mktsk import config, files, helpers, listing, standards, state, tasks
 
-from .actionbar import OFFERED_STATES
 from .app_icon import app_icon, set_app_identity
 from .icons import (
     SMALL_ICON_SIZE,
     IconButton,
     draw_create,
     draw_cross,
-    draw_filter,
     draw_refresh,
     icon_button,
 )
@@ -77,6 +73,7 @@ from .resize_grips import ResizeGrips
 from .search import SearchPanel
 from .shortcuts import ShortcutRegistry
 from .shortcuts_dialog import ShortcutsDialog
+from .statefilter import StateFilterButton
 from .tasklist import TaskListing, TaskPanel
 from .taskrow import (
     AGE_ROLE,
@@ -326,28 +323,9 @@ class MainWindow(QMainWindow):
         # over the State column of the active tab's header, aligned to the right
         # of that column. It keeps a fixed parent so a closed tab cannot destroy
         # it; it is only repositioned over whichever header is current.
-        self._state_filter: str | None = None
-        self.state_filter_button = icon_button(
-            self.tabs, "Filter by state", draw_filter, "StateFilter"
-        )
-        # the header icons are small; match them so the filter button
-        # reads as part of the same icon set rather than standing out larger
-        self.state_filter_button.setIconSize(
-            QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE)
-        )
-        self.state_filter_button.setCheckable(True)
-        self.state_filter_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.state_filter_menu = QMenu(self.state_filter_button)
-        group = QActionGroup(self.state_filter_menu)
-        for offered in (None, *OFFERED_STATES):
-            action = QAction(offered or "All states", group)
-            action.setCheckable(True)
-            action.setChecked(offered is None)
-            action.triggered.connect(
-                lambda _checked=False, chosen=offered: self.set_state_filter(chosen)
-            )
-            self.state_filter_menu.addAction(action)
-        self.state_filter_button.clicked.connect(self._open_state_filter_menu)
+        self.state_filter_button = StateFilterButton(self.tabs)
+        self.state_filter_menu = self.state_filter_button.filter_menu
+        self.state_filter_button.state_chosen.connect(self.set_state_filter)
         # the header of the active tab the button is currently positioned over;
         # None while no tab holds a State column
         self._state_filter_header = None
@@ -598,26 +576,12 @@ class MainWindow(QMainWindow):
         Args:
             wanted: the state to show, or None for every state.
         """
-        self._state_filter = wanted
-        self.state_filter_button.setChecked(wanted is not None)
-        self.state_filter_button.setToolTip(
-            f"Filter by state: {wanted}" if wanted else "Filter by state"
-        )
+        self.state_filter_button.set_chosen_state(wanted)
         for index in range(self.tabs.count()):
             if self.tabs.tabText(index) != _CLOSED_TAB:
                 cast(TaskPanel, self.tabs.widget(index)).listing.set_state_filter(
                     wanted
                 )
-
-    def _open_state_filter_menu(self) -> None:
-        """Opens the state menu under the filter button.
-
-        A click toggles a checkable button, so its check is put back to what
-        the filter says before the menu opens.
-        """
-        self.state_filter_button.setChecked(self._state_filter is not None)
-        button = self.state_filter_button
-        self.state_filter_menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
 
     def _open_shortcuts_dialog(self) -> None:
         """Opens the keyboard shortcuts configuration dialog.
@@ -1323,7 +1287,7 @@ class MainWindow(QMainWindow):
         if title in self._sorts:
             tab.set_sort(*self._sorts[title])
         if title != _CLOSED_TAB:
-            tab.set_state_filter(self._state_filter)
+            tab.set_state_filter(self.state_filter_button.chosen_state)
         tab.fit_task_column()
         self.tabs.addTab(TaskPanel(tab), title)
 
